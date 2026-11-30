@@ -101,7 +101,7 @@ export const Grid = React.forwardRef<Frame, GridProps>((props, ref) => {
 
     const childCount = React.Children.count(props.children);
 
-    const measureKey = `${width}:${cols}:${gap}:${childCount}:${uiScale}`;
+    const measureKey = `${width}:${cols}:${gap}:${childCount}:${uiScale}:${dir.layoutDirection}`;
 
     const locked = lock !== undefined && lock.key === measureKey;
     const lockedHeight = locked ? toDesignPixels(lock!.height, uiScale) : 0;
@@ -175,6 +175,13 @@ export const Grid = React.forwardRef<Frame, GridProps>((props, ref) => {
         });
     }, []);
 
+    const measureLayoutOrder = (index: number) => {
+        if (!dir.mirrored) return index;
+
+        const row = math.floor(index / cols);
+        return row * cols + (cols - 1 - (index % cols));
+    };
+
     let cellIndex = 0;
 
     return (
@@ -222,7 +229,7 @@ export const Grid = React.forwardRef<Frame, GridProps>((props, ref) => {
                     <GridCell
                         key={index}
                         index={index}
-                        layoutOrder={locked ? index : dir.flipLayoutOrder(index)}
+                        layoutOrder={locked ? index : measureLayoutOrder(index)}
                         width={cellWidth}
                         height={lockedHeight}
                         locked={locked}

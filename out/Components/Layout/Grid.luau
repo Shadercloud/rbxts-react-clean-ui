@@ -75,7 +75,7 @@ local Grid = React.forwardRef(function(props, ref)
 	local cellWidthOffset = math.floor(-gap * (cols - 1) / cols)
 	local cellWidth = UDim.new(cellWidthScale, cellWidthOffset)
 	local childCount = React.Children.count(props.children)
-	local measureKey = `{width}:{cols}:{gap}:{childCount}:{uiScale}`
+	local measureKey = `{width}:{cols}:{gap}:{childCount}:{uiScale}:{dir.layoutDirection}`
 	local locked = lock ~= nil and lock.key == measureKey
 	local lockedHeight = if locked then toDesignPixels(lock.height, uiScale) else 0
 	local mounted = React.useRef(true)
@@ -163,6 +163,13 @@ local Grid = React.forwardRef(function(props, ref)
 			}
 		end)
 	end, {})
+	local measureLayoutOrder = function(index)
+		if not dir.mirrored then
+			return index
+		end
+		local row = math.floor(index / cols)
+		return row * cols + (cols - 1 - (index % cols))
+	end
 	local cellIndex = 0
 	local _attributes = {}
 	local _condition_1 = props.name
@@ -207,7 +214,7 @@ local Grid = React.forwardRef(function(props, ref)
 		return React.createElement(GridCell, {
 			key = index,
 			index = index,
-			layoutOrder = if locked then index else dir.flipLayoutOrder(index),
+			layoutOrder = if locked then index else measureLayoutOrder(index),
 			width = cellWidth,
 			height = lockedHeight,
 			locked = locked,

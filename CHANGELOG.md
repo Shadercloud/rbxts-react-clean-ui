@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.7.2
+
+### Fixes
+
+- **rtl: Grid's measure pass keeps the final cell order.** Inside a parent that sizes to its content, a Grid first lays its cells out in a measure pass and then locks them. Under rtl the measure pass reversed the whole cell list before it wrapped. Rows came out bottom-first (in a one-column Grid the last item sat at the top) until the lock snapped them into order, so anything that read positions before the lock saw a different order, and a player could see a one-frame flip. The measure pass now reverses each row on its own, like the locked layout: it starts at the top right, reads right to left, and goes top to bottom. ltr is unchanged.
+- **rtl: switching direction re-measures a Grid.** Changing `direction` (or `mirror`) on a mounted Grid kept its old locked layout. It now runs the measure pass and lock again, and ends with the same instances and properties as a fresh mount in the new direction.
+
 ## 2.7.1
 
 ### Fixes

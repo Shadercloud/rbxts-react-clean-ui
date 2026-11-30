@@ -75,6 +75,14 @@ Implementation notes for src/Tests — test files carry no comments, so non-obvi
 - `settlesInCard` mirrors the Card in `Scenes/RightToLeft.loom.tsx` under every shipped theme. In Roblox it settles in one pass with the old code too; the Loom-only loop came from Loom laying out the content-sized `Card.Body` differently.
 - `settlesWhenLockMovesWidth` makes the feedback deterministic in Roblox: it resizes the host to `MEASURE_WIDTH` whenever a `GridMeasureLayout` appears and to `LOCKED_WIDTH` whenever a `GridLayout` appears. Before the fix it re-measured every few frames (69 passes in 300 frames).
 
+## `Grid.rtl.measure.test.tsx`
+
+- Reproduces the 2.7.1 rtl measure-pass bug: the `GridMeasureLayout` pass reversed every cell's `LayoutOrder`, so under rtl the rows came out bottom-first (in one column the last cell sat on top) until the lock snapped them into order.
+- `passesAgree` mounts an empty tree first and then renders the fixture (as `Grid.settle.test.tsx` does), so the first measure pass is observed. Each frame it records the cells while a `GridMeasureLayout` is present, keeping the last laid-out capture, and then records again `LOCK_SETTLE_FRAMES` after the `GridLayout` appears. Positions are copied into plain numbers at capture time because the instances move once the grid locks. The Grid sits in a native `AutoParent` frame with `AutomaticSize.Y`, the content-sized parent shape from the report.
+- The measure layout is a `UIListLayout`, which has no `StartCorner`. `assertStartCorner` reads `StartCorner` through `pcall`; when the layout has none it checks the equivalent `HorizontalAlignment` (`Right` under rtl) and `VerticalAlignment.Top` instead. The cell positions are what prove the start corner in both passes.
+- The ltr rows are a control: on 2.7.1 they pass, and the three rtl rows fail on the measure pass.
+- `switchMatchesFresh` compares a grid whose `CleanUiProvider direction` was switched after locking against a fresh mount in the new direction: the layout object one frame after the switch (`snapshotTree` of the `UIGridStyleLayout`, no geometry), that a `GridMeasureLayout` was created after the switch (a fresh mount always starts with one), and the whole `Grid` subtree after `QUIET_FRAMES`. On 2.7.1 the switched grid kept its locked `GridLayout`, because `measureKey` doesn't include the direction.
+
 ## Gradient (`Gradient.test.tsx`, `css.helper.test.ts`, `color.helper.test.ts`)
 
 - These are regression tests for the colourless-gradient crash and the out-of-order-stops crash. `Gradient` used to cast its partial `value` to a full `CssBackgroundGradient`, so `{ rotation: 45 }` or `{ colors: [] }` reached `buildColorSequence` and threw. `ColorSequence` also throws on non-ascending keypoint times.
