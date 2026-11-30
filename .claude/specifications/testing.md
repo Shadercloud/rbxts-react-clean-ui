@@ -156,6 +156,11 @@ Implementation notes for src/Tests — test files carry no comments, so non-obvi
 ## `Table.test.tsx`
 
 - Column widths start at 0 and resolve only after every cell has reported its measurement (`TableCellContent`). `waitForColumnsMeasured` waits for all cells to have a real width, then gives rows and sections a couple of frames to settle against `totalWidth`.
+- **Cell text wrapping (`TableMountValidation` wrap tests, `Table.overlay.test.tsx`).** These cover the 2.6.1 rule that custom `Text` inside `Table.Cell`/`Table.Head` defaults to `TextWrapped = false`. They check only public behaviour: the rendered label's `TextWrapped`, plus a single-line check (`assertSingleLine`: `TextBounds.Y < 1.5 * TextSize`). They never import the internal wrap-default context. Every test that expects wrapping to be on also mounts a control `Text` inside a cell and expects it to be off, so a fixture that never reaches a cell can't pass by accident.
+  - `cellOverrides` rows carry `"unset"`/`"true"`/`"false"` labels mapped by `wrapValue`, because an `@Each` row can't hold `nil`. The rule is that `false` on either `TextWrap` or `TextWrapped` wins, otherwise `true` on either wraps.
+  - `outsideCellWraps` puts a `Text` directly in `Table.Body` and one in `Table.Row` next to a cell. `TableRow` passes non-cell children through unchanged, and neither gets the cell default.
+  - `nestedCellUnwrapped` treats a `Text` under a native frame inside a cell as cell content, because the default is inherited through the subtree.
+  - `TableOverlayTextWrap` is a separate class so that `TableMountValidation` stays short. Modal, Tooltip and Select dropdown content is rendered from inside a cell, and each one is expected to switch wrapping back on. Its `overlayApp` wraps the table in `RegistryProvider` > `OverlayProvider` > `ModalProvider`, the same nesting `Modal.constraint.test.tsx` uses. The Select dropdown is opened with `activateButton`, as in `Select.search.test.tsx`.
 
 ## Draggable/Droppable (`Draggable.test.tsx`, `Droppable.test.tsx`, `src/Tests/Helpers/drag.tsx`)
 

@@ -9,6 +9,7 @@ local OverlayConsumer = _Contexts.OverlayConsumer
 local _modal_context = TS.import(script, script.Parent.Parent.Parent, "Contexts", "modal.context")
 local ModalCloseContext = _modal_context.ModalCloseContext
 local useModalStack = _modal_context.useModalStack
+local TextWrapDefaultContext = TS.import(script, script.Parent.Parent.Parent, "Contexts", "textwrap.context").TextWrapDefaultContext
 local _Helpers = TS.import(script, script.Parent.Parent.Parent, "Helpers")
 local SizeHelper = _Helpers.SizeHelper
 local useGamepadSelection = _Helpers.useGamepadSelection
@@ -235,7 +236,9 @@ local function Modal(props)
 					Activated = function() end,
 				},
 			}, _exp, React.createElement(Card, _attributes, panelChildren)))
-			return ReactRoblox.createPortal(React.createElement(OverlayScaleFrame, {
+			return ReactRoblox.createPortal(React.createElement(TextWrapDefaultContext.Provider, {
+				value = true,
+			}, React.createElement(OverlayScaleFrame, {
 				ZIndex = backdropZIndex,
 			}, React.createElement("imagebutton", {
 				key = "ModalBackdrop",
@@ -271,7 +274,7 @@ local function Modal(props)
 			}, if props.draggable then (React.createElement(Draggable, {
 				placeholder = false,
 				retainPosition = true,
-			}, panel)) else panel)))), overlay)
+			}, panel)) else panel))))), overlay)
 		end,
 	})
 end

@@ -1,5 +1,6 @@
 import React from "@rbxts/react";
 import { CleanThemeContext, useUiScale } from "../../Contexts";
+import { TextWrapDefaultContext } from "../../Contexts/textwrap.context";
 import { SizeHelper, SpacingHelper, TypographyHelper, toDesignPixels } from "../../Helpers";
 import { PaddingProps, ScalableElementProps, ScaleSize, SizeElementProps } from "../../Interfaces";
 import { Corners, Padding } from "../Decorator";
@@ -198,7 +199,9 @@ function TableCellContent(props: TableCellProps & { header: boolean }) {
 						theme.components.table.cell.padding,
 					)}
 				/>
-				{typeIs(content, "string") ? <Text text={content} typography={typography} TextWrap={false} /> : content}
+				{typeIs(content, "string")
+					? <Text text={content} typography={typography} TextWrap={false} />
+					: <TextWrapDefaultContext.Provider value={false}>{content}</TextWrapDefaultContext.Provider>}
 			</frame>
 		</Container>
 	);

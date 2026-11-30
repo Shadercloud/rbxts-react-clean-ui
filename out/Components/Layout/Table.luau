@@ -4,6 +4,7 @@ local React = TS.import(script, TS.getModule(script, "@rbxts", "react"))
 local _Contexts = TS.import(script, script.Parent.Parent.Parent, "Contexts")
 local CleanThemeContext = _Contexts.CleanThemeContext
 local useUiScale = _Contexts.useUiScale
+local TextWrapDefaultContext = TS.import(script, script.Parent.Parent.Parent, "Contexts", "textwrap.context").TextWrapDefaultContext
 local _Helpers = TS.import(script, script.Parent.Parent.Parent, "Helpers")
 local SizeHelper = _Helpers.SizeHelper
 local SpacingHelper = _Helpers.SpacingHelper
@@ -223,7 +224,9 @@ local function TableCellContent(props)
 		text = content,
 		typography = typography,
 		TextWrap = false,
-	}) else content))
+	}) else React.createElement(TextWrapDefaultContext.Provider, {
+		value = false,
+	}, content)))
 end
 function TableHead(props)
 	local _object = table.clone(props)

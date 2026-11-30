@@ -9,6 +9,7 @@ local CleanThemeContext = _Contexts.CleanThemeContext
 local DragStateContext = _Contexts.DragStateContext
 local OverlayConsumer = _Contexts.OverlayConsumer
 local useUiScale = _Contexts.useUiScale
+local TextWrapDefaultContext = TS.import(script, script.Parent.Parent.Parent, "Contexts", "textwrap.context").TextWrapDefaultContext
 local Text = TS.import(script, script.Parent.Parent, "Typography").Text
 local ReactRoblox = TS.import(script, TS.getModule(script, "@rbxts", "react-roblox"))
 local _Decorator = TS.import(script, script.Parent.Parent, "Decorator")
@@ -588,7 +589,9 @@ local function Tooltip(props)
 			_attributes.layer = childLayer
 			_attributes.onHover = if interactive then setPopupHovered else nil
 			_attributes.onPress = if pinOnPress then unpin else nil
-			return ReactRoblox.createPortal(React.createElement(OverlayScaleFrame, nil, React.createElement(TooltipPopup, _attributes)), overlay)
+			return ReactRoblox.createPortal(React.createElement(TextWrapDefaultContext.Provider, {
+				value = true,
+			}, React.createElement(OverlayScaleFrame, nil, React.createElement(TooltipPopup, _attributes))), overlay)
 		end,
 	})))
 end

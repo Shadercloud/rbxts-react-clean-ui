@@ -1,6 +1,7 @@
 import React from "@rbxts/react";
 import { GuiService, UserInputService } from "@rbxts/services";
 import { CleanThemeContext, DragStateContext, OverlayConsumer, useUiScale } from "../../Contexts";
+import { TextWrapDefaultContext } from "../../Contexts/textwrap.context";
 import { Text } from "../Typography";
 import ReactRoblox from "@rbxts/react-roblox";
 import { BoxShadow, Corners, Padding } from "../Decorator";
@@ -604,18 +605,20 @@ export function Tooltip(props: TooltipProps) {
                             return undefined;
                         }
                         return ReactRoblox.createPortal(
-                            <OverlayScaleFrame>
-                                <TooltipPopup
-                                    fadeDuration={fadeDuration}
-                                    {...props}
-                                    overlay={overlay}
-                                    target={target}
-                                    visible={visible}
-                                    layer={childLayer}
-                                    onHover={interactive ? setPopupHovered : undefined}
-                                    onPress={pinOnPress ? unpin : undefined}
-                                />
-                            </OverlayScaleFrame>,
+                            <TextWrapDefaultContext.Provider value={true}>
+                                <OverlayScaleFrame>
+                                    <TooltipPopup
+                                        fadeDuration={fadeDuration}
+                                        {...props}
+                                        overlay={overlay}
+                                        target={target}
+                                        visible={visible}
+                                        layer={childLayer}
+                                        onHover={interactive ? setPopupHovered : undefined}
+                                        onPress={pinOnPress ? unpin : undefined}
+                                    />
+                                </OverlayScaleFrame>
+                            </TextWrapDefaultContext.Provider>,
                             overlay,
                         );
                     }}

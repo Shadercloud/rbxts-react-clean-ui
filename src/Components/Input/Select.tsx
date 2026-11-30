@@ -5,6 +5,7 @@ import {
     OverlayContext,
     useUiScale,
 } from "../../Contexts";
+import { TextWrapDefaultContext } from "../../Contexts/textwrap.context";
 import { ColorHelper, CssHelper, SizeHelper, SpacingHelper, TextHelper, TypographyHelper, toDesignPixels } from "../../Helpers";
 import {
     CssBackgroundGradient,
@@ -570,50 +571,52 @@ const Select = React.forwardRef<ImageLabel, SelectProps>((props, ref) => {
                     {open &&
                         overlay.overlay !== undefined &&
                         ReactRoblox.createPortal(
-                            <OverlayScaleFrame>
-                                <frame
-                                    key="SelectDropdown"
-                                    BackgroundTransparency={0}
-                                    BorderSizePixel={0}
-                                    BackgroundColor3={
-                                        theme.components.select.dropDownBackgroundColor
-                                    }
-                                    AnchorPoint={Vector2.zero}
-                                    Position={dropdownPosition.add(new UDim2(0, 0, 0, dropdownSize.Y.Offset + dropDownGap))}
-                                    Size={UDim2.fromOffset(dropdownSize.X.Offset, 0)}
-                                    AutomaticSize={Enum.AutomaticSize.Y}
-                                    ClipsDescendants={true}
-                                >
-                                    <uistroke key="Stroke" Thickness={selectTheme.dropDown?.borderThickness ?? selectTheme.borderThickness} BorderStrokePosition={Enum.BorderStrokePosition.Outer} Color={selectTheme.dropDown?.borderColor ?? selectTheme.borderColor} />
+                            <TextWrapDefaultContext.Provider value={true}>
+                                <OverlayScaleFrame>
+                                    <frame
+                                        key="SelectDropdown"
+                                        BackgroundTransparency={0}
+                                        BorderSizePixel={0}
+                                        BackgroundColor3={
+                                            theme.components.select.dropDownBackgroundColor
+                                        }
+                                        AnchorPoint={Vector2.zero}
+                                        Position={dropdownPosition.add(new UDim2(0, 0, 0, dropdownSize.Y.Offset + dropDownGap))}
+                                        Size={UDim2.fromOffset(dropdownSize.X.Offset, 0)}
+                                        AutomaticSize={Enum.AutomaticSize.Y}
+                                        ClipsDescendants={true}
+                                    >
+                                        <uistroke key="Stroke" Thickness={selectTheme.dropDown?.borderThickness ?? selectTheme.borderThickness} BorderStrokePosition={Enum.BorderStrokePosition.Outer} Color={selectTheme.dropDown?.borderColor ?? selectTheme.borderColor} />
 
-                                    <Corners radius={selectTheme.dropDown?.cornerRadius ?? selectTheme.cornerRadius} />
-                                    <FieldBoxShadow value={selectTheme.dropDown?.boxShadow} />
+                                        <Corners radius={selectTheme.dropDown?.cornerRadius ?? selectTheme.cornerRadius} />
+                                        <FieldBoxShadow value={selectTheme.dropDown?.boxShadow} />
 
-                                    <VStack spacing="None">
-                                        {props.searchable && (
-                                            <SelectSearchInput
-                                                value={query}
-                                                onChange={setQuery}
-                                                placeholder={props.searchPlaceholder}
-                                                scale={props.scale}
-                                            />
-                                        )}
-                                        <Scroller Size={new UDim2(1, 0, 0, dropdownHeight)} spacing="None">
-                                            <VStack
-                                                spacing="None"
-                                                Change={{
-                                                    AbsoluteContentSize: (layout) => {
-                                                        setContentHeight(layout.AbsoluteContentSize.Y);
-                                                    },
-                                                }}>
-                                                {hasVisibleOptions
-                                                    ? renderSections()
-                                                    : <Text name="NoResultsText" text="No Results" typography={typography} />}
-                                            </VStack>
-                                        </Scroller>
-                                    </VStack>
-                                </frame>
-                            </OverlayScaleFrame>,
+                                        <VStack spacing="None">
+                                            {props.searchable && (
+                                                <SelectSearchInput
+                                                    value={query}
+                                                    onChange={setQuery}
+                                                    placeholder={props.searchPlaceholder}
+                                                    scale={props.scale}
+                                                />
+                                            )}
+                                            <Scroller Size={new UDim2(1, 0, 0, dropdownHeight)} spacing="None">
+                                                <VStack
+                                                    spacing="None"
+                                                    Change={{
+                                                        AbsoluteContentSize: (layout) => {
+                                                            setContentHeight(layout.AbsoluteContentSize.Y);
+                                                        },
+                                                    }}>
+                                                    {hasVisibleOptions
+                                                        ? renderSections()
+                                                        : <Text name="NoResultsText" text="No Results" typography={typography} />}
+                                                </VStack>
+                                            </Scroller>
+                                        </VStack>
+                                    </frame>
+                                </OverlayScaleFrame>
+                            </TextWrapDefaultContext.Provider>,
                             overlay.overlay,
                         )}
                 </imagebutton>

@@ -1,8 +1,9 @@
 import React from "@rbxts/react";
 import { Test, Assert, Decorators, Runtime, Tag, DisplayName } from "@rbxts/lunit";
 
-const { Skip } = Decorators;
+const { Skip, Each } = Decorators;
 import { Table } from "../../../Components/Layout/Table";
+import { Text } from "../../../Components/Typography/Text";
 import {
 	STUDIO_SKIP_MESSAGE,
 	assertAllDescendantsContained,
@@ -17,6 +18,45 @@ import {
 
 const COLUMN_COUNT = 3;
 const BODY_ROW_COUNT = 2;
+const LONG_SENTENCE = "This is a long sentence that would happily wrap onto several lines if it were allowed to";
+
+type WrapFlag = "unset" | "true" | "false";
+
+function wrapValue(flag: WrapFlag): boolean | undefined {
+	return flag === "unset" ? undefined : flag === "true";
+}
+
+function cellTextTable(cellText: React.ReactElement, headText?: React.ReactElement) {
+	return (
+		<Table>
+			<Table.Header>
+				<Table.Row>
+					<Table.Head>{headText ?? <Text name="HeadText" text="Head" />}</Table.Head>
+				</Table.Row>
+			</Table.Header>
+			<Table.Body>
+				<Table.Row>
+					<Table.Cell>{cellText}</Table.Cell>
+				</Table.Row>
+			</Table.Body>
+		</Table>
+	);
+}
+
+function waitForLabel(host: Instance, name: string): TextLabel {
+	return waitForGuiObject<TextLabel>(host, name);
+}
+
+function assertSingleLine(label: TextLabel, context: string) {
+	const bounds = waitForLayout(
+		() => (label.TextBounds.Y > 0 && label.TextBounds.Y === label.TextBounds.Y ? label.TextBounds : undefined),
+		`${context}: timed out waiting for ${label.GetFullName()} to measure its text`,
+	);
+	Assert.true(
+		bounds.Y < label.TextSize * 1.5,
+		`${context}: expected a single line, got TextBounds.Y=${bounds.Y} at TextSize=${label.TextSize}`,
+	);
+}
 
 function tableFixture(width?: number) {
 	return (
@@ -147,6 +187,168 @@ class TableMountValidation {
 			assertSizeApprox(tableRoot, 300, undefined, 1, "explicit width tableRoot");
 			assertAllDescendantsContained(tableRoot, "explicit width tableRoot");
 		});
+	}
+
+	@Skip(!Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	@DisplayName("A custom Text child of a body cell renders with TextWrapped off and stays on one line")
+	@Test
+	public cellTextUnwrapped() {
+		withMounted(300, 300, cellTextTable(<Text name="CellText" text={LONG_SENTENCE} />), (mounted) => {
+			const label = waitForLabel(mounted.host, "CellText");
+
+			Assert.false(label.TextWrapped, "Expected Text inside Table.Cell to default to TextWrapped=false");
+			assertSingleLine(label, "cell text");
+		});
+	}
+
+	@Skip(!Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	@DisplayName("A custom Text child of a header cell also defaults to TextWrapped off")
+	@Test
+	public headTextUnwrapped() {
+		withMounted(
+			300,
+			300,
+			cellTextTable(<Text name="CellText" text="Cell" />, <Text name="HeadText" text={LONG_SENTENCE} />),
+			(mounted) => {
+				const label = waitForLabel(mounted.host, "HeadText");
+
+				Assert.false(label.TextWrapped, "Expected Text inside Table.Head to default to TextWrapped=false");
+				assertSingleLine(label, "head text");
+			},
+		);
+	}
+
+	@Skip(!Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	@DisplayName("Text nested in a frame inside a cell is still cell content and stays unwrapped")
+	@Test
+	public nestedCellUnwrapped() {
+		withMounted(
+			300,
+			300,
+			cellTextTable(
+				<frame key="Wrapper" BackgroundTransparency={1} AutomaticSize={Enum.AutomaticSize.XY}>
+					<Text name="CellText" text={LONG_SENTENCE} />
+				</frame>,
+			),
+			(mounted) => {
+				const label = waitForLabel(mounted.host, "CellText");
+
+				Assert.false(label.TextWrapped, "Expected Text nested inside a cell's frame to default to TextWrapped=false");
+			},
+		);
+	}
+
+	@Skip(!Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	@Each([
+		["true", "unset", true],
+		["unset", "true", true],
+		["true", "true", true],
+		["false", "unset", false],
+		["unset", "false", false],
+		["false", "true", false],
+		["true", "false", false],
+		["false", "false", false],
+	])
+	@DisplayName("Inside a cell, an explicit false on either wrap prop wins, otherwise an explicit true wraps")
+	@Test
+	public cellOverrides(textWrap: WrapFlag, textWrapped: WrapFlag, expected: boolean) {
+		withMounted(
+			300,
+			300,
+			cellTextTable(
+				<Text name="CellText" text={LONG_SENTENCE} TextWrap={wrapValue(textWrap)} TextWrapped={wrapValue(textWrapped)} />,
+			),
+			(mounted) => {
+				const label = waitForLabel(mounted.host, "CellText");
+
+				Assert.equal(
+					label.TextWrapped,
+					expected,
+					`TextWrap=${textWrap} TextWrapped=${textWrapped}: unexpected TextWrapped on the cell's label`,
+				);
+			},
+		);
+	}
+
+	@Skip(!Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	@DisplayName("Plain string cell and head content still renders as an unwrapped single line")
+	@Test
+	public stringCellUnwrapped() {
+		withMounted(
+			300,
+			300,
+			<Table>
+				<Table.Header>
+					<Table.Row>
+						<Table.Head text={LONG_SENTENCE} />
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
+					<Table.Row>
+						<Table.Cell text={LONG_SENTENCE} />
+					</Table.Row>
+				</Table.Body>
+			</Table>,
+			(mounted) => {
+				const tableRoot = waitForGuiObject<ImageLabel>(mounted.host, "Table");
+				const head = waitForGuiObject<GuiObject>(tableRoot, "TableHead");
+				const cell = waitForGuiObject<GuiObject>(tableRoot, "TableCell");
+
+				for (const [label, owner] of [
+					["head", head],
+					["cell", cell],
+				] as const) {
+					const text = waitForLabel(owner, "Text");
+					Assert.false(text.TextWrapped, `Expected the ${label}'s string content to stay unwrapped`);
+					assertSingleLine(text, `${label} string content`);
+				}
+			},
+		);
+	}
+
+	@Skip(!Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	@DisplayName("Text placed in the body or a row but outside any cell keeps wrapping by default")
+	@Test
+	public outsideCellWraps() {
+		withMounted(
+			300,
+			300,
+			<Table>
+				<Table.Body>
+					<Text name="BodyText" text={LONG_SENTENCE} />
+					<Table.Row>
+						<Text name="RowText" text="Row" />
+						<Table.Cell>
+							<Text name="CellText" text="Cell" />
+						</Table.Cell>
+					</Table.Row>
+				</Table.Body>
+			</Table>,
+			(mounted) => {
+				Assert.true(waitForLabel(mounted.host, "BodyText").TextWrapped, "Expected a body-level Text to keep wrapping");
+				Assert.true(waitForLabel(mounted.host, "RowText").TextWrapped, "Expected a row-level Text outside a cell to keep wrapping");
+				Assert.false(waitForLabel(mounted.host, "CellText").TextWrapped, "Expected the control Text inside the cell to be unwrapped");
+			},
+		);
+	}
+
+	@Skip(!Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	@DisplayName("A Text rendered beside a Table, outside it, still wraps by default")
+	@Test
+	public siblingTextWraps() {
+		withMounted(
+			300,
+			300,
+			<frame key="Stack" BackgroundTransparency={1} Size={UDim2.fromScale(1, 1)}>
+				<uilistlayout key="Layout" />
+				{cellTextTable(<Text name="CellText" text="Cell" />)}
+				<Text name="OutsideText" text={LONG_SENTENCE} />
+			</frame>,
+			(mounted) => {
+				Assert.false(waitForLabel(mounted.host, "CellText").TextWrapped, "Expected the control Text inside the cell to be unwrapped");
+				Assert.true(waitForLabel(mounted.host, "OutsideText").TextWrapped, "Expected Text outside the Table to keep wrapping");
+			},
+		);
 	}
 }
 

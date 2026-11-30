@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.6.1
+
+### Fixes
+
+- **Custom `Table` cell content no longer wraps by default.** A `Text` placed in a `Table.Cell` or `Table.Head` (anywhere inside the cell's content) now stays on one line, like plain string cells already did. This keeps column measurement from depending on the cell's provisional width. Library components inside a cell that render `Text` without a wrap prop, such as `Button` labels, are single-line there too.
+- **Wrap precedence for `Text`.** `TextWrap={false}` or `TextWrapped={false}` always turns wrapping off. Otherwise `TextWrap={true}` or `TextWrapped={true}` turns it on, including inside a cell. Otherwise the surrounding default applies. Outside tables the result is the same as in 2.6.0.
+- **Popups opened from a cell still wrap.** `Tooltip`, `Modal` and the `Select` dropdown reset the default inside their portals. A `Draggable`'s drag preview keeps the default of where it was dragged from, so it matches the original.
+
+### Notes
+
+- This changes how existing UIs look if they put wrapping `Text` in table cells. Text that wrapped onto several lines now stays on one line. Add `TextWrap={true}` to keep wrapping, or give the text a truncation so it doesn't overflow.
+
 ## 2.6.0
 
 ### Additions

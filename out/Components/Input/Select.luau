@@ -6,6 +6,7 @@ local _Contexts = TS.import(script, script.Parent.Parent.Parent, "Contexts")
 local CleanThemeContext = _Contexts.CleanThemeContext
 local OverlayContext = _Contexts.OverlayContext
 local useUiScale = _Contexts.useUiScale
+local TextWrapDefaultContext = TS.import(script, script.Parent.Parent.Parent, "Contexts", "textwrap.context").TextWrapDefaultContext
 local _Helpers = TS.import(script, script.Parent.Parent.Parent, "Helpers")
 local ColorHelper = _Helpers.ColorHelper
 local CssHelper = _Helpers.CssHelper
@@ -688,7 +689,9 @@ local Select = React.forwardRef(function(props, ref)
 			_result_9 = _result_9.boxShadow
 		end
 		_attributes_7.value = _result_9
-		_condition_11 = ReactRoblox.createPortal(React.createElement(OverlayScaleFrame, nil, React.createElement("frame", _attributes_4, _exp_9, _exp_10, React.createElement(FieldBoxShadow, _attributes_7), React.createElement(VStack, {
+		_condition_11 = ReactRoblox.createPortal(React.createElement(TextWrapDefaultContext.Provider, {
+			value = true,
+		}, React.createElement(OverlayScaleFrame, nil, React.createElement("frame", _attributes_4, _exp_9, _exp_10, React.createElement(FieldBoxShadow, _attributes_7), React.createElement(VStack, {
 			spacing = "None",
 		}, props.searchable and (React.createElement(SelectSearchInput, {
 			value = query,
@@ -709,7 +712,7 @@ local Select = React.forwardRef(function(props, ref)
 			name = "NoResultsText",
 			text = "No Results",
 			typography = typography,
-		})))))), overlay.overlay)
+		}))))))), overlay.overlay)
 	end
 	return React.createElement(Container, _attributes, _exp_1, _exp_2, _exp_3, _exp_4, React.createElement(SelectContext.Provider, {
 		value = context,

@@ -95,6 +95,8 @@ Set `TextWrap={false}` to keep the text on a single line.
 />
 ```
 
+Inside a `Table.Cell` or `Table.Head`, text defaults to a single line so column widths stay stable. Pass `TextWrap={true}` (or `TextWrapped={true}`) to wrap it there. See [Custom cell content](/components/layout/table#custom-cell-content).
+
 ## Custom typography
 
 Use `typography` to supply a complete typography style, bypassing `variant` entirely.
@@ -301,7 +303,7 @@ Some properties are managed internally by the component, including:
 | `typography`              | `TypographyStyle`                    | The resolved `variant` style                            | Overrides the typography style entirely, bypassing `variant`.               |
 | `weight`                  | `Enum.FontWeight \| "bold"`          | The variant's `weight`, or `Enum.FontWeight.Regular`    | Overrides the font weight. `"bold"` is shorthand for `Enum.FontWeight.Bold`. |
 | `align`                   | `"Left" \| "Right" \| "Center"`      | `"Left"`                                                | Sets the horizontal text alignment.                                         |
-| `TextWrap`                | `boolean`                             | `true`                                                  | Controls whether the text wraps across multiple lines.                      |
+| `TextWrap`                | `boolean`                             | `true` (`false` inside a table cell)                    | Controls whether the text wraps across multiple lines.                      |
 | `TextColor3`              | `Color3`                             | `theme.colors.intents.primary.default.textColor`        | Overrides the text color.                                                   |
 | `LineHeight`               | `number`                             | The resolved typography style's `lineHeight`            | Overrides the line height.                                                  |
 | `RichText`                | `boolean`                             | `true`                                                  | Enables or disables Roblox rich text tags in `text`.                        |
@@ -330,7 +332,7 @@ All other compatible native `TextLabel` properties, such as `AnchorPoint`, `Visi
 ## Behaviour
 
 * The label automatically sizes itself to fit its content (`AutomaticSize.XY`).
-* Setting either `TextWrap={false}` or the native `TextWrapped={false}` disables wrapping; both must be non-`false` for wrapping to stay enabled.
+* Setting either `TextWrap={false}` or the native `TextWrapped={false}` disables wrapping; both must be non-`false` for wrapping to stay enabled. Inside a `Table.Cell` or `Table.Head`, wrapping is off unless either prop is explicitly `true` (and neither is `false`). Outside tables, and in popups opened from a cell, the default stays `true`.
 * `FontFace` and `FontSize` are always derived from `variant`/`typography` and `weight`, and cannot be overridden directly, even though they are technically part of `React.InstanceProps<TextLabel>`.
 * Without `variant` or `typography`, the theme's `body` typography style is used.
 * The background is fully transparent by default (`BackgroundTransparency={1}`).

@@ -5,6 +5,7 @@ local TextService = TS.import(script, TS.getModule(script, "@rbxts", "services")
 local _Contexts = TS.import(script, script.Parent.Parent.Parent, "Contexts")
 local CleanThemeContext = _Contexts.CleanThemeContext
 local useUiScale = _Contexts.useUiScale
+local TextWrapDefaultContext = TS.import(script, script.Parent.Parent.Parent, "Contexts", "textwrap.context").TextWrapDefaultContext
 local _Helpers = TS.import(script, script.Parent.Parent.Parent, "Helpers")
 local ElementHelper = _Helpers.ElementHelper
 local SizeHelper = _Helpers.SizeHelper
@@ -57,9 +58,10 @@ end
 local Text = React.forwardRef(function(props, ref)
 	local theme = React.useContext(CleanThemeContext)
 	local uiScale = useUiScale()
+	local defaultTextWrap = React.useContext(TextWrapDefaultContext)
 	local style = props.typography or theme.typography[props.variant or "body"]
 	local weight = if props.weight == "bold" then Enum.FontWeight.Bold else props.weight or style.weight or Enum.FontWeight.Regular
-	local textwrapped = props.TextWrap ~= false and props.TextWrapped ~= false
+	local textwrapped = if props.TextWrap == false or props.TextWrapped == false then false else props.TextWrap == true or props.TextWrapped == true or defaultTextWrap
 	local _condition = props.letterSpacing
 	if _condition == nil then
 		_condition = style.letterSpacing

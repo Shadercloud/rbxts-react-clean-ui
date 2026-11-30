@@ -101,6 +101,16 @@ import { Table, Text } from "@rbxts/react-clean-ui";
 
 String children are rendered as themed table text automatically.
 
+Custom content is single-line by default, like string cells, so column widths stay stable. This includes a `Text` and the labels of library components without a wrap prop, such as `Button`. To wrap a `Text` inside a cell, pass `TextWrap={true}` (or `TextWrapped={true}`):
+
+```tsx
+<Table.Cell>
+    <Text text="A longer note that should wrap" TextWrap={true} />
+</Table.Cell>
+```
+
+Popups opened from a cell, such as a `Tooltip`, `Modal`, or `Select` dropdown, are not affected and wrap normally.
+
 ## Props
 
 ### Table
@@ -171,6 +181,7 @@ String children are rendered as themed table text automatically.
 - Intrinsic measurements include resolved cell padding and update when mounted cell content, typography, scale, padding, or composition changes.
 - Sections and rows are displayed in child order.
 - Cell strings use the active table typography and colors; custom React children render in the same cell bounds.
+- Content inside a `Table.Head` or `Table.Cell` does not wrap unless a `Text` passes `TextWrap={true}` or `TextWrapped={true}`. Popups opened from a cell are not affected.
 - Table styling, including backgrounds, borders, spacing, and typography, comes from the active theme.
 
 ## Theme values

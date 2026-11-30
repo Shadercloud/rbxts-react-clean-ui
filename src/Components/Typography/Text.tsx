@@ -1,6 +1,7 @@
 import React from "@rbxts/react";
 import { TextService } from "@rbxts/services";
 import { CleanThemeContext, useUiScale } from "../../Contexts";
+import { TextWrapDefaultContext } from "../../Contexts/textwrap.context";
 import { ElementHelper, SizeHelper, TextHelper, TypographyHelper, toDesignPixels, toScreenTextSizeRange } from "../../Helpers";
 import { TypographyOutline, TypographyStyle } from "../../Theme";
 import { SizeElementProps, TextVariant } from "../../Interfaces/";
@@ -73,6 +74,7 @@ export const Text = React.forwardRef<TextLabel, TextProps>(
     (props, ref) => {
         const theme = React.useContext(CleanThemeContext);
         const uiScale = useUiScale();
+        const defaultTextWrap = React.useContext(TextWrapDefaultContext);
 
 
         const style = props.typography ?? theme.typography[props.variant ?? "body"]
@@ -82,7 +84,9 @@ export const Text = React.forwardRef<TextLabel, TextProps>(
                 ? Enum.FontWeight.Bold
                 : props.weight ?? style.weight ?? Enum.FontWeight.Regular;
 
-        const textwrapped = props.TextWrap !== false && props.TextWrapped !== false;
+        const textwrapped = props.TextWrap === false || props.TextWrapped === false
+            ? false
+            : props.TextWrap === true || props.TextWrapped === true || defaultTextWrap;
 
         const letterSpacing = props.letterSpacing ?? style.letterSpacing;
         const characters = letterSpacing !== undefined && letterSpacing !== 0 && props.text !== ""

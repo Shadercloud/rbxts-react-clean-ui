@@ -3,6 +3,7 @@ import ReactRoblox from "@rbxts/react-roblox";
 import { useTween } from "@rbxts/react-ripple";
 import { CleanThemeContext, OverlayConsumer } from "../../Contexts";
 import { ModalCloseContext, useModalStack } from "../../Contexts/modal.context";
+import { TextWrapDefaultContext } from "../../Contexts/textwrap.context";
 import { GamepadSelectionMode, SizeHelper, useGamepadSelection } from "../../Helpers";
 import { IntentElementProps } from "../../Interfaces";
 import { Draggable } from "../Layout";
@@ -245,51 +246,53 @@ export function Modal(props: ModalProps) {
                 );
 
                 return ReactRoblox.createPortal(
-                    <OverlayScaleFrame ZIndex={backdropZIndex}>
-                        <imagebutton
-                            key="ModalBackdrop"
-                            ref={backdropRef}
-                            Size={UDim2.fromScale(1, 1)}
-                            AutoButtonColor={false}
-                            Active={true}
-                            BackgroundColor3={theme.components.modal.backdrop.backgroundColor}
-                            BackgroundTransparency={backdropTransparency}
-                            BorderSizePixel={0}
-                            ZIndex={backdropZIndex}
-                            Event={{
-                                Activated: () => {
-                                    if (closeOnBackdropClick) {
-                                        requestClose();
-                                    }
-                                },
-                            }}
-                        >
-                            <canvasgroup
-                                key="ModalPanel"
+                    <TextWrapDefaultContext.Provider value={true}>
+                        <OverlayScaleFrame ZIndex={backdropZIndex}>
+                            <imagebutton
+                                key="ModalBackdrop"
+                                ref={backdropRef}
                                 Size={UDim2.fromScale(1, 1)}
-                                BackgroundTransparency={1}
+                                AutoButtonColor={false}
+                                Active={true}
+                                BackgroundColor3={theme.components.modal.backdrop.backgroundColor}
+                                BackgroundTransparency={backdropTransparency}
                                 BorderSizePixel={0}
-                                GroupTransparency={panelTransparency}
-                                ZIndex={2}
+                                ZIndex={backdropZIndex}
+                                Event={{
+                                    Activated: () => {
+                                        if (closeOnBackdropClick) {
+                                            requestClose();
+                                        }
+                                    },
+                                }}
                             >
-                                {!props.draggable && (
-                                    <uilistlayout
-                                        key="CenterLayout"
-                                        FillDirection={Enum.FillDirection.Horizontal}
-                                        HorizontalAlignment={Enum.HorizontalAlignment.Center}
-                                        VerticalAlignment={Enum.VerticalAlignment.Center}
-                                    />
-                                )}
-                                <ModalCloseContext.Provider value={requestClose}>
-                                    {props.draggable ? (
-                                        <Draggable placeholder={false} retainPosition>
-                                            {panel}
-                                        </Draggable>
-                                    ) : panel}
-                                </ModalCloseContext.Provider>
-                            </canvasgroup>
-                        </imagebutton>
-                    </OverlayScaleFrame>,
+                                <canvasgroup
+                                    key="ModalPanel"
+                                    Size={UDim2.fromScale(1, 1)}
+                                    BackgroundTransparency={1}
+                                    BorderSizePixel={0}
+                                    GroupTransparency={panelTransparency}
+                                    ZIndex={2}
+                                >
+                                    {!props.draggable && (
+                                        <uilistlayout
+                                            key="CenterLayout"
+                                            FillDirection={Enum.FillDirection.Horizontal}
+                                            HorizontalAlignment={Enum.HorizontalAlignment.Center}
+                                            VerticalAlignment={Enum.VerticalAlignment.Center}
+                                        />
+                                    )}
+                                    <ModalCloseContext.Provider value={requestClose}>
+                                        {props.draggable ? (
+                                            <Draggable placeholder={false} retainPosition>
+                                                {panel}
+                                            </Draggable>
+                                        ) : panel}
+                                    </ModalCloseContext.Provider>
+                                </canvasgroup>
+                            </imagebutton>
+                        </OverlayScaleFrame>
+                    </TextWrapDefaultContext.Provider>,
                     overlay,
                 );
             }}
