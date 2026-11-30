@@ -180,6 +180,10 @@ const themeWithBackgroundGradient = createTheme({
 | `offset`       | `Vector2`                   | -       | Maps directly to `UIGradient.Offset`.                                                                                                                                        |
 | `transparency` | `number \| NumberSequence`  | -       | A single `number` applies uniform transparency; pass a raw `NumberSequence` for full control.                                                                               |
 
+## Right-to-left
+
+`Box` has nothing horizontal of its own. Under a right-to-left direction its left and right padding swap, and a shadow offset to the right falls to the left. Corners, gradient rotation, background images, and position props (`Position`, `AnchorPoint`) aren't mirrored. Set `mirror={false}` to keep the padding and shadow as given. See [Right-to-Left Layouts](/right_to_left).
+
 ## Props
 
 | Prop                     | Type                     | Description                                                  |
@@ -196,6 +200,7 @@ const themeWithBackgroundGradient = createTheme({
 | `background-image`       | `CssBackgroundImage`     | Overrides the themed background image for this instance.     |
 | `background-gradient`    | `CssBackgroundGradient`  | Overrides the themed background gradient for this instance.  |
 | `ZIndex`                 | `number`                 | Sets the rendering order.                                    |
+| `mirror`                 | `boolean`                | Mirrors padding and the shadow offset under a right-to-left direction (on by default). `false` keeps them as given. See [Right-to-left](#right-to-left). |
 
 ## Notes
 

@@ -1,7 +1,9 @@
 import React from "@rbxts/react";
 import { useTween } from "@rbxts/react-ripple";
 import { CleanThemeContext } from "../../Contexts";
+import { useDirection } from "../../Contexts/direction.context";
 import { SizeHelper, SpacingHelper } from "../../Helpers";
+import { MirrorElementProps } from "../../Interfaces";
 import { Container, HStack, VStack } from "../Layout";
 import { Tooltip } from "../Interaction";
 import { Text } from "../Typography";
@@ -56,7 +58,7 @@ export interface BarChartData {
     yAxis?: BarChartYAxis | false;
 }
 
-export interface BarChartProps {
+export interface BarChartProps extends MirrorElementProps {
     data: BarChartData;
     name?: string;
 }
@@ -78,6 +80,7 @@ function niceStep(max: number, targetTicks = 5): number {
 
 export function BarChart(props: BarChartProps) {
     const theme = React.useContext(CleanThemeContext);
+    const dir = useDirection(props.mirror);
     const barTheme = theme.components.charts.bar;
     const xAxis = props.data.xAxis === false ? undefined : props.data.xAxis;
     const yAxis = props.data.yAxis === false ? undefined : props.data.yAxis;
@@ -154,22 +157,22 @@ export function BarChart(props: BarChartProps) {
         if (barTheme.tweenTime > 0) animationTween.setGoal(1);
     }, [animationTween, barTheme.tweenTime]);
 
-    return <Container name={props.name ?? "BarChart"} Size={UDim2.fromScale(1, 1)}>
-        <HStack HorizontalFlex={Enum.UIFlexAlignment.Fill} spacing="None">
-            {showYAxis && <Container name="YAxisContainer" Size={new UDim2(0, yAxisSize, 1, -xAxisSize)}>
+    return <Container mirror={props.mirror} name={props.name ?? "BarChart"} Size={UDim2.fromScale(1, 1)}>
+        <HStack mirror={props.mirror} HorizontalFlex={Enum.UIFlexAlignment.Fill} spacing="None">
+            {showYAxis && <Container mirror={props.mirror} name="YAxisContainer" Size={new UDim2(0, yAxisSize, 1, -xAxisSize)} LayoutOrder={dir.mirrored ? 1 : undefined}>
                 <frame
                     key="YAxisLine"
                     Size={new UDim2(0, getLineThickness(yLine, barTheme.axis), 1, 0)}
-                    Position={new UDim2(1, -yAxisSpacing, 0, 0)}
-                    AnchorPoint={new Vector2(1, 0)}
+                    Position={dir.flipPosition(new UDim2(1, -yAxisSpacing, 0, 0))}
+                    AnchorPoint={dir.flipAnchorPoint(new Vector2(1, 0))}
                     BorderSizePixel={0}
                     BackgroundColor3={getLineColor(yLine, barTheme.axis)}
                     BackgroundTransparency={getLineTransparency(yLine, barTheme.axis)}
                 />
             </Container>}
-            <Container name="PlotArea" Size={new UDim2(1, -yAxisSize, 1, 0)}>
-                <VStack spacing="None">
-                    <Container name="ChartArea" Size={new UDim2(1, 0, 1, -xAxisSize)}>
+            <Container mirror={props.mirror} name="PlotArea" Size={new UDim2(1, -yAxisSize, 1, 0)}>
+                <VStack mirror={props.mirror} spacing="None">
+                    <Container mirror={props.mirror} name="ChartArea" Size={new UDim2(1, 0, 1, -xAxisSize)}>
                         {showYAxis && chartRange > 0 && gridValues.map(value => <frame
                             key={`GridLine-${value}`}
                             Size={new UDim2(1, 0, 0, getLineThickness(gridStyle ?? {}, barTheme.gridLines))}
@@ -181,18 +184,18 @@ export function BarChart(props: BarChartProps) {
                             <frame
                                 key="Tick"
                                 Size={new UDim2(0, yAxis?.tickSize ?? barTheme.yAxis.tickSize, 0, yAxis?.tickThickness ?? barTheme.yAxis.tickThickness)}
-                                Position={new UDim2(0, -yAxisSpacing, 0, 0)}
-                                AnchorPoint={new Vector2(1, 0)}
+                                Position={dir.flipPosition(new UDim2(0, -yAxisSpacing, 0, 0))}
+                                AnchorPoint={dir.flipAnchorPoint(new Vector2(1, 0))}
                                 BorderSizePixel={0}
                                 BackgroundColor3={yAxis?.tickColor ?? barTheme.yAxis.tickColor}
                                 BackgroundTransparency={yAxis?.tickTransparency ?? barTheme.yAxis.tickTransparency}
                             />
-                            <Text name="GridLineLabel" text={`${value}`} TextWrap={false} AnchorPoint={new Vector2(1, 0.5)} Position={new UDim2(0, -15 - yAxisSpacing, 0, 0)} />
+                            <Text mirror={props.mirror} name="GridLineLabel" text={`${value}`} TextWrap={false} AnchorPoint={dir.flipAnchorPoint(new Vector2(1, 0.5))} Position={dir.flipPosition(new UDim2(0, -15 - yAxisSpacing, 0, 0))} />
                         </frame>)}
-                        {chartRange > 0 && <Container name="BarsContainer" Size={UDim2.fromScale(1, 1)}>
-                            <HStack HorizontalFlex={Enum.UIFlexAlignment.Fill} valign="Bottom" Padding={barSpacing}>
-                                {props.data.labels.map((label, index) => <Container key={`BarGroup-${index}`} name={`BarGroup-${index}`} Size={UDim2.fromScale(0, 1)}>
-                                    {stacked ? <Container name="StackedBar" Size={UDim2.fromScale(1, 1)}>
+                        {chartRange > 0 && <Container mirror={props.mirror} name="BarsContainer" Size={UDim2.fromScale(1, 1)}>
+                            <HStack mirror={props.mirror} HorizontalFlex={Enum.UIFlexAlignment.Fill} valign="Bottom" Padding={barSpacing}>
+                                {props.data.labels.map((label, index) => <Container mirror={props.mirror} key={`BarGroup-${index}`} name={`BarGroup-${index}`} Size={UDim2.fromScale(0, 1)} LayoutOrder={dir.mirrored ? dir.flipLayoutOrder(index) : undefined}>
+                                    {stacked ? <Container mirror={props.mirror} name="StackedBar" Size={UDim2.fromScale(1, 1)}>
                                         {props.data.datasets.map((dataset, datasetIndex) => {
                                             const value = dataset.values[index] ?? 0;
                                             const tooltipLabel = dataset.labels?.[index] ?? label;
@@ -210,7 +213,7 @@ export function BarChart(props: BarChartProps) {
                                                 : positiveSums[index] <= 0 && value < 0 && !props.data.datasets.some((otherDataset, otherIndex) =>
                                                     otherIndex < datasetIndex && (otherDataset.values[index] ?? 0) < 0,
                                                 );
-                                            const segment = <Container
+                                            const segment = <Container mirror={props.mirror}
                                                     key={`Segment-${datasetIndex}`}
                                                     name={`Segment-${datasetIndex}`}
                                                     Size={animationProgress.map(progress => UDim2.fromScale(1, math.abs(value) / chartRange * progress))}
@@ -234,10 +237,10 @@ export function BarChart(props: BarChartProps) {
                                                 </Container>;
                                             return combinedTooltips
                                                 ? segment
-                                                : <Tooltip content={`${tooltipLabel}: ${value}`} placement="Center">{segment}</Tooltip>;
+                                                : <Tooltip mirror={props.mirror} content={`${tooltipLabel}: ${value}`} placement="Center">{segment}</Tooltip>;
                                         })}
-                                        {combinedTooltips && <Tooltip content={getCombinedTooltip(index)} placement="Center">
-                                            <Container
+                                        {combinedTooltips && <Tooltip mirror={props.mirror} content={getCombinedTooltip(index)} placement="Center">
+                                            <Container mirror={props.mirror}
                                                 name="CombinedTooltipTarget"
                                                 Size={animationProgress.map(progress => UDim2.fromScale(
                                                     1,
@@ -250,7 +253,7 @@ export function BarChart(props: BarChartProps) {
                                                 BackgroundTransparency={1}
                                             />
                                         </Tooltip>}
-                                    </Container> : <Container name="UnstackedBar" Size={UDim2.fromScale(1, 1)}>
+                                    </Container> : <Container mirror={props.mirror} name="UnstackedBar" Size={UDim2.fromScale(1, 1)}>
                                         {props.data.datasets.map((dataset, datasetIndex) => {
                                             const value = dataset.values[index] ?? 0;
                                             const tooltipLabel = dataset.labels?.[index] ?? label;
@@ -277,7 +280,7 @@ export function BarChart(props: BarChartProps) {
                                                 const otherValue = otherDataset.values[index] ?? 0;
                                                 return (value >= 0) === (otherValue >= 0) && math.abs(otherValue) > magnitude;
                                             });
-                                            const visibleSection = <Container
+                                            const visibleSection = <Container mirror={props.mirror}
                                                     key={`Segment-${datasetIndex}`}
                                                     name={`Segment-${datasetIndex}`}
                                                     Size={animationProgress.map(progress => UDim2.fromScale(1, visibleMagnitude / chartRange * progress))}
@@ -302,10 +305,10 @@ export function BarChart(props: BarChartProps) {
                                                 </Container>;
                                             return combinedTooltips
                                                 ? visibleSection
-                                                : <Tooltip content={`${tooltipLabel}: ${value}`} placement="Center">{visibleSection}</Tooltip>;
+                                                : <Tooltip mirror={props.mirror} content={`${tooltipLabel}: ${value}`} placement="Center">{visibleSection}</Tooltip>;
                                         })}
-                                        {combinedTooltips && <Tooltip content={getCombinedTooltip(index)} placement="Center">
-                                            <Container
+                                        {combinedTooltips && <Tooltip mirror={props.mirror} content={getCombinedTooltip(index)} placement="Center">
+                                            <Container mirror={props.mirror}
                                                 name="CombinedTooltipTarget"
                                                 Size={animationProgress.map(progress => UDim2.fromScale(
                                                     1,
@@ -323,7 +326,7 @@ export function BarChart(props: BarChartProps) {
                             </HStack>
                         </Container>}
                     </Container>
-                    {showXAxis && <Container name="XAxisContainer" Size={new UDim2(1, 0, 0, xAxisSize)}>
+                    {showXAxis && <Container mirror={props.mirror} name="XAxisContainer" Size={new UDim2(1, 0, 0, xAxisSize)}>
                         <frame
                             key="XAxisLine"
                             Size={new UDim2(1, 0, 0, getLineThickness(xLine, barTheme.axis))}
@@ -332,9 +335,9 @@ export function BarChart(props: BarChartProps) {
                             BackgroundColor3={getLineColor(xLine, barTheme.axis)}
                             BackgroundTransparency={getLineTransparency(xLine, barTheme.axis)}
                         />
-                        <Container name="XAxisLabels" Size={UDim2.fromScale(1, 1)}>
-                            <HStack HorizontalFlex={Enum.UIFlexAlignment.Fill} Padding={barSpacing}>
-                                {props.data.labels.map((label, index) => <Container key={`XAxisTick-${index}`} name={`XAxisTick-${index}`} Size={UDim2.fromScale(0, 1)}>
+                        <Container mirror={props.mirror} name="XAxisLabels" Size={UDim2.fromScale(1, 1)}>
+                            <HStack mirror={props.mirror} HorizontalFlex={Enum.UIFlexAlignment.Fill} Padding={barSpacing}>
+                                {props.data.labels.map((label, index) => <Container mirror={props.mirror} key={`XAxisTick-${index}`} name={`XAxisTick-${index}`} Size={UDim2.fromScale(0, 1)} LayoutOrder={dir.mirrored ? dir.flipLayoutOrder(index) : undefined}>
                                     <frame
                                         key="Tick"
                                         Size={new UDim2(0, xAxis?.tickThickness ?? barTheme.xAxis.tickThickness, 0, xAxis?.tickSize ?? barTheme.xAxis.tickSize)}
@@ -344,8 +347,8 @@ export function BarChart(props: BarChartProps) {
                                         BackgroundColor3={xAxis?.tickColor ?? barTheme.xAxis.tickColor}
                                         BackgroundTransparency={xAxis?.tickTransparency ?? barTheme.xAxis.tickTransparency}
                                     />
-                                    <Container name="XAxisLabel" center>
-                                        <Text name="XAxisLabelText" text={label} TextWrapped={false} />
+                                    <Container mirror={props.mirror} name="XAxisLabel" center>
+                                        <Text mirror={props.mirror} name="XAxisLabelText" text={label} TextWrapped={false} />
                                     </Container>
                                 </Container>)}
                             </HStack>

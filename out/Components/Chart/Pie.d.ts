@@ -1,5 +1,5 @@
 import React from "@rbxts/react";
-import { ScaleSize } from "../../Interfaces";
+import { MirrorElementProps, ScaleSize } from "../../Interfaces";
 export type PieLabel = {
     text?: string;
     spacing?: ScaleSize | "None";
@@ -12,7 +12,7 @@ export type PieValue = {
     color?: Color3;
     label?: string | PieLabel;
 };
-export interface PieProps {
+export interface PieProps extends MirrorElementProps {
     key?: string;
     name?: string;
     values: PieValue[];

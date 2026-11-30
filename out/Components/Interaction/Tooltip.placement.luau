@@ -1,5 +1,6 @@
 -- Compiled with roblox-ts v3.0.0
 local AUTO_ORDER = { "Top", "Bottom", "Right", "Left" }
+local AUTO_ORDER_RTL = { "Top", "Bottom", "Left", "Right" }
 local OPPOSITE = {
 	Top = "Bottom",
 	Bottom = "Top",
@@ -7,6 +8,18 @@ local OPPOSITE = {
 	Right = "Left",
 	Center = "Center",
 }
+local function mirrorTooltipPlacement(placement, direction)
+	if direction ~= "rtl" then
+		return placement
+	end
+	if placement == "Left" then
+		return "Right"
+	end
+	if placement == "Right" then
+		return "Left"
+	end
+	return placement
+end
 local function pointerHeightOf(pointerSize)
 	return (1.41421356 * pointerSize) / 2
 end
@@ -76,7 +89,13 @@ local function getSlack(side, input)
 	until true
 	return 0
 end
-local function getShift(start, length, min, max)
+local function getShift(start, length, min, max, alignEnd)
+	if alignEnd == nil then
+		alignEnd = false
+	end
+	if alignEnd and length >= max - min then
+		return max - (start + length)
+	end
 	if length >= max - min or start < min then
 		return min - start
 	end
@@ -92,22 +111,23 @@ local function getCrossShift(side, input)
 	local bounds = _binding.bounds
 	if side == "Top" or side == "Bottom" then
 		local centerX = (target.left + target.right) / 2
-		return math.abs(getShift(centerX - size.width / 2, size.width, bounds.left, bounds.right))
+		return math.abs(getShift(centerX - size.width / 2, size.width, bounds.left, bounds.right, input.direction == "rtl"))
 	end
 	local centerY = (target.top + target.bottom) / 2
 	return math.abs(getShift(centerY - size.height / 2, size.height, bounds.top, bounds.bottom))
 end
 local function resolveTooltipSide(input)
-	local placement = input.placement or "Top"
+	local placement = mirrorTooltipPlacement(input.placement or "Top", input.direction)
 	if placement == "Center" then
 		return "Center"
 	end
 	if placement == "Auto" then
-		local best = AUTO_ORDER[1]
+		local order = if input.direction == "rtl" then AUTO_ORDER_RTL else AUTO_ORDER
+		local best = order[1]
 		local bestFits = false
 		local bestShift = math.huge
 		local bestSlack = -math.huge
-		for _, side in AUTO_ORDER do
+		for _, side in order do
 			local slack = getSlack(side, input)
 			local fits = slack >= 0
 			local shift = getCrossShift(side, input)
@@ -198,7 +218,7 @@ local function computeTooltipLayout(input)
 			break
 		end
 	until true
-	local shiftX = getShift(point.x - anchor.x * size.width, size.width, bounds.left, bounds.right)
+	local shiftX = getShift(point.x - anchor.x * size.width, size.width, bounds.left, bounds.right, input.direction == "rtl")
 	local shiftY = getShift(point.y - anchor.y * size.height, size.height, bounds.top, bounds.bottom)
 	local position = {
 		x = point.x + shiftX,
@@ -300,6 +320,7 @@ local function computeTooltipLayout(input)
 	return layout
 end
 return {
+	mirrorTooltipPlacement = mirrorTooltipPlacement,
 	getTooltipSafeArea = getTooltipSafeArea,
 	getTooltipPadding = getTooltipPadding,
 	resolveTooltipSide = resolveTooltipSide,

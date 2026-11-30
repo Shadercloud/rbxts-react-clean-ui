@@ -10,6 +10,7 @@
 - It forwards common native `GuiObject` props: `LayoutOrder`, `Visible`, `ClipsDescendants`, `Rotation`, `Active`, `Interactable`, `Selectable` and the selection props, `SizeConstraint`, `BackgroundColor3`, `BorderColor3`/`BorderMode`, `Tag`, `Event` and `Change`.
 - `ref` forwards to the root `CanvasGroup`.
 - Children render as direct children of the `CanvasGroup`, with no wrapper frame in between. A `UIListLayout`, `UIPadding`, `UICorner` and similar objects passed as children apply to the `CanvasGroup` itself.
+- `mirror?: boolean` (`MirrorElementProps`) opts this group out of right-to-left mirroring; see [Right-to-left](#right-to-left).
 
 ## Sizing and positioning
 
@@ -26,6 +27,12 @@ Not themeable. Neither transparency nor colour has a sensible theme-wide default
 
 - Story: an inventory-slot-style `Box` with an icon and text inside a `FadeGroup`. A slider or toggle should drive `GroupTransparency`, and it should also show a `GroupColor3` tint, such as a grey "disabled" look.
 - Loom: one `FadeGroup` holding a small card, shown partly faded.
+
+## Right-to-left
+
+Under a `"rtl"` direction (`DirectionProvider`/`CleanUiProvider direction="rtl"`), unless `mirror={false}`:
+
+- Positioning follows [Container](./container.md#right-to-left): `left`/`right` swap and the default position is the top right, unless `Position`, `AnchorPoint` or `center` is set. Under `"ltr"` nothing changes.
 
 ## Implementation notes
 

@@ -1,14 +1,16 @@
 import React from "@rbxts/react";
-import { EnumList } from "@rbxts/ui-labs";
-import { Box, Container, createStory } from "@rbxts/react-clean-ui";
+import { Choose, EnumList } from "@rbxts/ui-labs";
+import { Box, Container, createStory, Direction, DirectionProvider } from "@rbxts/react-clean-ui";
 import FlexItem from "./FlexItem";
 
 export = createStory((props) => (
-    <Container center>
-        <Box>
-            <FlexItem direction={props.controls.Direction} />
-        </Box>
-    </Container>
+    <DirectionProvider direction={props.controls["Reading Direction"]}>
+        <Container center>
+            <Box>
+                <FlexItem direction={props.controls.Direction} />
+            </Box>
+        </Container>
+    </DirectionProvider>
 ), {
     Direction: EnumList<"horizontal" | "vertical">(
         {
@@ -17,4 +19,5 @@ export = createStory((props) => (
         },
         "Vertical",
     ),
+    "Reading Direction": Choose<Direction>(["ltr", "rtl"]),
 });

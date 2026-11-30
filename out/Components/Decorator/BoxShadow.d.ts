@@ -1,6 +1,6 @@
 import React from "@rbxts/react";
-import { CssBoxShadow, CssShadow, ShadowElementProps } from "../../Interfaces/";
-interface BoxShadowProps extends ShadowElementProps {
+import { CssBoxShadow, CssShadow, MirrorElementProps, ShadowElementProps } from "../../Interfaces/";
+interface BoxShadowProps extends ShadowElementProps, MirrorElementProps {
     value?: CssShadow;
     completeShadow?: CssBoxShadow;
     color?: Color3;

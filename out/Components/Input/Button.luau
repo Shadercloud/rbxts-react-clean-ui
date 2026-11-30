@@ -2,6 +2,7 @@
 local TS = _G[script]
 local React = TS.import(script, TS.getModule(script, "@rbxts", "react"))
 local CleanThemeContext = TS.import(script, script.Parent.Parent.Parent, "Contexts").CleanThemeContext
+local useDirection = TS.import(script, script.Parent.Parent.Parent, "Contexts", "direction.context").useDirection
 local _Decorator = TS.import(script, script.Parent.Parent, "Decorator")
 local BoxShadow = _Decorator.BoxShadow
 local Corners = _Decorator.Corners
@@ -77,6 +78,7 @@ local function ButtonText(props)
 	_attributes.typography = TypographyHelper:getTypography(theme, _exp, _object)
 	_attributes.LayoutOrder = props.LayoutOrder
 	_attributes.weight = props.fontWeight
+	_attributes.mirror = props.mirror
 	local _exp_1 = props.intent
 	local _exp_2 = if props.disabled then "disabled" else "default"
 	local _exp_3 = theme.components.button.intents
@@ -100,6 +102,7 @@ local function ButtonIcon(props)
 	_attributes.spinning = props.spinning
 	_attributes.speed = props.speed
 	_attributes.LayoutOrder = props.LayoutOrder
+	_attributes.mirror = props.mirror
 	local _exp = props.intent
 	local _exp_1 = if props.disabled then "disabled" else "default"
 	local _exp_2 = theme.components.button.intents
@@ -154,6 +157,7 @@ end
 local Button = React.forwardRef(function(props, ref)
 	local theme = React.useContext(CleanThemeContext)
 	local group = React.useContext(GroupContext)
+	local dir = useDirection(props.mirror)
 	local padding = SpacingHelper:GetResolvedPadding(theme, props)
 	local resolveSurface = function(state)
 		local _exp = props.intent
@@ -320,21 +324,24 @@ local Button = React.forwardRef(function(props, ref)
 		spacing = props.spacing,
 		Wraps = false,
 		HorizontalAlignment = if props.fill or props.width ~= nil then Enum.HorizontalAlignment.Center else nil,
+		mirror = props.mirror,
 	}, props.icon ~= nil and React.createElement(ButtonIcon, {
-		LayoutOrder = 1,
+		LayoutOrder = dir.flipLayoutOrder(1),
 		scale = props.scale,
 		intent = props.intent,
 		disabled = props.disabled,
 		icon = props.icon,
+		mirror = props.mirror,
 		spinning = props.spinning,
 		styleOverride = props.styleOverride,
 	}), props.text ~= nil and React.createElement(ButtonText, {
-		LayoutOrder = 2,
+		LayoutOrder = dir.flipLayoutOrder(2),
 		text = props.text,
 		fontWeight = props.fontWeight,
 		intent = props.intent,
 		disabled = props.disabled,
 		scale = props.scale,
+		mirror = props.mirror,
 		styleOverride = props.styleOverride,
 	})), props.children))
 end)

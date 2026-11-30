@@ -1,7 +1,8 @@
 import React from "@rbxts/react";
 import { CleanThemeContext } from "../../Contexts";
+import { useDirection } from "../../Contexts/direction.context";
 import { ColorHelper, CssHelper, SpacingHelper, TypographyHelper } from "../../Helpers";
-import { PaddingProps } from "../../Interfaces";
+import { MirrorElementProps, PaddingProps } from "../../Interfaces";
 import { BoxShadow, Corners, Padding } from "../Decorator";
 import { HoverButton, HoverButtonContext } from "../Input/HoverButton";
 import { Icon } from "../Surface/Icon";
@@ -60,6 +61,7 @@ interface PaginationContextValue {
     setPage: (page: number) => void;
     canGoPrev: boolean;
     canGoNext: boolean;
+    mirror?: boolean;
 }
 
 const PaginationContext = React.createContext<PaginationContextValue | undefined>(undefined);
@@ -79,6 +81,7 @@ interface PaginationItemVisualProps extends PaddingProps {
 function PaginationItemVisual(props: PaginationItemVisualProps) {
     const theme = React.useContext(CleanThemeContext);
     const hover = React.useContext(HoverButtonContext);
+    const { mirror } = usePagination();
     const colors = ColorHelper.getIntentColors(
         theme,
         "primary",
@@ -105,8 +108,9 @@ function PaginationItemVisual(props: PaginationItemVisualProps) {
                     theme.components.pagination.item.spacing,
                     theme.components.pagination.item.padding,
                 )}
+                mirror={mirror}
             />
-            <BoxShadow value={colors.boxShadow ?? theme.components.pagination.item.boxShadow} />
+            <BoxShadow value={colors.boxShadow ?? theme.components.pagination.item.boxShadow} mirror={mirror} />
             {props.text !== undefined ? (
                 <Text
                     name="PaginationItemText"
@@ -117,10 +121,11 @@ function PaginationItemVisual(props: PaginationItemVisualProps) {
                         undefined,
                         colors.typography ?? theme.components.pagination.item.typography,
                     )}
+                    mirror={mirror}
                 />
             ) : (
-                <Container name="PaginationIconContainer">
-                    <Icon name="PaginationIcon" icon={props.icon} color={colors.textColor} />
+                <Container name="PaginationIconContainer" mirror={mirror}>
+                    <Icon name="PaginationIcon" icon={props.icon} color={colors.textColor} mirror={mirror} />
                 </Container>
             )}
         </>
@@ -238,19 +243,23 @@ function PaginationItem(props: PaginationItemProps) {
     );
 }
 
-function PaginationPrev() {
+export interface PaginationStepProps {
+    LayoutOrder?: number;
+}
+
+function PaginationPrev(props: PaginationStepProps) {
     const { page, setPage, canGoPrev } = usePagination();
     return (
-        <PaginationButton name="PaginationPrev" disabled={!canGoPrev} onActivate={() => setPage(page - 1)}>
+        <PaginationButton name="PaginationPrev" disabled={!canGoPrev} layoutOrder={props.LayoutOrder} onActivate={() => setPage(page - 1)}>
             <PaginationItemVisual icon="chevron-left" disabled={!canGoPrev} />
         </PaginationButton>
     );
 }
 
-function PaginationNext() {
+function PaginationNext(props: PaginationStepProps) {
     const { page, setPage, canGoNext } = usePagination();
     return (
-        <PaginationButton name="PaginationNext" disabled={!canGoNext} onActivate={() => setPage(page + 1)}>
+        <PaginationButton name="PaginationNext" disabled={!canGoNext} layoutOrder={props.LayoutOrder} onActivate={() => setPage(page + 1)}>
             <PaginationItemVisual icon="chevron-right" disabled={!canGoNext} />
         </PaginationButton>
     );
@@ -258,31 +267,35 @@ function PaginationNext() {
 
 function PaginationEllipsis(props: { layoutOrder?: number }) {
     const theme = React.useContext(CleanThemeContext);
+    const { mirror } = usePagination();
     return (
         <Text
             name="PaginationEllipsis"
             text="…"
             LayoutOrder={props.layoutOrder}
             typography={TypographyHelper.getTypography(theme, undefined, theme.components.pagination.item.typography)}
+            mirror={mirror}
         />
     );
 }
 
 export interface PaginationListProps {
     children?: React.ReactNode;
+    LayoutOrder?: number;
 }
 
 function PaginationList(props: PaginationListProps) {
-    const { items } = usePagination();
+    const { items, mirror } = usePagination();
+    const dir = useDirection(mirror);
     return (
-        <Container name="PaginationList">
-            <HStack Wraps={false} valign="Center">
+        <Container name="PaginationList" LayoutOrder={props.LayoutOrder} mirror={mirror}>
+            <HStack Wraps={false} valign="Center" mirror={mirror}>
                 {props.children ??
                     items.map((item, index) =>
                         item === "ellipsis" ? (
-                            <PaginationEllipsis key={`ellipsis-${index}`} layoutOrder={index} />
+                            <PaginationEllipsis key={`ellipsis-${index}`} layoutOrder={dir.flipLayoutOrder(index)} />
                         ) : (
-                            <PaginationItem key={item} value={item} layoutOrder={index} />
+                            <PaginationItem key={item} value={item} layoutOrder={dir.flipLayoutOrder(index)} />
                         ),
                     )}
             </HStack>
@@ -292,7 +305,7 @@ function PaginationList(props: PaginationListProps) {
 
 function PaginationDefaultLayout() {
     const theme = React.useContext(CleanThemeContext);
-    const { totalPages } = usePagination();
+    const { totalPages, mirror } = usePagination();
     const paginationTheme = theme.components.pagination;
     return (
         <HStack
@@ -300,6 +313,7 @@ function PaginationDefaultLayout() {
             valign="Center"
             spacing="None"
             Padding={new UDim(0, SpacingHelper.GetPadding(theme, undefined, paginationTheme.spacing))}
+            mirror={mirror}
         >
             <PaginationPrev />
             {totalPages !== undefined && <PaginationList />}
@@ -308,7 +322,7 @@ function PaginationDefaultLayout() {
     );
 }
 
-export interface PaginationProps {
+export interface PaginationProps extends MirrorElementProps {
     page: number;
     totalPages?: number;
     hasNextPage?: boolean;
@@ -356,8 +370,9 @@ const Pagination = React.forwardRef<Frame, PaginationProps>((props, _ref) => {
             setPage,
             canGoPrev: currentPage > 1,
             canGoNext,
+            mirror: props.mirror,
         }),
-        [currentPage, pageCount, unbounded, canGoNext, items, props.onPageChange],
+        [currentPage, pageCount, unbounded, canGoNext, items, props.onPageChange, props.mirror],
     );
     const paginationTheme = theme.components.pagination;
 
@@ -368,6 +383,7 @@ const Pagination = React.forwardRef<Frame, PaginationProps>((props, _ref) => {
                 BackgroundColor3={paginationTheme.backgroundColor}
                 BackgroundTransparency={paginationTheme.backgroundTransparency}
                 BorderSizePixel={0}
+                mirror={props.mirror}
             >
                 <uistroke
                     key="PaginationBorder"
@@ -383,6 +399,7 @@ const Pagination = React.forwardRef<Frame, PaginationProps>((props, _ref) => {
                         paginationTheme.spacing,
                         paginationTheme.padding,
                     )}
+                    mirror={props.mirror}
                 />
                 {props.children !== undefined ? props.children : <PaginationDefaultLayout />}
             </Container>

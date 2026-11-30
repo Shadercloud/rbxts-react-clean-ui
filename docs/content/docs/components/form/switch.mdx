@@ -136,6 +136,12 @@ Use `LayoutOrder` to position the switch inside a list layout such as `VStack` o
 </VStack>
 ```
 
+## Right-to-left
+
+Under a right-to-left direction, the thumb moves the other way: off is at the right edge and on at the left, throughout the animation. The thumb shadow mirrors too.
+
+Set `mirror={false}` to keep the switch left to right. See [Right-to-Left Layouts](/right_to_left).
+
 ## Props
 
 ### Switch-specific props
@@ -148,6 +154,7 @@ Use `LayoutOrder` to position the switch inside a list layout such as `VStack` o
 | `disabled` | `boolean`                   | `false`     | Disables interaction and renders a dimmed appearance. A disabled `Fieldset` has the same effect. |
 | `name`     | `string`                    | `"Switch"`  | Sets the rendered instance's `Name`.                                                      |
 | `LayoutOrder` | `number`                 | `undefined` | Native Roblox layout order. Unset leaves Roblox's default `0`.                            |
+| `mirror` | `boolean` | `true` | Mirrors the switch under a right-to-left direction. `false` keeps it left to right. See [Right-to-left](#right-to-left). |
 
 ### Shared props
 

@@ -111,6 +111,12 @@ Custom content is single-line by default, like string cells, so column widths st
 
 Popups opened from a cell, such as a `Tooltip`, `Modal`, or `Select` dropdown, are not affected and wrap normally.
 
+## Right-to-left
+
+Under a right-to-left direction, columns are in reverse order: column 1 is rightmost. Cell `align` is read as start and end, so the default `"Left"` right-aligns a cell, an explicit `"Right"` left-aligns it, and `"Center"` stays centred. Cell padding mirrors. Column widths, measuring, and wrapping are unchanged.
+
+`mirror` is set on `Table`; `mirror={false}` keeps the whole table left to right. See [Right-to-Left Layouts](/right_to_left).
+
 ## Props
 
 ### Table
@@ -119,6 +125,7 @@ Popups opened from a cell, such as a `Tooltip`, `Modal`, or `Select` dropdown, a
 | --- | --- | --- |
 | `children` | `React.ReactNode` | The table header and body. |
 | `name` | `string` | Name assigned to the table's root `ImageLabel`. |
+| `mirror` | `boolean` | Mirrors the table under a right-to-left direction (on by default). `false` keeps it left to right. See [Right-to-left](#right-to-left). |
 
 #### Shared props
 

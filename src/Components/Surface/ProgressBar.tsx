@@ -1,12 +1,14 @@
 import React from "@rbxts/react";
 import { useTween } from "@rbxts/react-ripple";
 import { CleanThemeContext } from "../../Contexts";
+import { useDirection } from "../../Contexts/direction.context";
 import { ColorHelper, CssHelper, SizeHelper, SpacingHelper, TypographyHelper } from "../../Helpers";
 import { Corners, Gradient } from "../Decorator";
 import { Container, HStack, VStack } from "../Layout";
 import { Text } from "../Typography";
 import {
     IntentElementProps,
+    MirrorElementProps,
     PositionElementProps,
     ScalableElementProps,
     SizeElementProps,
@@ -19,6 +21,7 @@ export interface ProgressBarProps extends
     SizeElementProps,
     PositionElementProps,
     ZIndexElementProps,
+    MirrorElementProps,
     React.InstanceProps<ImageLabel> {
     value: number;
     max?: number;
@@ -40,6 +43,7 @@ export const ProgressBar = React.forwardRef<ImageLabel, ProgressBarProps>(
     (props, ref) => {
         const theme = React.useContext(CleanThemeContext);
         const progressBarTheme = theme.components.progressBar;
+        const dir = useDirection(props.mirror);
 
         const maxValue = math.max(props.max ?? 100, 0);
         const clampedValue = math.clamp(props.value, 0, maxValue);
@@ -65,13 +69,14 @@ export const ProgressBar = React.forwardRef<ImageLabel, ProgressBarProps>(
         );
 
         const fillSize = progress.map((value) => UDim2.fromScale(value, 1));
-        const fillPosition = UDim2.fromScale(0, 0);
+        const fillPosition = dir.flipPosition(UDim2.fromScale(0, 0));
+        const fillAnchorPoint = dir.mirrored ? new Vector2(1, 0) : undefined;
 
         const stripeTheme = progressBarTheme.fill.stripe;
         const striped = props.striped ?? stripeTheme?.enabled ?? false;
         const stripeDuration = props.stripeDuration ?? stripeTheme?.duration ?? 0.75;
         const rawStripeDirection = props.stripeDirection ?? stripeTheme?.direction;
-        const stripeDirection = rawStripeDirection === -1 ? -1 : 1;
+        const stripeDirection = (rawStripeDirection === -1) !== dir.mirrored ? -1 : 1;
 
         const resolvedStripeImage = CssHelper.resolveBackgroundImage(stripeTheme?.image);
         const stripeTileSize = resolvedStripeImage.TileSize ?? UDim2.fromOffset(16, 16);
@@ -135,6 +140,7 @@ export const ProgressBar = React.forwardRef<ImageLabel, ProgressBarProps>(
                     key="Fill"
                     Size={fillSize}
                     Position={fillPosition}
+                    AnchorPoint={fillAnchorPoint}
                     BackgroundColor3={colors.backgroundColor}
                     BackgroundTransparency={colors.backgroundTransparency ?? 0}
                     BorderSizePixel={0}
@@ -184,7 +190,7 @@ export const ProgressBar = React.forwardRef<ImageLabel, ProgressBarProps>(
                         MaxSize={headerSizeConstraint.MaxSize}
                     />
                 )}
-                <VStack spacing="None" HorizontalFlex={Enum.UIFlexAlignment.None} Padding={new UDim(0, SpacingHelper.GetPadding(theme, props.scale, progressBarTheme.header.spacing))}>
+                <VStack spacing="None" HorizontalFlex={Enum.UIFlexAlignment.None} Padding={new UDim(0, SpacingHelper.GetPadding(theme, props.scale, progressBarTheme.header.spacing))} mirror={props.mirror}>
                     <frame
                         key="ProgressBarHeader"
                         BackgroundTransparency={1}
@@ -192,21 +198,24 @@ export const ProgressBar = React.forwardRef<ImageLabel, ProgressBarProps>(
                         Size={UDim2.fromScale(1, 0)}
                         AutomaticSize={Enum.AutomaticSize.Y}
                     >
-                        <HStack valign="Center" Wraps={false} HorizontalFlex={Enum.UIFlexAlignment.SpaceBetween}>
+                        <HStack valign="Center" Wraps={false} HorizontalFlex={Enum.UIFlexAlignment.SpaceBetween} mirror={props.mirror}>
                             {props.label !== undefined && (
                                 <Text
                                     name="ProgressBarLabel"
                                     text={props.label}
                                     TextColor3={labelTypography.color}
                                     typography={labelTypography}
+                                    mirror={props.mirror}
                                 />
                             )}
                             {formattedValue !== undefined && (
                                 <Text
                                     name="ProgressBarValue"
+                                    LayoutOrder={dir.mirrored ? -1 : undefined}
                                     text={formattedValue}
                                     TextColor3={valueTypography.color}
                                     typography={valueTypography}
+                                    mirror={props.mirror}
                                 />
                             )}
                         </HStack>

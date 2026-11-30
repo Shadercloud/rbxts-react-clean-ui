@@ -6,6 +6,7 @@ local VStack = TS.import(script, script.Parent, "VStack").VStack
 local Text = TS.import(script, script.Parent.Parent, "Typography").Text
 local Container = TS.import(script, script.Parent, "Container").Container
 local CleanThemeContext = TS.import(script, script.Parent.Parent.Parent, "Contexts").CleanThemeContext
+local useDirection = TS.import(script, script.Parent.Parent.Parent, "Contexts", "direction.context").useDirection
 local _Decorator = TS.import(script, script.Parent.Parent, "Decorator")
 local BoxShadow = _Decorator.BoxShadow
 local Corners = _Decorator.Corners
@@ -31,6 +32,9 @@ local TabsListContext = React.createContext({
 })
 local function TabButtonCorners()
 	local theme = React.useContext(CleanThemeContext)
+	local _binding = React.useContext(TabsContext)
+	local mirror = _binding.mirror
+	local dir = useDirection(mirror)
 	local cornerRadius = theme.components.tabs.button.cornerRadius
 	if not (type(cornerRadius) == "table") then
 		return React.createElement(Corners, {
@@ -50,10 +54,10 @@ local function TabButtonCorners()
 	end
 	return React.createElement("uicorner", {
 		key = "Corners",
-		TopLeftRadius = topLeftRadius,
-		TopRightRadius = topRightRadius,
-		BottomLeftRadius = bottomLeftRadius,
-		BottomRightRadius = bottomRightRadius,
+		TopLeftRadius = if dir.mirrored then topRightRadius else topLeftRadius,
+		TopRightRadius = if dir.mirrored then topLeftRadius else topRightRadius,
+		BottomLeftRadius = if dir.mirrored then bottomRightRadius else bottomLeftRadius,
+		BottomRightRadius = if dir.mirrored then bottomLeftRadius else bottomRightRadius,
 	})
 end
 local function TabButtonContent(props)
@@ -61,6 +65,9 @@ local function TabButtonContent(props)
 	local hover = React.useContext(HoverButtonContext)
 	local _binding = React.useContext(TabsListContext)
 	local fill = _binding.fill
+	local _binding_1 = React.useContext(TabsContext)
+	local mirror = _binding_1.mirror
+	local dir = useDirection(mirror)
 	local _result = hover
 	if _result ~= nil then
 		_result = _result.isSelected
@@ -95,9 +102,11 @@ local function TabButtonContent(props)
 	})
 	local _exp_3 = React.createElement(Padding, {
 		resolvedPadding = SpacingHelper:GetResolvedPadding(theme, props, theme.components.tabs.button.spacing, theme.components.tabs.button.padding),
+		mirror = mirror,
 	})
 	local _exp_4 = React.createElement(BoxShadow, {
 		value = intent.boxShadow,
+		mirror = mirror,
 	})
 	local _exp_5 = (fill or hasIcon) and (React.createElement("uilistlayout", {
 		key = "TitleLayout",
@@ -109,8 +118,9 @@ local function TabButtonContent(props)
 	}))
 	local _exp_6 = hasIcon and (React.createElement(Icon, {
 		name = "TabTitleIcon",
-		LayoutOrder = 1,
+		LayoutOrder = dir.flipLayoutOrder(1),
 		icon = props.icon,
+		mirror = mirror,
 		scale = props.iconScale or theme.default.scale,
 		color = theme.components.tabs.button.iconColor or intent.textColor,
 	}))
@@ -118,7 +128,7 @@ local function TabButtonContent(props)
 	if _condition_1 then
 		local _attributes = {
 			name = "TabTitleText",
-			LayoutOrder = if hasIcon then 2 else nil,
+			LayoutOrder = if hasIcon then dir.flipLayoutOrder(2) else nil,
 			TextColor3 = intent.textColor,
 		}
 		local _condition_2 = props.text
@@ -127,6 +137,7 @@ local function TabButtonContent(props)
 		end
 		_attributes.text = _condition_2
 		_attributes.typography = TypographyHelper:getTypography(theme, nil, intent.typography)
+		_attributes.mirror = mirror
 		_condition_1 = (React.createElement(Text, _attributes))
 	end
 	return React.createElement(React.Fragment, nil, _exp, _exp_1, _exp_2, _exp_3, _exp_4, _exp_5, _exp_6, _condition_1)
@@ -155,6 +166,7 @@ local function TabTitle(props)
 		isSelected = isSelected,
 		name = `TabButton-{props.value}`,
 		default = {
+			LayoutOrder = props.LayoutOrder,
 			Size = UDim2.fromScale(0, 0),
 			AutomaticSize = if fill then Enum.AutomaticSize.Y else Enum.AutomaticSize.XY,
 			BackgroundColor3 = buttonDefault.backgroundColor,
@@ -201,17 +213,22 @@ end
 local function TabContent(props)
 	local _binding = React.useContext(TabsContext)
 	local selected = _binding.selected
+	local mirror = _binding.mirror
 	return React.createElement(Container, {
 		name = `TabContent_{props.value}`,
 		width = "100%",
 		Visible = selected == props.value,
+		mirror = mirror,
 	}, props.children)
 end
 local TabsList = React.forwardRef(function(props, ref)
 	local theme = React.useContext(CleanThemeContext)
+	local _binding = React.useContext(TabsContext)
+	local mirror = _binding.mirror
 	local _attributes = {
 		name = "TabsList",
 		ref = ref,
+		mirror = mirror,
 		BackgroundColor3 = theme.components.tabs.list.backgroundColor,
 		width = "100%",
 	}
@@ -227,6 +244,7 @@ local TabsList = React.forwardRef(function(props, ref)
 		value = theme.components.tabs.list.backgroundGradient,
 	}), React.createElement(Padding, {
 		resolvedPadding = SpacingHelper:GetResolvedPadding(theme, {}, theme.components.tabs.list.spacing, theme.components.tabs.list.padding),
+		mirror = mirror,
 	}), React.createElement(TabsListContext.Provider, {
 		value = {
 			fill = props.fill == true,
@@ -235,13 +253,17 @@ local TabsList = React.forwardRef(function(props, ref)
 		HorizontalFlex = if props.fill then Enum.UIFlexAlignment.Fill else nil,
 		Wraps = if props.fill then false else nil,
 		Padding = if theme.components.tabs.list.gap ~= nil then UDim.new(0, theme.components.tabs.list.gap) else nil,
+		mirror = mirror,
 	}, props.children)))
 end)
 local TabsBody = React.forwardRef(function(props, ref)
 	local theme = React.useContext(CleanThemeContext)
+	local _binding = React.useContext(TabsContext)
+	local mirror = _binding.mirror
 	return React.createElement(Container, {
 		name = "TabsBody",
 		ref = ref,
+		mirror = mirror,
 		width = "100%",
 		LayoutOrder = props.LayoutOrder,
 		backgroundImage = props.backgroundImage or theme.components.tabs.backgroundImage,
@@ -252,6 +274,7 @@ local TabsBody = React.forwardRef(function(props, ref)
 		Color = theme.components.tabs.borderColor,
 	})), React.createElement(Padding, {
 		resolvedPadding = SpacingHelper:GetResolvedPadding(theme, {}, theme.components.tabs.spacing, theme.components.tabs.padding),
+		mirror = mirror,
 	}), React.createElement(Corners, {
 		radius = theme.components.tabs.cornerRadius,
 	}), React.createElement(Gradient, {
@@ -287,12 +310,14 @@ local Tabs = React.forwardRef(function(props, _ref)
 					_result(value)
 				end
 			end,
+			mirror = props.mirror,
 		}
-	end, { selected, controlled, onValueChange })
+	end, { selected, controlled, onValueChange, props.mirror })
 	return React.createElement(TabsContext.Provider, {
 		value = contextValue,
 	}, React.createElement(VStack, {
 		Padding = if theme.components.tabs.gap ~= nil then UDim.new(0, theme.components.tabs.gap) else nil,
+		mirror = props.mirror,
 	}, props.children))
 end)
 Tabs.List = TabsList

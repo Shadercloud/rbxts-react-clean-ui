@@ -40,11 +40,13 @@ local function FieldBoxShadow(props)
 		return React.createElement(BoxShadow, {
 			name = props.name,
 			completeShadow = complete,
+			mirror = props.mirror,
 		})
 	end
 	return React.createElement(BoxShadow, {
 		name = props.name,
 		value = value,
+		mirror = props.mirror,
 	})
 end
 local function FieldInnerShadow(props)

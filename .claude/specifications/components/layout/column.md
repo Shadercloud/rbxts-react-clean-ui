@@ -8,6 +8,7 @@
 - Without `span`, the column's width is `floor(12 / <number of Column children in the enclosing Row>)`, with the divisor floored at `1`.
 - A `ResponsiveGridSpan` resolves against the row's current breakpoint via `BreakpointHelper.getValue`, falling back to the next smaller breakpoint's value if the current one is unset, and to `12` if nothing resolves at all.
 - A plain numeric or numeric-string `span` is used as-is and is **not** clamped to the `1`–`12` range.
+- `LayoutOrder?: number` is forwarded to the column frame. [Row](./row.md#right-to-left) sets it under `"rtl"` to reverse the columns; leaving it unset keeps the frame's `LayoutOrder` untouched.
 
 ## Layout
 

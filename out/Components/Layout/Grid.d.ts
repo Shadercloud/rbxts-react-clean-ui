@@ -1,6 +1,6 @@
 import React from "@rbxts/react";
-import { BreakPointElementProps, ResponsiveCssSize, ResponsiveValue, ScaleSize } from "../../Interfaces/";
-export interface GridProps extends BreakPointElementProps {
+import { BreakPointElementProps, MirrorElementProps, ResponsiveCssSize, ResponsiveValue, ScaleSize } from "../../Interfaces/";
+export interface GridProps extends BreakPointElementProps, MirrorElementProps {
     cols?: ResponsiveValue<number>;
     gap?: ScaleSize | "None";
     width?: ResponsiveCssSize;

@@ -2,6 +2,7 @@
 local TS = _G[script]
 local React = TS.import(script, TS.getModule(script, "@rbxts", "react"))
 local CleanThemeContext = TS.import(script, script.Parent.Parent.Parent, "Contexts").CleanThemeContext
+local useDirection = TS.import(script, script.Parent.Parent.Parent, "Contexts", "direction.context").useDirection
 local _Decorator = TS.import(script, script.Parent.Parent, "Decorator")
 local Corners = _Decorator.Corners
 local Gradient = _Decorator.Gradient
@@ -28,6 +29,7 @@ end
 local Badge = React.forwardRef(function(props, ref)
 	local theme = React.useContext(CleanThemeContext)
 	local badgeTheme = theme.components.badge
+	local dir = useDirection(props.mirror)
 	local scale = props.scale or theme.default.scale
 	local clickable = props.onClick ~= nil
 	local hover, setHover = React.useState(false)
@@ -144,23 +146,27 @@ local Badge = React.forwardRef(function(props, ref)
 	local gap = math.ceil(SpacingHelper:GetPadding(theme, scale, badgeTheme.spacing) / 2)
 	local content = (React.createElement(React.Fragment, nil, React.createElement(Padding, {
 		resolvedPadding = padding,
+		mirror = props.mirror,
 	}), React.createElement(HStack, {
 		valign = "Center",
 		Wraps = false,
 		Padding = UDim.new(0, gap),
+		mirror = props.mirror,
 	}, props.icon ~= nil and React.createElement(Icon, {
 		name = "BadgeIcon",
-		LayoutOrder = 1,
+		LayoutOrder = dir.flipLayoutOrder(1),
 		scale = scale,
 		icon = props.icon,
 		color = iconColor,
+		mirror = props.mirror,
 	}), React.createElement(Text, {
 		name = "BadgeText",
-		LayoutOrder = 2,
+		LayoutOrder = dir.flipLayoutOrder(2),
 		text = props.text,
 		TextWrap = false,
 		typography = TypographyHelper:getTypography(theme, scale, badgeTheme.typography),
 		TextColor3 = textColor,
+		mirror = props.mirror,
 	}))))
 	local _attributes = {}
 	local _condition_5 = props.name

@@ -1,7 +1,7 @@
 import React from "@rbxts/react";
 import { TypographyOutline, TypographyStyle } from "../../Theme";
-import { SizeElementProps, TextVariant } from "../../Interfaces/";
-interface TextProps extends React.InstanceProps<TextLabel>, Pick<SizeElementProps, "minWidth" | "maxWidth" | "minHeight" | "maxHeight"> {
+import { MirrorElementProps, SizeElementProps, TextVariant } from "../../Interfaces/";
+interface TextProps extends React.InstanceProps<TextLabel>, MirrorElementProps, Pick<SizeElementProps, "minWidth" | "maxWidth" | "minHeight" | "maxHeight"> {
     text: string;
     variant?: TextVariant;
     typography?: TypographyStyle;

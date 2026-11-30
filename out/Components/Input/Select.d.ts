@@ -1,7 +1,7 @@
 import React from "@rbxts/react";
-import { CssBackgroundGradient, CssSize, ScalableElementProps, SizeElementProps, SpacedElementProps } from "../../Interfaces";
+import { CssBackgroundGradient, CssSize, MirrorElementProps, ScalableElementProps, SizeElementProps, SpacedElementProps } from "../../Interfaces";
 import { CssBackgroundImage } from "../../Theme";
-export interface SelectProps extends ScalableElementProps, SpacedElementProps, Pick<SizeElementProps, "width">, React.InstanceProps<ImageLabel> {
+export interface SelectProps extends ScalableElementProps, SpacedElementProps, MirrorElementProps, Pick<SizeElementProps, "width">, React.InstanceProps<ImageLabel> {
     selected?: number;
     'max-height'?: CssSize;
     backgroundImage?: CssBackgroundImage;

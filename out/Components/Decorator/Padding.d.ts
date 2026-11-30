@@ -1,5 +1,5 @@
 import React from "@rbxts/react";
-import { PaddingProps } from "../../Interfaces/";
-export declare function Padding(props: PaddingProps & {
+import { MirrorElementProps, PaddingProps } from "../../Interfaces/";
+export declare function Padding(props: PaddingProps & MirrorElementProps & {
     name?: string;
 }): React.JSX.Element;

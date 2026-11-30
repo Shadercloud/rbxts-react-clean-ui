@@ -112,6 +112,22 @@ import { Card, Text, Button, Column, Row, HStack, Container, Intent } from "@rbx
 
 An `intent` set directly on `Card.Header` or `Card.Footer` takes priority over the card-level intent.
 
+## Right-to-left
+
+Under a right-to-left direction:
+
+* `Card.Header` and `Card.Footer` swap their per-corner radii left and right. The shipped themes are symmetric, so this only shows with an asymmetric theme `cornerRadius`.
+* An overlay header or footer placed by the theme's `position` is mirrored: its `left` and `right` are read as start and end. Placement from `Position`, `AnchorPoint`, `left`, or `right` props on the section itself is explicit and isn't mirrored.
+* Padding on the card, header, body, and footer mirrors.
+
+`mirror` is set on the `Card`. The header and footer take it from the card; `Card.Body` also accepts its own.
+
+| Prop     | Type      | Default | Description |
+| -------- | --------- | ------- | ----------- |
+| `mirror` | `boolean` | `true`  | Mirrors the card's corners, overlay placement, and padding under a right-to-left direction. `false` keeps them left to right. |
+
+See [Right-to-Left Layouts](/right_to_left).
+
 ## Min and max size
 
 `Card` accepts the shared `minWidth`, `maxWidth`, `minHeight`, and `maxHeight` props (see [min and max size](/components/layout/container#min-and-max-size)). They clamp the card's `Box`, never the centring wrapper used with `center`. When an overlay `Card.Header` or `Card.Footer` adds its wrapper frame, the wrapper is clamped too, so overlay sections stay aligned with the clamped card.

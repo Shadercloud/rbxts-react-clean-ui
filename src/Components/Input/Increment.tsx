@@ -1,11 +1,13 @@
 import React from "@rbxts/react";
 import {
     IntentElementProps,
+    MirrorElementProps,
     ScalableElementProps,
     SizeElementProps,
     SpacedElementProps,
 } from "../../Interfaces";
 import { CleanThemeContext } from "../../Contexts/";
+import { useDirection } from "../../Contexts/direction.context";
 import { Container, FlexItem, HStack } from "../Layout";
 import { Button } from "./Button";
 import { resolveSteppedValue } from "./Increment.step";
@@ -15,6 +17,7 @@ export interface IncrementProps
     extends ScalableElementProps,
     SpacedElementProps,
     IntentElementProps,
+    MirrorElementProps,
     Pick<SizeElementProps, "width">,
     React.InstanceProps<ImageLabel> {
     value: number;
@@ -30,6 +33,7 @@ export const Increment = React.forwardRef<ImageLabel, IncrementProps>(
     (props, ref) => {
         const theme = React.useContext(CleanThemeContext);
         const buttonStyleOverride = theme.components.increment?.button;
+        const dir = useDirection(props.mirror);
 
         const [value, setValue] = React.useState(props.value);
 
@@ -68,7 +72,7 @@ export const Increment = React.forwardRef<ImageLabel, IncrementProps>(
                 Size={props.width !== undefined ? undefined : UDim2.fromScale(1, 0)}
                 AutomaticSize={Enum.AutomaticSize.Y}
             >
-                <HStack Wraps={false} valign="Center" spacing={props.spacing}>
+                <HStack Wraps={false} valign="Center" spacing={props.spacing} mirror={props.mirror}>
                     <Button
                         name="DecrementButton"
                         icon="minus"
@@ -77,7 +81,8 @@ export const Increment = React.forwardRef<ImageLabel, IncrementProps>(
                         spacing={props.spacing}
                         disabled={decrementDisabled}
                         styleOverride={buttonStyleOverride}
-                        LayoutOrder={0}
+                        mirror={props.mirror}
+                        LayoutOrder={dir.flipLayoutOrder(0)}
                         Event={{
                             Activated: () => {
                                 const nextValue = resolveSteppedValue(
@@ -97,7 +102,7 @@ export const Increment = React.forwardRef<ImageLabel, IncrementProps>(
                         }}
                     />
 
-                    <FlexItem HorizontalFlex="Fill" LayoutOrder={1}>
+                    <FlexItem HorizontalFlex="Fill" LayoutOrder={dir.flipLayoutOrder(1)} mirror={props.mirror}>
                         <Input
                             name="IncrementInput"
                             Size={UDim2.fromScale(0, 0)}
@@ -109,6 +114,7 @@ export const Increment = React.forwardRef<ImageLabel, IncrementProps>(
                             max={props.max}
                             value={tostring(current)}
                             TextXAlignment={Enum.TextXAlignment.Center}
+                            mirror={props.mirror}
                             onChange={(text) => {
                                 const parsed = tonumber(text);
 
@@ -129,7 +135,8 @@ export const Increment = React.forwardRef<ImageLabel, IncrementProps>(
                         spacing={props.spacing}
                         disabled={incrementDisabled}
                         styleOverride={buttonStyleOverride}
-                        LayoutOrder={2}
+                        mirror={props.mirror}
+                        LayoutOrder={dir.flipLayoutOrder(2)}
                         Event={{
                             Activated: () => {
                                 const nextValue = resolveSteppedValue(

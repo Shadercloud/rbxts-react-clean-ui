@@ -2,6 +2,7 @@
 local TS = _G[script]
 local React = TS.import(script, TS.getModule(script, "@rbxts", "react"))
 local CleanThemeContext = TS.import(script, script.Parent.Parent.Parent, "Contexts").CleanThemeContext
+local useDirection = TS.import(script, script.Parent.Parent.Parent, "Contexts", "direction.context").useDirection
 local _Layout = TS.import(script, script.Parent.Parent, "Layout")
 local Container = _Layout.Container
 local FlexItem = _Layout.FlexItem
@@ -16,6 +17,7 @@ local Increment = React.forwardRef(function(props, ref)
 		_buttonStyleOverride = _buttonStyleOverride.button
 	end
 	local buttonStyleOverride = _buttonStyleOverride
+	local dir = useDirection(props.mirror)
 	local value, setValue = React.useState(props.value)
 	local current = if props.controlled then props.value else value
 	local _condition = props.step
@@ -50,6 +52,7 @@ local Increment = React.forwardRef(function(props, ref)
 		Wraps = false,
 		valign = "Center",
 		spacing = props.spacing,
+		mirror = props.mirror,
 	}, React.createElement(Button, {
 		name = "DecrementButton",
 		icon = "minus",
@@ -58,7 +61,8 @@ local Increment = React.forwardRef(function(props, ref)
 		spacing = props.spacing,
 		disabled = decrementDisabled,
 		styleOverride = buttonStyleOverride,
-		LayoutOrder = 0,
+		mirror = props.mirror,
+		LayoutOrder = dir.flipLayoutOrder(0),
 		Event = {
 			Activated = function()
 				local nextValue = resolveSteppedValue(current, "decrement", step, props.min, props.max)
@@ -70,7 +74,8 @@ local Increment = React.forwardRef(function(props, ref)
 		},
 	}), React.createElement(FlexItem, {
 		HorizontalFlex = "Fill",
-		LayoutOrder = 1,
+		LayoutOrder = dir.flipLayoutOrder(1),
+		mirror = props.mirror,
 	}, React.createElement(Input, {
 		name = "IncrementInput",
 		Size = UDim2.fromScale(0, 0),
@@ -82,6 +87,7 @@ local Increment = React.forwardRef(function(props, ref)
 		max = props.max,
 		value = tostring(current),
 		TextXAlignment = Enum.TextXAlignment.Center,
+		mirror = props.mirror,
 		onChange = function(text)
 			local parsed = tonumber(text)
 			if parsed == nil then
@@ -97,7 +103,8 @@ local Increment = React.forwardRef(function(props, ref)
 		spacing = props.spacing,
 		disabled = incrementDisabled,
 		styleOverride = buttonStyleOverride,
-		LayoutOrder = 2,
+		mirror = props.mirror,
+		LayoutOrder = dir.flipLayoutOrder(2),
 		Event = {
 			Activated = function()
 				local nextValue = resolveSteppedValue(current, "increment", step, props.min, props.max)

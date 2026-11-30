@@ -120,6 +120,22 @@ Dismiss every active toast:
 toast.dismissAll();
 ```
 
+## Right-to-left
+
+Under a right-to-left direction:
+
+* The `ToastContainer` starts at the top right instead of the top left. A theme `position` is mirrored the same way, so a toast placed on the right moves to the left.
+* The header row is reversed: the dismiss button is at the left edge, then the title, with the icon on the right.
+* The status bar is anchored at the right edge, so it depletes towards the right.
+
+Toasts still stack vertically in the same order. `ToastContainer` takes a `mirror` prop; `mirror={false}` keeps the container and its toasts left to right. The `ToastContainer` rendered by `CleanUiProvider` always mirrors, so render your own (with `toasts={false}` on the provider) to opt out.
+
+| Prop     | Type      | Default | Description |
+| -------- | --------- | ------- | ----------- |
+| `mirror` | `boolean` | `true`  | `ToastContainer` only. Mirrors the container's position and its toasts under a right-to-left direction. |
+
+See [Right-to-Left Layouts](/right_to_left).
+
 ## API
 
 ### `toast.show(options)`

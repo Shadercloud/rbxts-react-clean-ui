@@ -3,6 +3,7 @@ local TS = _G[script]
 local React = TS.import(script, TS.getModule(script, "@rbxts", "react"))
 local useTween = TS.import(script, TS.getModule(script, "@rbxts", "react-ripple").src).useTween
 local CleanThemeContext = TS.import(script, script.Parent.Parent.Parent, "Contexts").CleanThemeContext
+local useDirection = TS.import(script, script.Parent.Parent.Parent, "Contexts", "direction.context").useDirection
 local FieldsetContext = TS.import(script, script.Parent.Parent, "Layout").FieldsetContext
 local _Decorator = TS.import(script, script.Parent.Parent, "Decorator")
 local Corners = _Decorator.Corners
@@ -26,6 +27,7 @@ local function Switch(props)
 	end
 	local disabled = _condition
 	local switchTheme = theme.components.switch
+	local dir = useDirection(props.mirror)
 	local controlled = props.checked ~= nil
 	local _condition_1 = props.defaultChecked
 	if _condition_1 == nil then
@@ -101,7 +103,7 @@ local function Switch(props)
 	local thumbOffX = inset
 	local thumbOnX = trackWidth - inset - thumbDiameter
 	local thumbPosition = progress:map(function(value)
-		return UDim2.new(lerpUDim(thumbOffX, thumbOnX, value), UDim.new(0.5, 0))
+		return dir.flipPosition(UDim2.new(lerpUDim(thumbOffX, thumbOnX, value), UDim.new(0.5, 0)))
 	end)
 	local _attributes = {}
 	local _condition_2 = props.name
@@ -143,7 +145,7 @@ local function Switch(props)
 	}), React.createElement("frame", {
 		key = "Thumb",
 		Position = thumbPosition,
-		AnchorPoint = Vector2.new(0, 0.5),
+		AnchorPoint = dir.flipAnchorPoint(Vector2.new(0, 0.5)),
 		Size = UDim2.new(thumbDiameter, thumbDiameter),
 		BackgroundColor3 = switchTheme.thumb.backgroundColor,
 		BackgroundTransparency = if disabled then switchTheme.disabledTransparency else switchTheme.thumb.backgroundTransparency,
@@ -156,6 +158,7 @@ local function Switch(props)
 		radius = switchTheme.thumb.cornerRadius,
 	}), React.createElement(BoxShadow, {
 		["box-shadow"] = switchTheme.thumb.boxShadow,
+		mirror = props.mirror,
 	})))
 end
 return {

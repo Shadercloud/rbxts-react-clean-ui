@@ -3,7 +3,9 @@ local TS = _G[script]
 local React = TS.import(script, TS.getModule(script, "@rbxts", "react"))
 local CssHelper = TS.import(script, script.Parent.Parent.Parent, "Helpers").CssHelper
 local CleanThemeContext = TS.import(script, script.Parent.Parent.Parent, "Contexts").CleanThemeContext
+local useDirection = TS.import(script, script.Parent.Parent.Parent, "Contexts", "direction.context").useDirection
 local function BoxShadow(props)
+	local dir = useDirection(props.mirror)
 	local shadowProps
 	if props.completeShadow then
 		shadowProps = CssHelper:ResolveShadow(props.completeShadow)
@@ -50,20 +52,32 @@ local function BoxShadow(props)
 		_object[_left_3] = _condition_1
 		shadowProps = _object
 	end
-	local _attributes = {}
-	local _condition = props.name
-	if _condition == nil then
-		_condition = "BoxShadow"
+	local _condition = dir.mirrored
+	if _condition then
+		local _offset = shadowProps.Offset
+		_condition = typeof(_offset) == "UDim2"
 	end
-	_attributes.key = _condition
+	if _condition then
+		local offset = shadowProps.Offset
+		local _object = table.clone(shadowProps)
+		setmetatable(_object, nil)
+		_object.Offset = UDim2.new(0 - offset.X.Scale, 0 - offset.X.Offset, offset.Y.Scale, offset.Y.Offset)
+		shadowProps = _object
+	end
+	local _attributes = {}
+	local _condition_1 = props.name
+	if _condition_1 == nil then
+		_condition_1 = "BoxShadow"
+	end
+	_attributes.key = _condition_1
 	for _k, _v in shadowProps do
 		_attributes[_k] = _v
 	end
-	local _condition_1 = props.zindex
-	if _condition_1 == nil then
-		_condition_1 = -1
+	local _condition_2 = props.zindex
+	if _condition_2 == nil then
+		_condition_2 = -1
 	end
-	_attributes.ZIndex = _condition_1
+	_attributes.ZIndex = _condition_2
 	return React.createElement("uishadow", _attributes)
 end
 return {

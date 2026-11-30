@@ -2,8 +2,10 @@ import React from "@rbxts/react";
 import { ContainerProps, GroupContext } from "../Layout";
 import { CustomInputService } from "../../Helpers";
 import { CleanThemeContext } from "../../Contexts";
+import { useDirection } from "../../Contexts/direction.context";
 import { SizeHelper } from "../../Helpers";
 import { BoxShadow } from "../Decorator";
+import { MirrorElementProps } from "../../Interfaces";
 
 type SliderValue = number | Vector2;
 type SliderHandleIndex = 0 | 1;
@@ -12,7 +14,8 @@ type HighlightOption = "start" | "end" | "middle";
 
 export interface SliderProps extends
     Omit<ContainerProps, keyof React.InstanceProps<ImageLabel>>,
-    React.InstanceProps<Frame> {
+    React.InstanceProps<Frame>,
+    MirrorElementProps {
     "max-value": number;
     "min-value"?: number;
 
@@ -33,6 +36,7 @@ export const Slider = React.forwardRef<Frame, SliderProps>(
         const theme = rootTheme.components.slider;
         const group = React.useContext(GroupContext);
         const groupWidth = props.group === true ? group?.size.X ?? 0 : 0;
+        const dir = useDirection(props.mirror);
 
         const containerRef = React.useRef<Frame>();
 
@@ -64,6 +68,9 @@ export const Slider = React.forwardRef<Frame, SliderProps>(
 
         const propsRef = React.useRef(props);
         propsRef.current = props;
+
+        const mirroredRef = React.useRef(dir.mirrored);
+        mirroredRef.current = dir.mirrored;
 
         const currentValue = React.useMemo((): SliderValue => {
             if (props.controlled) {
@@ -113,11 +120,13 @@ export const Slider = React.forwardRef<Frame, SliderProps>(
 
                 const containerStart = container.AbsolutePosition.X;
 
-                const percentage = math.clamp(
+                const fraction = math.clamp(
                     (inputX - containerStart) / containerWidth,
                     0,
                     1,
                 );
+
+                const percentage = mirroredRef.current ? 1 - fraction : fraction;
 
                 const currentProps = propsRef.current;
 
@@ -403,14 +412,14 @@ export const Slider = React.forwardRef<Frame, SliderProps>(
                             BackgroundColor3={theme.bar.highlight.backgroundColor}
                             BackgroundTransparency={theme.bar.highlight.backgroundTransparency}
                             BorderSizePixel={0}
-                            Position={
+                            Position={dir.flipPosition(
                                 props.highlight === "start"
                                     ? UDim2.fromScale(0, 0.5).sub(new UDim2(padding, new UDim(0, 0)))
                                     : props.highlight === "end"
                                         ? UDim2.fromScale(1, 0.5).add(new UDim2(padding, new UDim(0, 0)))
                                         : UDim2.fromScale(firstPosition, 0.5)
-                            }
-                            AnchorPoint={props.highlight === "end" ? new Vector2(1, 0.5) : new Vector2(0, 0.5)}
+                            )}
+                            AnchorPoint={dir.flipAnchorPoint(props.highlight === "end" ? new Vector2(1, 0.5) : new Vector2(0, 0.5))}
                             Size={props.highlight === "start"
                                 ? new UDim2(new UDim(firstPosition, 0), SizeHelper.toUDim(theme.bar.height)).add(new UDim2(padding, new UDim(0, 0)))
                                 : props.highlight === "end"
@@ -431,7 +440,7 @@ export const Slider = React.forwardRef<Frame, SliderProps>(
                     {handles.map(({ index, position }) => (
                         <frame
                             key={`Handle-${index}`}
-                            Position={UDim2.fromScale(position, 0.5)}
+                            Position={dir.flipPosition(UDim2.fromScale(position, 0.5))}
                             AnchorPoint={new Vector2(0.5, 0.5)}
                             Size={UDim2.fromScale(0, 1)}
                             BackgroundTransparency={theme.handle.backgroundTransparency}
@@ -462,7 +471,7 @@ export const Slider = React.forwardRef<Frame, SliderProps>(
                             <uicorner key="Corners" CornerRadius={SizeHelper.toRadius(rootTheme, theme.handle.cornerRadius)} />
 
                             {(hoveredHandle === index || (dragging && activeHandleRef.current === index)) && (
-                                <BoxShadow box-shadow={theme.handle.boxShadow} />
+                                <BoxShadow box-shadow={theme.handle.boxShadow} mirror={props.mirror} />
                             )}
 
                             <uiaspectratioconstraint

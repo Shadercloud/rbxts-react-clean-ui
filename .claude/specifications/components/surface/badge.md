@@ -18,6 +18,7 @@
   - Border shape (`BorderElementProps`): `borderThickness?: number` (unset uses `badge.borderThickness`; the stroke renders only when the resolved value is `> 0`), `borderTransparency?: number` (unset leaves the stroke opaque), `borderPosition?: "inner" | "outer"` (default `"inner"`).
   - `padding?: CssPadding`: per-side override over the theme's [padding resolution](../index.md#padding-resolution) at the badge's `scale`.
   - `onClick?: () => void`: makes the badge clickable (see Clickable badges).
+  - `mirror?: boolean` (`MirrorElementProps`, default on): `false` keeps this badge left-to-right (see Right to left).
   - `hoverStyle?: BadgeStateStyle`, `pressStyle?: BadgeStateStyle`: colour overrides while hovered/pressed. Only used when `onClick` is set.
 - `BadgeStateStyle` (exported): `{ backgroundColor?: Color3; backgroundTransparency?: number; textColor?: Color3; iconColor?: Color3; borderColor?: Color3 }`.
 - `Badge` forwards a ref to its root `ImageLabel` in both modes.
@@ -29,6 +30,11 @@
 - Gap between icon and text is half of the resolved spacing at the active scale (component `spacing` over global `theme.spacing`), rounded up, the same as `HStack`'s default gap.
 - `backgroundImage` and `backgroundGradient` always come from the merged intent scheme (no instance override). Background transparency defaults to `0`.
 - Corners use `cornerRadius`.
+
+## Right to left
+
+- Under a `"rtl"` direction with `mirror` not `false`, the content row is reversed: the text comes first (left) and the icon after it (right). `BadgeIcon` gets `LayoutOrder -1` and `BadgeText` `-2` (instead of `1` and `2`).
+- `mirror` is forwarded to the inner `Icon` (directional icon names swap, see [Icon](icon.md)), `Text` and `Padding` (left/right padding swap), so `mirror={false}` keeps the whole badge left-to-right. The text still gets `TextDirection` from the direction (see [Text](../typography/text.md#right-to-left)).
 
 ## Clickable badges
 

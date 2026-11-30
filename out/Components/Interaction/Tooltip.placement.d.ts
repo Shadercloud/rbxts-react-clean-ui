@@ -1,3 +1,4 @@
+import type { Direction } from "../../Interfaces/semantics";
 export type TooltipPlacement = "Top" | "Bottom" | "Left" | "Right" | "Center" | "Auto";
 export type TooltipSide = "Top" | "Bottom" | "Left" | "Right" | "Center";
 export interface TooltipRect {
@@ -34,6 +35,7 @@ export interface TooltipLayoutInput {
     pointerSize: number;
     shadow: TooltipInsets;
     cornerRadius?: number;
+    direction?: Direction;
 }
 export interface TooltipLayout {
     side: TooltipSide;
@@ -43,6 +45,7 @@ export interface TooltipLayout {
     padding: TooltipInsets;
     pointer?: TooltipPointerLayout;
 }
+export declare function mirrorTooltipPlacement(placement: TooltipPlacement, direction: Direction | undefined): TooltipPlacement;
 export declare function getTooltipSafeArea(overlay: TooltipSize, edgeMargin: number, topbarBottom: number): TooltipRect;
 export declare function getTooltipPadding(side: TooltipSide, pointerSize: number, shadow: TooltipInsets): TooltipInsets;
 export declare function resolveTooltipSide(input: TooltipLayoutInput): TooltipSide;

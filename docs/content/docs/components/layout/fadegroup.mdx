@@ -85,6 +85,10 @@ White (the default) applies no tint. The tint only changes appearance; it does n
 </FadeGroup>
 ```
 
+## Right-to-left
+
+Under a right-to-left direction, positioning follows [`Container`](/components/layout/container#right-to-left): `left` and `right` swap, and a group with no position props sits at the top right. `Position`, `AnchorPoint`, and `center` are used as given. See [Right-to-Left Layouts](/right_to_left).
+
 ## Props
 
 ### FadeGroup-specific props
@@ -95,6 +99,7 @@ White (the default) applies no tint. The tint only changes appearance; it does n
 | `GroupColor3` | `Color3 \| Binding<Color3>` | White (no tint) | Multiplies the colour of the whole rendered subtree. |
 | `name` | `string` | `"FadeGroup"` | Sets the instance name. |
 | `children` | `React.ReactNode` | `undefined` | Content rendered directly inside the `CanvasGroup`. |
+| `mirror` | `boolean` | `true` | Mirrors the group's positioning under a right-to-left direction. `false` keeps it left to right. See [Right-to-left](#right-to-left). |
 
 ### Shared props
 

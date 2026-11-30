@@ -10,6 +10,7 @@
 - `width` (`ResponsiveCssSize`) is `Grid`'s own outer width — the same CSS-style width every other component in this package accepts (a plain number, `"50%"`, `"300px"`, `"Auto"`, or a per-breakpoint object). Resolved via `SizeHelper.GetSize(props, UDim2.fromScale(1, 1))`, exactly like `Box`/`Container`. Defaults to filling the parent (`Scale(1, 1)`) when omitted, preserving every prior usage that wrapped `Grid` in an outer `Container` for sizing. Height remains never user-settable — it is always driven by `Grid`'s own measure/lock cycle described below, unaffected by this prop.
 - `children` — arbitrary nodes placed into cells in order, one child per cell. No wrapper/cell component is required from the caller.
 - No dedicated `theme.components.grid` entry exists — `Grid` is a layout-only primitive with no colors/border/typography of its own, the same as `Row`/`Column`/`HStack`/`VStack`.
+- `mirror?: boolean` (`MirrorElementProps`) opts this grid out of right-to-left mirroring; see [Right-to-left](#right-to-left).
 
 ## Layout
 
@@ -25,6 +26,14 @@
 - `Grid` renders a transparent frame sized via `SizeHelper.GetSize(props, UDim2.fromScale(1, 1))` in width — `UDim2.fromScale(1, 1)` (filling the parent) unless `width` is set — and `AutomaticSize.Y` in height, and measures its own `AbsoluteSize.X` (like `Row`) to resolve the active breakpoint.
 - Unlike `Row`/`Column`, `Grid` does not require a paired cell component — any `children` (custom components or native Roblox instances) are placed directly into cells.
 
+## Right-to-left
+
+Under a `"rtl"` direction (`DirectionProvider`/`CleanUiProvider direction="rtl"`), unless `mirror={false}`:
+
+- Cells fill from the top right: the locked `UIGridLayout` gets `StartCorner.TopRight` and `HorizontalAlignment.Right`, so the first child is in the top-right cell and a short last row hugs the right edge. Rows still go top to bottom.
+- During the measure pass the wrapping `UIListLayout` gets `HorizontalAlignment.Right` and cells get `LayoutOrder = -index`, so the brief measuring layout is also right to left.
+- Column widths, gaps, row height and the measure/lock cycle are unchanged. Under `"ltr"` `StartCorner` and `HorizontalAlignment` stay unset and cell `LayoutOrder` is the 0-based index.
+
 ## Implementation notes
 
 - `cellWidthOffset` is floored because an exact fractional offset (e.g. gap 8, cols 5 gives -6.4) rounds up on some cells. The row then overflows by a pixel or two and `UIGridLayout` wraps the last cell early, ignoring `FillDirectionMaxCells`.
@@ -35,3 +44,4 @@
 - The settle effect waits with `task.wait()` twice inside `task.spawn`, not `task.defer`. Text wrapping needs a real engine layout pass, and spawning keeps the effect body from yielding. The effect's cleanup cancels a pending attempt.
 - Cell `LayoutOrder` comes from a local 0-based counter, not the `React.Children.map` index. The Luau React port passes a 1-based index there.
 - Under a [UiScaleRoot](./uiscaleroot.md): the measured width is kept in screen pixels in state and converted to design pixels at render (breakpoint, `cols`, `measureKey`). Cell heights are reported in screen pixels and only the locked `CellSize` height is converted (`toDesignPixels(lock.height, scale)`). `measureKey` includes the scale, so a scale change always re-measures instead of converting a lock taken at the old scale. No new reset was added to the `heights`/`lock` slots (see the measure/lock race note above).
+- Locked cells keep `LayoutOrder = index` under `"rtl"`; only the measure pass uses the negated order. `StartCorner.TopRight` already reverses the grid, so negated orders there would reverse it a second time and put the last child first.

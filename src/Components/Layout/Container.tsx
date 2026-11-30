@@ -3,6 +3,7 @@ import {
     BorderElementProps,
     CssPadding,
     CssRadius,
+    MirrorElementProps,
     PositionElementProps,
     SizeElementProps,
     ZIndexElementProps,
@@ -12,12 +13,15 @@ import { CssBackgroundImage } from "../../Theme";
 import { CssBackgroundGradient } from "../../Interfaces/";
 import { Corners, Gradient, Padding } from "../Decorator";
 import { Group, GroupContext } from "./Group";
+import { useDirection } from "../../Contexts/direction.context";
+import { mirrorPositionProps } from "./Layout.mirror";
 
 export interface ContainerProps
     extends SizeElementProps,
     PositionElementProps,
     ZIndexElementProps,
     BorderElementProps,
+    MirrorElementProps,
     React.InstanceProps<ImageLabel> {
     group?: boolean;
     backgroundImage?: Partial<CssBackgroundImage>;
@@ -30,6 +34,8 @@ export interface ContainerProps
 export const Container = React.forwardRef<ImageLabel, ContainerProps>(
     (props, ref) => {
         const group = React.useContext(GroupContext);
+        const dir = useDirection(props.mirror);
+        const positionProps = mirrorPositionProps(props, dir);
 
         const autoSize = SizeHelper.GetAutoSize(props);
         const isAutoSizeActive = autoSize !== Enum.AutomaticSize.None && autoSize !== "None";
@@ -51,7 +57,7 @@ export const Container = React.forwardRef<ImageLabel, ContainerProps>(
                 Archivable={props.Archivable}
                 Tag={props.Tag}
                 Active={props.Active}
-                AnchorPoint={centerViaLayout ? Vector2.zero : SizeHelper.GetAnchor(props)}
+                AnchorPoint={centerViaLayout ? Vector2.zero : SizeHelper.GetAnchor(positionProps)}
                 AutomaticSize={autoSize}
                 BackgroundColor3={props.BackgroundColor3}
                 BackgroundTransparency={
@@ -67,7 +73,7 @@ export const Container = React.forwardRef<ImageLabel, ContainerProps>(
                 NextSelectionLeft={props.NextSelectionLeft}
                 NextSelectionRight={props.NextSelectionRight}
                 NextSelectionUp={props.NextSelectionUp}
-                Position={centerViaLayout ? UDim2.fromOffset(0, 0) : SizeHelper.GetPosition(props)}
+                Position={centerViaLayout ? UDim2.fromOffset(0, 0) : SizeHelper.GetPosition(positionProps)}
                 Rotation={props.Rotation}
                 Selectable={props.Selectable}
                 SelectionGroup={props.SelectionGroup}
@@ -110,7 +116,7 @@ export const Container = React.forwardRef<ImageLabel, ContainerProps>(
                     />
                 )}
 
-                {props.padding !== undefined && <Padding resolvedPadding={CssHelper.parseCssQuad(props.padding)} />}
+                {props.padding !== undefined && <Padding resolvedPadding={CssHelper.parseCssQuad(props.padding)} mirror={props.mirror} />}
 
                 <Corners radius={props.cornerRadius} />
 

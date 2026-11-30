@@ -6,6 +6,7 @@ local _Contexts = TS.import(script, script.Parent.Parent.Parent, "Contexts")
 local CleanThemeContext = _Contexts.CleanThemeContext
 local useUiScale = _Contexts.useUiScale
 local TextWrapDefaultContext = TS.import(script, script.Parent.Parent.Parent, "Contexts", "textwrap.context").TextWrapDefaultContext
+local useDirection = TS.import(script, script.Parent.Parent.Parent, "Contexts", "direction.context").useDirection
 local _Helpers = TS.import(script, script.Parent.Parent.Parent, "Helpers")
 local ElementHelper = _Helpers.ElementHelper
 local SizeHelper = _Helpers.SizeHelper
@@ -59,6 +60,11 @@ local Text = React.forwardRef(function(props, ref)
 	local theme = React.useContext(CleanThemeContext)
 	local uiScale = useUiScale()
 	local defaultTextWrap = React.useContext(TextWrapDefaultContext)
+	local dir = useDirection(props.mirror)
+	local baseTextXAlignment = props.align or (props.TextXAlignment or Enum.TextXAlignment.Left)
+	local textXAlignment = if not dir.mirrored then baseTextXAlignment elseif type(baseTextXAlignment) == "string" then dir.flipSide(baseTextXAlignment) elseif typeof(baseTextXAlignment) == "EnumItem" then dir.flipTextXAlignment(baseTextXAlignment) else baseTextXAlignment:map(function(alignment)
+		return dir.flipTextXAlignment(alignment)
+	end)
 	local style = props.typography or theme.typography[props.variant or "body"]
 	local weight = if props.weight == "bold" then Enum.FontWeight.Bold else props.weight or style.weight or Enum.FontWeight.Regular
 	local textwrapped = if props.TextWrap == false or props.TextWrapped == false then false else props.TextWrap == true or props.TextWrapped == true or defaultTextWrap
@@ -419,7 +425,7 @@ local Text = React.forwardRef(function(props, ref)
 			SortOrder = Enum.SortOrder.LayoutOrder,
 			Padding = UDim.new(0, letterSpacing),
 			VerticalAlignment = Enum.VerticalAlignment.Center,
-			HorizontalAlignment = props.align or Enum.HorizontalAlignment.Left,
+			HorizontalAlignment = if props.align ~= nil then dir.flipSide(props.align) else dir.flipHorizontalAlignment(Enum.HorizontalAlignment.Left),
 		})
 		-- ▼ ReadonlyArray.map ▼
 		local _newValue = table.create(#characters)
@@ -478,7 +484,8 @@ local Text = React.forwardRef(function(props, ref)
 		_condition_6 = 1
 	end
 	_attributes.BackgroundTransparency = _condition_6
-	_attributes.TextXAlignment = props.align or (props.TextXAlignment or Enum.TextXAlignment.Left)
+	_attributes.TextXAlignment = textXAlignment
+	_attributes.TextDirection = dir.getTextDirection(props.text)
 	_attributes.TextColor3 = props.TextColor3 or theme.colors.intents.primary.default.textColor
 	_attributes.Text = props.text
 	_attributes.Position = props.Position

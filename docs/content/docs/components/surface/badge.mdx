@@ -337,6 +337,10 @@ The default theme's `badge.typography` is keyed by scale (`xs`–`xl`), and them
 
 Set `backgroundColor`, `borderColor`, and `textColor` for every intent you customize. The component's `primary` entry is layered over each intent's theme colors, so any field left unset on an intent can inherit `primary`'s neutral pill colors.
 
+## Right-to-left
+
+Under a right-to-left direction, the icon is on the right of the text, at the start of the line. A directional icon is swapped for its partner, and the left and right padding swap. Set `mirror={false}` to keep the badge left to right. An Arabic or Hebrew label still gets right-to-left text direction. See [Right-to-Left Layouts](/right_to_left).
+
 ## Props
 
 ### Badge-specific props
@@ -355,6 +359,7 @@ Set `backgroundColor`, `borderColor`, and `textColor` for every intent you custo
 | `LayoutOrder` | `number`   | `undefined` | Native Roblox layout order.                                   |
 | `Position`    | `UDim2`    | `undefined` | Native Roblox position.                                       |
 | `AnchorPoint` | `Vector2`  | `undefined` | Native Roblox anchor point.                                   |
+| `mirror` | `boolean` | `true` | Mirrors the badge under a right-to-left direction. `false` keeps it left to right. See [Right-to-left](#right-to-left). |
 
 `BadgeStateStyle` is exported. Its fields are all optional: `backgroundColor`, `textColor`, `iconColor`, and `borderColor` (`Color3`), and `backgroundTransparency` (`number`).
 

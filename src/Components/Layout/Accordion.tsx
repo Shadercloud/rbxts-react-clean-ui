@@ -2,7 +2,7 @@ import React from "@rbxts/react";
 import { useTween } from "@rbxts/react-ripple";
 import { CleanThemeContext, useUiScale } from "../../Contexts";
 import { ColorHelper, CssHelper, SizeHelper, SpacingHelper, TypographyHelper, toDesignPixels } from "../../Helpers";
-import { IconName, PaddingProps, ScalableElementProps } from "../../Interfaces";
+import { IconName, MirrorElementProps, PaddingProps, ScalableElementProps } from "../../Interfaces";
 import { Corners, Padding } from "../Decorator";
 import { HoverButton, HoverButtonContext } from "../Input/HoverButton";
 import { Icon } from "../Surface/Icon";
@@ -40,7 +40,7 @@ function AccordionContent(_props: AccordionContentProps) {
     return undefined;
 }
 
-interface AccordionBaseProps extends ScalableElementProps {
+interface AccordionBaseProps extends ScalableElementProps, MirrorElementProps {
     children?: React.ReactNode;
     collapsible?: boolean;
     animationDuration?: number;
@@ -77,6 +77,7 @@ function AccordionHeaderVisual(props: {
     disabled: boolean;
     duration: number;
     open: boolean;
+    mirror?: boolean;
 }) {
     const theme = React.useContext(CleanThemeContext);
     const hover = React.useContext(HoverButtonContext);
@@ -96,17 +97,17 @@ function AccordionHeaderVisual(props: {
 
     return (
         <>
-            <Padding resolvedPadding={SpacingHelper.GetResolvedPadding(theme, props.header, theme.components.accordion.header.spacing, theme.components.accordion.header.padding)} />
-            <HStack valign="Center" Wraps={false} HorizontalFlex={Enum.UIFlexAlignment.Fill}>
-                {props.header.icon !== undefined && <Icon name="AccordionHeaderIcon" icon={props.header.icon} color={colors.textColor} />}
-                <Container name="AccordionHeaderTextContainer" Size={new UDim2(1, theme.components.accordion.header.indicatorSize, 0, 0)} AutomaticSize={Enum.AutomaticSize.Y} >
+            <Padding resolvedPadding={SpacingHelper.GetResolvedPadding(theme, props.header, theme.components.accordion.header.spacing, theme.components.accordion.header.padding)} mirror={props.mirror} />
+            <HStack valign="Center" Wraps={false} HorizontalFlex={Enum.UIFlexAlignment.Fill} mirror={props.mirror}>
+                {props.header.icon !== undefined && <Icon name="AccordionHeaderIcon" icon={props.header.icon} color={colors.textColor} mirror={props.mirror} />}
+                <Container name="AccordionHeaderTextContainer" Size={new UDim2(1, theme.components.accordion.header.indicatorSize, 0, 0)} AutomaticSize={Enum.AutomaticSize.Y} mirror={props.mirror} >
                     {props.header.text !== undefined
-                        ? <Text name="AccordionHeaderText" text={props.header.text} TextColor3={colors.textColor} typography={TypographyHelper.getTypography(theme, undefined, colors.typography ?? theme.components.accordion.header.typography)} />
+                        ? <Text name="AccordionHeaderText" text={props.header.text} TextColor3={colors.textColor} typography={TypographyHelper.getTypography(theme, undefined, colors.typography ?? theme.components.accordion.header.typography)} mirror={props.mirror} />
                         : typeIs(props.header.children, "string")
-                            ? <Text name="AccordionHeaderText" text={props.header.children} TextColor3={colors.textColor} typography={TypographyHelper.getTypography(theme, undefined, colors.typography ?? theme.components.accordion.header.typography)} />
+                            ? <Text name="AccordionHeaderText" text={props.header.children} TextColor3={colors.textColor} typography={TypographyHelper.getTypography(theme, undefined, colors.typography ?? theme.components.accordion.header.typography)} mirror={props.mirror} />
                             : props.header.children}
                 </Container>
-                <Container name="AccordionChevronContainer">
+                <Container name="AccordionChevronContainer" mirror={props.mirror}>
                     <Icon
                         name="AccordionChevronIcon"
                         icon="chevron-down"
@@ -114,6 +115,7 @@ function AccordionHeaderVisual(props: {
                         Size={UDim2.fromOffset(theme.components.accordion.header.indicatorSize, theme.components.accordion.header.indicatorSize)}
                         AnchorPoint={new Vector2(0.5, 0.5)}
                         Rotation={rotation}
+                        mirror={props.mirror}
                     />
                 </Container>
             </HStack>
@@ -126,7 +128,7 @@ function toValues(value: string | string[] | undefined): string[] {
     return typeIs(value, "string") ? [value] : value;
 }
 
-function RenderedAccordionItem(props: ParsedItem & { first: boolean; open: boolean; duration: number; keepMounted: boolean; onActivate: () => void }) {
+function RenderedAccordionItem(props: ParsedItem & { first: boolean; open: boolean; duration: number; keepMounted: boolean; mirror?: boolean; onActivate: () => void }) {
     const theme = React.useContext(CleanThemeContext);
     const uiScale = useUiScale();
     const [mounted, setMounted] = React.useState(props.open);
@@ -169,8 +171,8 @@ function RenderedAccordionItem(props: ParsedItem & { first: boolean; open: boole
     const focusBackgroundImage = CssHelper.resolveBackgroundImage(focusColors.backgroundImage);
 
     return (
-        <Container name={`AccordionItem-${props.value}`} width="100%">
-            <VStack spacing="None">
+        <Container name={`AccordionItem-${props.value}`} width="100%" mirror={props.mirror}>
+            <VStack spacing="None" mirror={props.mirror}>
                 {!props.first && (
                     <frame
                         key="Divider"
@@ -233,7 +235,7 @@ function RenderedAccordionItem(props: ParsedItem & { first: boolean; open: boole
                             BottomRightRadius={new UDim(0, 0)}
                         />
                     )}
-                    <AccordionHeaderVisual header={props.header} disabled={props.disabled} duration={props.duration} open={props.open} />
+                    <AccordionHeaderVisual header={props.header} disabled={props.disabled} duration={props.duration} open={props.open} mirror={props.mirror} />
                 </HoverButton>
                 {(mounted || props.keepMounted) && (
                     <frame
@@ -263,9 +265,9 @@ function RenderedAccordionItem(props: ParsedItem & { first: boolean; open: boole
                                 }
                             }}
                         >
-                            <Padding resolvedPadding={SpacingHelper.GetResolvedPadding(theme, props.contentProps, theme.components.accordion.content.spacing, theme.components.accordion.content.padding)} />
+                            <Padding resolvedPadding={SpacingHelper.GetResolvedPadding(theme, props.contentProps, theme.components.accordion.content.spacing, theme.components.accordion.content.padding)} mirror={props.mirror} />
                             {props.contentText !== undefined
-                                ? <Text name="AccordionContentText" text={props.contentText} />
+                                ? <Text name="AccordionContentText" text={props.contentText} mirror={props.mirror} />
                                 : props.content}
                         </frame>
                     </frame>
@@ -351,12 +353,13 @@ const Accordion = React.forwardRef<ImageLabel, AccordionProps | AccordionMultipl
             height={props.autoSize ? undefined : "100%"}
             AutomaticSize={props.autoSize ? Enum.AutomaticSize.Y : undefined}
             ClipsDescendants
+            mirror={props.mirror}
         >
             <Corners radius={theme.components.accordion.cornerRadius} />
             <uistroke key="Stroke" Color={theme.components.accordion.borderColor}
                 Thickness={theme.components.accordion.borderThickness}
                 BorderStrokePosition={Enum.BorderStrokePosition.Outer} />
-            <VStack Padding={new UDim(0, SpacingHelper.GetPadding(theme, props.scale, theme.components.accordion.spacing))}>
+            <VStack Padding={new UDim(0, SpacingHelper.GetPadding(theme, props.scale, theme.components.accordion.spacing))} mirror={props.mirror}>
                 {items.map((item, index) => (
                     <RenderedAccordionItem
                         key={item.value}
@@ -365,6 +368,7 @@ const Accordion = React.forwardRef<ImageLabel, AccordionProps | AccordionMultipl
                         open={openValues.includes(item.value)}
                         duration={props.animationDuration ?? theme.components.accordion.animation.duration}
                         keepMounted={props.keepMounted ?? false}
+                        mirror={props.mirror}
                         onActivate={() => activate(item)}
                     />
                 ))}

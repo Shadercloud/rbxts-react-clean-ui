@@ -168,6 +168,12 @@ import { Button, Group, Slider, VStack } from "@rbxts/react-clean-ui";
 
 `BackgroundTransparency` defaults to `1` but can be overridden.
 
+## Right-to-left
+
+Under a right-to-left direction, the slider fills from the right: `min-value` is at the right edge and `max-value` at the left, and dragging to the left increases the value. The highlight follows: `"start"` grows leftwards from the right edge and `"end"` rightwards from the left edge. In a `range` slider, the first handle (`value.X`) is the right-hand one. The handle shadow mirrors too.
+
+Set `mirror={false}` to keep the slider left to right. See [Right-to-Left Layouts](/right_to_left).
+
 ## Props
 
 ### Slider-specific props
@@ -184,6 +190,7 @@ import { Button, Group, Slider, VStack } from "@rbxts/react-clean-ui";
 | `onDragged` | `(value: number \| Vector2) => void` | — | Called while a handle is dragged. |
 | `onChanged` | `(value: number \| Vector2) => void` | — | Called when dragging finishes. |
 | `group` | `boolean` | `false` | Inside a `Group`, uses the group's shared width as the default width (falls back to `100%` while it is `0`). |
+| `mirror` | `boolean` | `true` | Mirrors the slider under a right-to-left direction. `false` keeps it left to right. See [Right-to-left](#right-to-left). |
 
 ### Shared props
 

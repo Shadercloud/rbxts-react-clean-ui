@@ -6,6 +6,7 @@ import {
     IconElementProps,
     Intent,
     IntentElementProps,
+    MirrorElementProps,
     ScalableElementProps,
     ShadowElementProps,
     SizeElementProps,
@@ -13,6 +14,7 @@ import {
     ZIndexElementProps,
 } from "../../Interfaces/";
 import { CleanThemeContext } from "../../Contexts/";
+import { useDirection } from "../../Contexts/direction.context";
 import { BoxShadow, Corners, Gradient, Padding } from "../Decorator";
 import { Text } from "../Typography";
 import { ColorHelper, CssHelper, SizeHelper, SpacingHelper, TypographyHelper } from "../../Helpers";
@@ -47,6 +49,7 @@ export interface ButtonProps extends
     IntentElementProps,
     ScalableElementProps,
     IconElementProps,
+    MirrorElementProps,
     Pick<SizeElementProps, "width"> {
     text?: string;
     fontWeight?: Enum.FontWeight;
@@ -65,7 +68,7 @@ export interface ButtonProps extends
     onRelease?: PressReleaseCallback;
 }
 
-export interface ButtonTextProps extends ScalableElementProps, IntentElementProps {
+export interface ButtonTextProps extends ScalableElementProps, IntentElementProps, MirrorElementProps {
     children?: string;
     text: string;
     fontWeight?: Enum.FontWeight;
@@ -88,6 +91,7 @@ function ButtonText(props: ButtonTextProps) {
             )}
             LayoutOrder={props.LayoutOrder}
             weight={props.fontWeight}
+            mirror={props.mirror}
             TextColor3={
                 ColorHelper.getIntentColors(
                     theme,
@@ -115,6 +119,7 @@ function ButtonIcon(props: ButtonIconProps) {
         spinning={props.spinning}
         speed={props.speed}
         LayoutOrder={props.LayoutOrder}
+        mirror={props.mirror}
         color={
             ColorHelper.getIntentColors(
                 theme,
@@ -169,6 +174,8 @@ const Button = React.forwardRef<ImageButton, ButtonProps>(
         const theme = React.useContext(CleanThemeContext);
 
         const group = React.useContext(GroupContext)
+
+        const dir = useDirection(props.mirror);
 
         const padding = SpacingHelper.GetResolvedPadding(theme, props);
 
@@ -260,25 +267,28 @@ const Button = React.forwardRef<ImageButton, ButtonProps>(
                             valign="Center"
                             spacing={props.spacing}
                             Wraps={false}
-                            HorizontalAlignment={props.fill || props.width !== undefined ? Enum.HorizontalAlignment.Center : undefined}>
+                            HorizontalAlignment={props.fill || props.width !== undefined ? Enum.HorizontalAlignment.Center : undefined}
+                            mirror={props.mirror}>
                             {props.icon !== undefined &&
                                 <ButtonIcon
-                                    LayoutOrder={1}
+                                    LayoutOrder={dir.flipLayoutOrder(1)}
                                     scale={props.scale}
                                     intent={props.intent}
                                     disabled={props.disabled}
                                     icon={props.icon}
+                                    mirror={props.mirror}
                                     spinning={props.spinning}
                                     styleOverride={props.styleOverride} />
                             }
                             {props.text !== undefined &&
                                 <ButtonText
-                                    LayoutOrder={2}
+                                    LayoutOrder={dir.flipLayoutOrder(2)}
                                     text={props.text}
                                     fontWeight={props.fontWeight}
                                     intent={props.intent}
                                     disabled={props.disabled}
                                     scale={props.scale}
+                                    mirror={props.mirror}
                                     styleOverride={props.styleOverride} />
                             }
                         </HStack>

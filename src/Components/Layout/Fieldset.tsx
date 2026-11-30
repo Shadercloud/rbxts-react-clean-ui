@@ -3,7 +3,7 @@ import { FlexItem } from "./FlexItem";
 import { Container } from "./Container";
 import { HStack } from "./HStack";
 import { CleanThemeContext, useUiScale } from "../../Contexts";
-import { Breakpoint, BreakPointElementProps } from "../../Interfaces";
+import { Breakpoint, BreakPointElementProps, MirrorElementProps } from "../../Interfaces";
 import { BreakpointHelper, toDesignPixels } from "../../Helpers";
 
 
@@ -11,13 +11,14 @@ export interface FieldsetContextValue {
     disabled: boolean;
     checkbox: boolean;
     labelActivated: BindableEvent;
+    mirror?: boolean;
 }
 
 export const FieldsetContext = React.createContext<FieldsetContextValue | undefined>(
     undefined,
 );
 
-interface FieldsetProps extends BreakPointElementProps {
+interface FieldsetProps extends BreakPointElementProps, MirrorElementProps {
     disabled?: boolean;
     checkbox?: boolean;
     wrap?: Breakpoint;
@@ -26,6 +27,7 @@ interface FieldsetProps extends BreakPointElementProps {
 
 interface FieldsetSlotProps {
     children?: React.ReactNode;
+    LayoutOrder?: number;
 }
 
 function FieldsetLabel(props: FieldsetSlotProps) {
@@ -41,6 +43,8 @@ function FieldsetLabel(props: FieldsetSlotProps) {
             mode="Custom"
             ShrinkRatio={0}
             GrowRatio={0}
+            LayoutOrder={props.LayoutOrder}
+            mirror={context.mirror}
         >
             <imagebutton key="FieldsetLabelButton" Size={UDim2.fromOffset(0, 0)} BackgroundTransparency={1} BorderSizePixel={0} AutomaticSize={Enum.AutomaticSize.XY}
                 Event={{
@@ -71,6 +75,8 @@ function FieldsetControl(props: FieldsetSlotProps) {
             mode="Custom"
             ShrinkRatio={context.checkbox ? 0 : 1}
             GrowRatio={context.checkbox ? 0 : 1}
+            LayoutOrder={props.LayoutOrder}
+            mirror={context.mirror}
         >
             {props.children}
         </FlexItem>
@@ -107,8 +113,9 @@ const Fieldset = React.forwardRef<ImageLabel, FieldsetProps>(
                 disabled: props.disabled ?? false,
                 checkbox: props.checkbox ?? false,
                 labelActivated,
+                mirror: props.mirror,
             };
-        }, [props.disabled, props.checkbox]);
+        }, [props.disabled, props.checkbox, props.mirror]);
 
         const breakpoints = props.breakpoints ?? theme.breakpoints;
         const breakpoint = BreakpointHelper.getBreakpoint(width, breakpoints)
@@ -119,6 +126,7 @@ const Fieldset = React.forwardRef<ImageLabel, FieldsetProps>(
                 <Container
                     name={props.name ?? "Fieldset"}
                     ref={ref}
+                    mirror={props.mirror}
                     Change={{
                         AbsoluteSize: (instance) => {
                             setScreenWidth(instance.AbsoluteSize.X);
@@ -128,6 +136,7 @@ const Fieldset = React.forwardRef<ImageLabel, FieldsetProps>(
                         Wraps={wrap}
                         valign="Center"
                         HorizontalFlex={Enum.UIFlexAlignment.Fill}
+                        mirror={props.mirror}
                     >
                         {props.children}
                     </HStack>

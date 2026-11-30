@@ -1,3 +1,5 @@
+import type { Direction } from "../../Interfaces/semantics";
+
 export type TooltipPlacement = "Top" | "Bottom" | "Left" | "Right" | "Center" | "Auto";
 
 export type TooltipSide = "Top" | "Bottom" | "Left" | "Right" | "Center";
@@ -41,6 +43,7 @@ export interface TooltipLayoutInput {
     pointerSize: number;
     shadow: TooltipInsets;
     cornerRadius?: number;
+    direction?: Direction;
 }
 
 export interface TooltipLayout {
@@ -54,6 +57,8 @@ export interface TooltipLayout {
 
 const AUTO_ORDER: TooltipSide[] = ["Top", "Bottom", "Right", "Left"];
 
+const AUTO_ORDER_RTL: TooltipSide[] = ["Top", "Bottom", "Left", "Right"];
+
 const OPPOSITE: Record<TooltipSide, TooltipSide> = {
     Top: "Bottom",
     Bottom: "Top",
@@ -61,6 +66,22 @@ const OPPOSITE: Record<TooltipSide, TooltipSide> = {
     Right: "Left",
     Center: "Center",
 };
+
+export function mirrorTooltipPlacement(placement: TooltipPlacement, direction: Direction | undefined): TooltipPlacement {
+    if (direction !== "rtl") {
+        return placement;
+    }
+
+    if (placement === "Left") {
+        return "Right";
+    }
+
+    if (placement === "Right") {
+        return "Left";
+    }
+
+    return placement;
+}
 
 function pointerHeightOf(pointerSize: number): number {
     return (1.41421356 * pointerSize) / 2;
@@ -132,7 +153,11 @@ function getSlack(side: TooltipSide, input: TooltipLayoutInput): number {
     return 0;
 }
 
-function getShift(start: number, length: number, min: number, max: number): number {
+function getShift(start: number, length: number, min: number, max: number, alignEnd = false): number {
+    if (alignEnd && length >= max - min) {
+        return max - (start + length);
+    }
+
     if (length >= max - min || start < min) {
         return min - start;
     }
@@ -150,7 +175,7 @@ function getCrossShift(side: TooltipSide, input: TooltipLayoutInput): number {
 
     if (side === "Top" || side === "Bottom") {
         const centerX = (target.left + target.right) / 2;
-        return math.abs(getShift(centerX - size.width / 2, size.width, bounds.left, bounds.right));
+        return math.abs(getShift(centerX - size.width / 2, size.width, bounds.left, bounds.right, input.direction === "rtl"));
     }
 
     const centerY = (target.top + target.bottom) / 2;
@@ -158,19 +183,20 @@ function getCrossShift(side: TooltipSide, input: TooltipLayoutInput): number {
 }
 
 export function resolveTooltipSide(input: TooltipLayoutInput): TooltipSide {
-    const placement = input.placement ?? "Top";
+    const placement = mirrorTooltipPlacement(input.placement ?? "Top", input.direction);
 
     if (placement === "Center") {
         return "Center";
     }
 
     if (placement === "Auto") {
-        let best = AUTO_ORDER[0];
+        const order = input.direction === "rtl" ? AUTO_ORDER_RTL : AUTO_ORDER;
+        let best = order[0];
         let bestFits = false;
         let bestShift = math.huge;
         let bestSlack = -math.huge;
 
-        for (const side of AUTO_ORDER) {
+        for (const side of order) {
             const slack = getSlack(side, input);
             const fits = slack >= 0;
             const shift = getCrossShift(side, input);
@@ -240,7 +266,7 @@ export function computeTooltipLayout(input: TooltipLayoutInput): TooltipLayout {
             break;
     }
 
-    const shiftX = getShift(point.x - anchor.x * size.width, size.width, bounds.left, bounds.right);
+    const shiftX = getShift(point.x - anchor.x * size.width, size.width, bounds.left, bounds.right, input.direction === "rtl");
     const shiftY = getShift(point.y - anchor.y * size.height, size.height, bounds.top, bounds.bottom);
     const position = { x: point.x + shiftX, y: point.y + shiftY };
 

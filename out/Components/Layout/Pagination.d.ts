@@ -1,20 +1,24 @@
 import React from "@rbxts/react";
-import { PaddingProps } from "../../Interfaces";
+import { MirrorElementProps, PaddingProps } from "../../Interfaces";
 export interface PaginationItemProps extends PaddingProps {
     value: number;
     layoutOrder?: number;
 }
 declare function PaginationItem(props: PaginationItemProps): React.JSX.Element;
-declare function PaginationPrev(): React.JSX.Element;
-declare function PaginationNext(): React.JSX.Element;
+export interface PaginationStepProps {
+    LayoutOrder?: number;
+}
+declare function PaginationPrev(props: PaginationStepProps): React.JSX.Element;
+declare function PaginationNext(props: PaginationStepProps): React.JSX.Element;
 declare function PaginationEllipsis(props: {
     layoutOrder?: number;
 }): React.JSX.Element;
 export interface PaginationListProps {
     children?: React.ReactNode;
+    LayoutOrder?: number;
 }
 declare function PaginationList(props: PaginationListProps): React.JSX.Element;
-export interface PaginationProps {
+export interface PaginationProps extends MirrorElementProps {
     page: number;
     totalPages?: number;
     hasNextPage?: boolean;

@@ -7,6 +7,7 @@
 - The component accepts one required `data: BarChartData` prop.
 - `BarChartData` contains required `labels` and `datasets` arrays and optional `xAxis` and `yAxis` configuration.
 - Bar-chart-specific interfaces remain in `BarChart.tsx` and are exported as part of the component API.
+- `mirror?: boolean` (`MirrorElementProps`) opts this chart out of right-to-left mirroring; see [Right-to-left](#right-to-left).
 
 ## Categories and datasets
 
@@ -87,6 +88,16 @@ The precedence order is component data configuration, the relevant bar-chart the
 - Bars are distributed evenly across category slots with fixed horizontal padding.
 - Each segment height is its value divided by the chart maximum.
 
+## Right-to-left
+
+Under a `"rtl"` direction (`DirectionProvider`/`CleanUiProvider direction="rtl"`), unless `mirror={false}`, the chart is laid out the way an Arabic or Hebrew reader expects: the category axis reads from right to left and the value axis sits on the reading start (right) side.
+
+- The first category is the rightmost bar; categories continue leftwards. The x-axis labels and ticks follow the same order, so each label stays under its bar.
+- The y-axis (line, ticks and numeric labels) moves to the right of the plot area. Its spacing from the plot, the tick length and the label gap are the same as in left-to-right, measured towards the right instead of the left. Labels hang off the axis on its outer (right) side, so they line up against the axis, as they do on the left in left-to-right.
+- Not mirrored: the vertical direction (bars still grow upwards, positive values above zero), the stacking order within a bar, grid lines (they span the full plot width), the bar corner rounding (both top corners are rounded, so it is symmetric), centred tooltips and the centred x-axis labels within each slot.
+- Numbers are not localised (no Arabic-Indic digits); grid labels are the same text in both directions.
+- Under `"ltr"` (or with no provider) nothing about the rendered tree changes.
+
 ## Story
 
 The story demo should have:
@@ -97,3 +108,9 @@ The story demo should have:
     - A unique specific random color assigned to each value in the dataset.
 - A toggle check to demonstrate tooltip being separate or combined.
 - Do not demonstrate negative values in the `Story` or `Loom` files.
+
+## Implementation notes
+
+- RTL ordering uses `LayoutOrder` on the `HStack` children: each `BarGroup-<i>`/`XAxisTick-<i>` gets `0 - i` and `YAxisContainer` gets `1`, but only when `dir.mirrored`. Under `"ltr"` they pass `LayoutOrder={undefined}`, because writing `LayoutOrder = i` would newly set a property in the left-to-right tree. That's why these use `dir.mirrored ? ... : undefined` rather than calling `dir.flipLayoutOrder` unconditionally.
+- The y-axis line, grid ticks and grid labels flip with `dir.flipPosition` and `dir.flipAnchorPoint` together; flipping only one of the two puts the element a whole width off.
+- Every inner `Container`, `HStack`, `VStack`, `Text` and `Tooltip` gets `props.mirror`. A `Container` with no explicit `Position` swaps `left`/`right` under rtl by itself, so one left without `mirror` mirrored the whole chart even with `mirror={false}`.

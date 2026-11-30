@@ -1,6 +1,7 @@
 export * from './breakpoint.helper';
 export * from './color.helper';
 export * from './css.helper';
+export * from './direction.helper';
 export * from './element.helper';
 export * from './gamepad.helper';
 export * from './gui.helper';

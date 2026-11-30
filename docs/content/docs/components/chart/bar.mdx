@@ -191,6 +191,15 @@ export function SalesChart() {
 }
 ```
 
+## Right-to-left
+
+Under a right-to-left direction, the category axis reads from right to left and the value axis moves to the reading start:
+
+* The first category is the rightmost bar, and the x-axis labels follow, so each label stays under its bar.
+* The y-axis line, ticks, and labels are on the right of the plot, with the same spacing as on the left.
+
+Bars still grow upwards, stacking order, grid lines, bar corners, and tooltips are unchanged, and numbers aren't converted to Arabic-Indic digits. Set `mirror={false}` to keep the chart left to right. See [Right-to-Left Layouts](/right_to_left).
+
 ## Props
 
 ### BarChart props
@@ -198,6 +207,7 @@ export function SalesChart() {
 | Prop   | Type           | Default | Description                                      |
 | ------ | -------------- | ------- | ------------------------------------------------ |
 | `data` | `BarChartData` | —       | Labels, datasets, and optional y-axis settings.  |
+| `mirror` | `boolean` | `true` | Lays the chart out right to left under a right-to-left direction. `false` keeps it left to right. See [Right-to-left](#right-to-left). |
 
 ### BarChartData
 

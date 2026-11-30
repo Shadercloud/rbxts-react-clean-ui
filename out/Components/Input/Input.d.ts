@@ -1,6 +1,6 @@
 import React from "@rbxts/react";
-import { IconName, ScalableElementProps, SpacedElementProps } from "../../Interfaces";
-export interface InputProps extends ScalableElementProps, SpacedElementProps, React.InstanceProps<TextBox> {
+import { IconName, MirrorElementProps, ScalableElementProps, SpacedElementProps } from "../../Interfaces";
+export interface InputProps extends ScalableElementProps, SpacedElementProps, MirrorElementProps, React.InstanceProps<TextBox> {
     value: string;
     placeholder?: string;
     validation?: "Number" | "String" | "None" | "Int" | "Telephone" | "Alphanumeric" | "Email";

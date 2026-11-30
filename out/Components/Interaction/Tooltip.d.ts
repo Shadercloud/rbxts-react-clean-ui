@@ -1,8 +1,8 @@
 import React from "@rbxts/react";
-import { IntentElementProps } from "../../Interfaces";
+import { IntentElementProps, MirrorElementProps } from "../../Interfaces";
 import { BoxProps } from "../Surface";
 import { TooltipPlacement } from "./Tooltip.placement";
-interface TooltipProps extends BoxProps, IntentElementProps {
+interface TooltipProps extends BoxProps, IntentElementProps, MirrorElementProps {
     content: React.ReactNode | string;
     children: React.ReactElement<React.InstanceProps<GuiObject>>;
     placement?: TooltipPlacement;

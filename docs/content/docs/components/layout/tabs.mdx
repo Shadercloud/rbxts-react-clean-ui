@@ -190,6 +190,16 @@ export function TabsInCardHeaderExample() {
 
 The only rule is that a `Tabs.Title` and the `Tabs.Content` it should reveal share the same `value`; nesting and rendering order don't matter.
 
+## Right-to-left
+
+Under a right-to-left direction:
+
+* Titles are ordered from the right: the first `Tabs.Title` is rightmost and the list hugs the right edge.
+* A title with an icon shows the icon on the right of its text, at the start of the line.
+* Per-corner theme radii swap left and right, and padding and the title shadow mirror.
+
+`mirror` is set on the `Tabs` root and reaches the list, titles, body, and content, so `mirror={false}` keeps the whole component left to right. See [Right-to-Left Layouts](/right_to_left).
+
 ## Structure
 
 `Tabs` is composed from four independent child components:
@@ -208,6 +218,7 @@ The only rule is that a `Tabs.Title` and the `Tabs.Content` it should reveal sha
 | `defaultValue` | `string` | First mounted tab | Sets which tab's `value` starts selected. Only used when `value` is omitted. |
 | `value` | `string` | `undefined` | Makes `Tabs` controlled: the selected tab is always this value. |
 | `onValueChange` | `(value: string) => void` | `undefined` | Called with a title's `value` whenever that title is clicked, in both controlled and uncontrolled mode. |
+| `mirror` | `boolean` | `true` | Mirrors the tabs under a right-to-left direction. `false` keeps it left to right. See [Right-to-left](#right-to-left). |
 
 ## Tabs.List
 

@@ -17,6 +17,7 @@
 
 - `checked` used to only seed internal state on mount (the checkbox stayed uncontrolled afterwards). It now makes the checkbox controlled, so a caller passing `checked` without updating it from `onChange` gets a checkbox that no longer changes visually. Use `defaultChecked` for the old seed-only behaviour.
 - `onChange` used to fire once right after mount with the initial value. It no longer does; callers that relied on that initial call to sync their own state must read the initial value themselves.
+- `mirror?: boolean` (`MirrorElementProps`, mirrored by default): `mirror={false}` keeps this component's layout left-to-right under a `"rtl"` direction. See [Right-to-left](#right-to-left) and the shared rules in [Input](./index.md#right-to-left).
 
 ## Behavior
 
@@ -53,6 +54,10 @@
 - `theme.components.checkbox.label?: { typography?: Partial<TypographyStyle> | ScaledTypographyStyle; textColor?: Color3; gap?: number }`, all optional, described under Label. No shipped theme sets it.
 
 - Wooden theme: the box draws its tinted `backgroundImage` over a solid `#A16B30` fill (`checkbox.backgroundTransparency: 0`, `checkbox.intents.primary.default.backgroundColor`) with a 3px dark-brown border, so it is visible checked or unchecked even before the image loads.
+
+## Right-to-left
+
+Under `"rtl"` (and `mirror !== false`), with a `label`, the label sits on the left of the box (box `LayoutOrder` `-1`, label `-2`, instead of `1`/`2`). Without a label nothing changes (the box's `LayoutOrder` stays unset). The label text and the box padding mirror through `Text`/`Padding`, which receive the checkbox's `mirror`. The check icon isn't flipped (it isn't directional).
 
 ## Story
 

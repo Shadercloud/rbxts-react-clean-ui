@@ -1,7 +1,8 @@
 import React, { useRef, useState } from "@rbxts/react";
 import { CleanThemeContext } from "../../Contexts";
+import { useDirection } from "../../Contexts/direction.context";
 import { CssHelper, TypographyHelper } from "../../Helpers";
-import { IconName, ScalableElementProps, SpacedElementProps } from "../../Interfaces";
+import { IconName, MirrorElementProps, ScalableElementProps, SpacedElementProps } from "../../Interfaces";
 import { TypographyStyle } from "../../Theme";
 import { Corners, Gradient, Padding } from "../Decorator";
 import { FieldsetContext, FlexItem, HStack } from "../Layout";
@@ -10,7 +11,7 @@ import { PreferredTextSizePin } from "../Typography/PinTextSize.preferred";
 import { FieldBoxShadow, FieldInnerShadow, resolveFieldState, resolveFieldStateStyle } from "./Input.field";
 import { resolveClampedText, resolveValidatedText } from "./Input.validation";
 
-export interface InputProps extends ScalableElementProps, SpacedElementProps, React.InstanceProps<TextBox> {
+export interface InputProps extends ScalableElementProps, SpacedElementProps, MirrorElementProps, React.InstanceProps<TextBox> {
     value: string;
     placeholder?: string;
     validation?: "Number" | "String" | "None" | "Int" | "Telephone" | "Alphanumeric" | "Email";
@@ -28,6 +29,7 @@ export function Input(props: InputProps) {
     const theme = React.useContext(CleanThemeContext);
     const fieldset = React.useContext(FieldsetContext);
     const disabled = props.disabled === true || fieldset?.disabled === true;
+    const dir = useDirection(props.mirror);
 
     const labelActivated = fieldset?.labelActivated;
 
@@ -48,6 +50,19 @@ export function Input(props: InputProps) {
     if (!focusedRef.current && heldText.current === undefined) {
         writtenText.current = displayText;
     }
+
+    const placeholderText = props.PlaceholderText ?? props.placeholder;
+    const directionText = focused ? value : displayText;
+    const textDirection = dir.getTextDirection(directionText !== "" ? directionText : typeIs(placeholderText, "string") ? placeholderText : "");
+
+    const textXAlignment = props.TextXAlignment ?? Enum.TextXAlignment.Left;
+    const resolvedTextXAlignment = !dir.mirrored
+        ? textXAlignment
+        : typeIs(textXAlignment, "string")
+            ? dir.flipSide(textXAlignment)
+            : typeIs(textXAlignment, "EnumItem")
+                ? dir.flipTextXAlignment(textXAlignment)
+                : textXAlignment.map(dir.flipTextXAlignment);
 
     const inputTheme = theme.components.input;
     const stateStyle = resolveFieldStateStyle(inputTheme.states, resolveFieldState(disabled, focused, hovered));
@@ -114,21 +129,22 @@ export function Input(props: InputProps) {
     const content = (
         <>
             <Padding {...props} />
-            <HStack valign="Center" Wraps={false}>
+            <HStack valign="Center" Wraps={false} mirror={props.mirror}>
                 {props.icon !== undefined && (
-                    <Icon name="InputIcon" icon={props.icon} color={theme.components.input.iconColor} />
+                    <Icon name="InputIcon" icon={props.icon} mirror={props.mirror} color={theme.components.input.iconColor} LayoutOrder={dir.mirrored ? 1 : undefined} />
                 )}
-                <FlexItem>
+                <FlexItem mirror={props.mirror}>
                     <textbox
                         key="TextBox"
                         ref={ref}
                         Size={UDim2.fromScale(1, 0)}
                         BackgroundTransparency={1}
                         AutomaticSize={Enum.AutomaticSize.Y}
-                        TextXAlignment={props.TextXAlignment ?? Enum.TextXAlignment.Left}
+                        TextXAlignment={resolvedTextXAlignment}
+                        TextDirection={textDirection}
                         FontFace={TypographyHelper.toFontFace(typography.fontFace ?? typography.font, typography.weight ?? Enum.FontWeight.Regular)}
                         FontSize={typography.size}
-                        PlaceholderText={props.PlaceholderText ?? props.placeholder}
+                        PlaceholderText={placeholderText}
                         PlaceholderColor3={props.PlaceholderColor3 ?? placeholderTypography.color}
                         TextScaled={props.TextScaled}
                         LineHeight={typography.lineHeight}
@@ -263,7 +279,7 @@ export function Input(props: InputProps) {
 
             <Corners radius={inputTheme.cornerRadius} />
             <Gradient value={stateStyle.backgroundGradient ?? inputTheme.backgroundGradient} />
-            <FieldBoxShadow value={inputTheme.boxShadow} />
+            <FieldBoxShadow value={inputTheme.boxShadow} mirror={props.mirror} />
             {inputTheme.innerShadow === undefined ? content : (
                 <>
                     <FieldInnerShadow value={inputTheme.innerShadow} cornerRadius={inputTheme.cornerRadius} inset={borderThickness} />

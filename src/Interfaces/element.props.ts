@@ -68,6 +68,10 @@ export interface IconElementProps {
     icon?: IconName
 }
 
+export interface MirrorElementProps {
+    mirror?: boolean;
+}
+
 export interface PaddingProps extends SpacedElementProps {
     right?: ScaleSize | "None";
     left?: ScaleSize | "None";

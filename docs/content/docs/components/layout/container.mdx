@@ -168,6 +168,20 @@ Or anchored to another edge.
 </Container>
 ```
 
+## Right-to-left
+
+Under a right-to-left direction, `left` and `right` are read as start and end and swap, so `left="20px"` places the container 20px from the right edge. A container with none of `Position`, `AnchorPoint`, `center`, `left`, or `right` sits at the top right instead of the top left. Inside a list layout this has no effect.
+
+* `Position`, `AnchorPoint`, and `center` are explicit placement and are never flipped. `top` and `bottom` never change.
+* `padding`'s left and right sides swap.
+* Gradients and background images aren't mirrored.
+
+| Prop     | Type      | Default | Description |
+| -------- | --------- | ------- | ----------- |
+| `mirror` | `boolean` | `true`  | Mirrors positioning and padding under a right-to-left direction. `false` keeps them left to right. |
+
+The same applies to every component built on `Container`, such as [`FlexItem`](/components/layout/flexitem) and [`FadeGroup`](/components/layout/fadegroup). See [Right-to-Left Layouts](/right_to_left).
+
 ## Border
 
 Set `borderThickness` to draw a `UIStroke` around the container. No border is drawn when `borderThickness` is unset or `0`.

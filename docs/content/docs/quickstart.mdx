@@ -127,3 +127,13 @@ You can see examples under the [Stories](https://github.com/Shadercloud/rbxts-re
 ### Notes
 
 `<CleanUiProvider>` wraps are number of providers as you can include all providers under a single component.
+
+| Prop                      | Type              | Default     | Description                                                                                                  |
+| ------------------------- | ----------------- | ----------- | ------------------------------------------------------------------------------------------------------------ |
+| `theme`                   | `ThemeTemplate`   | Required    | The theme every component reads, such as `DefaultTheme`.                                                     |
+| `toasts`                  | `boolean`         | `true`      | Renders the `ToastContainer` used by `useToast()`.                                                           |
+| `ignorePreferredTextSize` | `boolean`         | `false`     | Stops the player's Text Size setting from enlarging library text. See [Player text size](/scaling#player-text-size). |
+| `direction`               | `"ltr" \| "rtl"`  | `"ltr"`     | Lays the interface out left to right or right to left. See [Right-to-Left Layouts](/right_to_left).          |
+| `children`                | `React.ReactNode` | `undefined` | Your interface.                                                                                              |
+
+For right-to-left layouts the package also exports `DirectionProvider` (sets the direction for part of the tree), `useDirection()` and `DirectionHelper` (mirror your own elements), the `Direction` type, and `TextHelper.hasRightToLeftText` and `TextHelper.getTextDirection`.

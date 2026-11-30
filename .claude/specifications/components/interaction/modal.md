@@ -12,6 +12,7 @@
   - `initialFocus?: React.RefObject<GuiObject>` — if supplied and populated when the modal takes the selection, `GuiService.SelectedObject` moves to that instance instead of the panel itself. See Focus.
   - `selectionMode?: "gamepad" | "always"` (default `"gamepad"`) — when the modal takes `GuiService.SelectedObject`. `"gamepad"` only selects while the player's last input was a gamepad; `"always"` is the pre-2.0.0 behaviour (select on every open whatever the input device, never cleared on an input switch). See Focus.
   - `children` — expected to be `Card.Header`/`Card.Body`/`Card.Footer` elements; they are forwarded straight through to an internal `Card` with no extra wiring.
+- `mirror?: boolean` (`MirrorElementProps`, default on) — forwarded to the panel `Card`, whose header and footer follow it. See Right-to-left.
 - `useModalClose()` (from the modal-close context; throws if called outside a `Modal`) returns a `() => void` that closes the nearest ancestor `Modal` — use it from a custom header/footer close button instead of threading a close handler down manually.
 - Because `ModalProps` extends `BoxProps`, callers may also pass `spacing`, `'border-thickness'`, `'border-color'`, shadow, size, position, background, and z-index props — these style the panel `Card`, not the backdrop.
 
@@ -37,6 +38,11 @@
 - Panel width defaults to `theme.components.modal.width` unless the instance's own `width` or `Size` prop overrides it; height is automatic unless `height` or `Size` supplies it. The panel input shield owns this resolved size relative to the full-screen canvas, while the `Card` fills each fixed axis and sizes to content on each automatic axis. This avoids a relative-size cycle between a scale-sized `Card` and its content-sized shield, and keeps the shield aligned to the exact rendered panel footprint.
 - `minWidth`/`maxWidth`/`minHeight`/`maxHeight` follow [Min and max size](../index.md#min-and-max-size). They are drawn on both the input shield and the `Card` (which receives them through the props spread), so a clamped panel stays centred and draggable at its clamped footprint. Minimums apply to every axis, including an automatic one (they raise an auto-sized panel). Maximums only cap a sized axis, such as the default theme width or an explicit `width`/`%`: a `UISizeConstraint` `MaxSize` does not stop `AutomaticSize` growth driven by children, so an automatic axis (such as the default height) still grows to fit its content. For example `width="90%" maxWidth={720}`.
 - Both the backdrop and the panel are portaled into the shared overlay frame (via `OverlayContext`/`ReactRoblox.createPortal`) — the same mechanism `Select`'s dropdown and `Tooltip`'s popup use — so they render above ordinary sibling content regardless of the trigger's own ancestry/clipping. If no `OverlayProvider` is present (i.e. outside `CleanUiProvider`), `Modal` never renders.
+
+## Right-to-left
+
+- `Modal` has no header row or close button of its own: the backdrop, the centred panel and the draggable start position are symmetric, so `Modal` sets nothing differently under `direction="rtl"`. The portal keeps the `DirectionContext` of the component that opened it.
+- What mirrors is the content. `mirror` is forwarded to the panel `Card` (through the props spread), which mirrors its header/footer corners and overlay positions. A header row with a title and a close button (`Card.Header` > `HStack` > `Text` + `FlexItem align="Right"` > close `Button`) mirrors by itself: `HStack` reverses children that have no `LayoutOrder` (title rightmost) and `FlexItem` flips `align="Right"` to the left edge. Only children the consumer gave explicit `LayoutOrder`s keep them as given.
 
 ## Focus
 

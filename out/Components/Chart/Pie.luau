@@ -169,6 +169,7 @@ local function Pie(props)
 				_attributes.BackgroundTransparency = _condition_1
 				local _exp_2 = React.createElement(Text, {
 					name = "PieLabelText",
+					mirror = props.mirror,
 					text = text,
 					typography = TypographyHelper:getTypography(theme, "md", theme.components.charts.pie.labels.typography),
 				})
@@ -190,8 +191,11 @@ local function Pie(props)
 				_attributes_2.BorderStrokePosition = Enum.BorderStrokePosition.Inner
 				_attributes_2.Color = border
 				local _arg0_1 = React.createElement("frame", _attributes, _exp_2, _exp_3, React.createElement("uistroke", _attributes_2), React.createElement(Padding, {
+					mirror = props.mirror,
 					resolvedPadding = SpacingHelper:ResolveNumberPadding(SpacingHelper:GetPadding(theme, spacing, theme.components.charts.pie.labels.spacing)),
-				}), React.createElement(BoxShadow))
+				}), React.createElement(BoxShadow, {
+					mirror = props.mirror,
+				}))
 				table.insert(labels, _arg0_1)
 			elseif label.content ~= nil then
 				local _arg0_1 = React.createElement("frame", {
@@ -225,6 +229,7 @@ local function Pie(props)
 				resolvedPadding.bottom += shadowParsed.offset.Y.Offset
 				shadowPadding = React.createElement(Padding, {
 					resolvedPadding = resolvedPadding,
+					mirror = props.mirror,
 				})
 			end
 		end
@@ -299,6 +304,7 @@ local function Pie(props)
 		},
 	}, segments, labels, theme.components.charts.pie.boxShadow ~= nil and React.createElement(BoxShadow, {
 		completeShadow = theme.components.charts.pie.boxShadow,
+		mirror = props.mirror,
 	}), React.createElement("uicorner", {
 		key = "Corners",
 		CornerRadius = UDim.new(1, 0),

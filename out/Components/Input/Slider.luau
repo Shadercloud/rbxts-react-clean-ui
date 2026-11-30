@@ -4,6 +4,7 @@ local React = TS.import(script, TS.getModule(script, "@rbxts", "react"))
 local GroupContext = TS.import(script, script.Parent.Parent, "Layout").GroupContext
 local CustomInputService = TS.import(script, script.Parent.Parent.Parent, "Helpers").CustomInputService
 local CleanThemeContext = TS.import(script, script.Parent.Parent.Parent, "Contexts").CleanThemeContext
+local useDirection = TS.import(script, script.Parent.Parent.Parent, "Contexts", "direction.context").useDirection
 local SizeHelper = TS.import(script, script.Parent.Parent.Parent, "Helpers").SizeHelper
 local BoxShadow = TS.import(script, script.Parent.Parent, "Decorator").BoxShadow
 local Slider = React.forwardRef(function(props, ref)
@@ -25,6 +26,7 @@ local Slider = React.forwardRef(function(props, ref)
 		_result = 0
 	end
 	local groupWidth = _result
+	local dir = useDirection(props.mirror)
 	local containerRef = React.useRef()
 	local isDraggingRef = React.useRef(false)
 	local activeHandleRef = React.useRef()
@@ -47,6 +49,8 @@ local Slider = React.forwardRef(function(props, ref)
 	local hoveredHandle, setHoveredHandle = React.useState()
 	local propsRef = React.useRef(props)
 	propsRef.current = props
+	local mirroredRef = React.useRef(dir.mirrored)
+	mirroredRef.current = dir.mirrored
 	local currentValue = React.useMemo(function()
 		if props.controlled then
 			if props.range then
@@ -97,7 +101,8 @@ local Slider = React.forwardRef(function(props, ref)
 		end
 		local inputX = input.Position.X
 		local containerStart = container.AbsolutePosition.X
-		local percentage = math.clamp((inputX - containerStart) / containerWidth, 0, 1)
+		local fraction = math.clamp((inputX - containerStart) / containerWidth, 0, 1)
+		local percentage = if mirroredRef.current then 1 - fraction else fraction
 		local currentProps = propsRef.current
 		local _condition = currentProps["min-value"]
 		if _condition == nil then
@@ -355,8 +360,8 @@ local Slider = React.forwardRef(function(props, ref)
 			end
 			_result_1 = _result_2
 		end
-		_attributes_2.Position = _result_1
-		_attributes_2.AnchorPoint = if props.highlight == "end" then Vector2.new(1, 0.5) else Vector2.new(0, 0.5)
+		_attributes_2.Position = dir.flipPosition(_result_1)
+		_attributes_2.AnchorPoint = dir.flipAnchorPoint(if props.highlight == "end" then Vector2.new(1, 0.5) else Vector2.new(0, 0.5))
 		local _result_2
 		if props.highlight == "start" then
 			local _uDim2_1 = UDim2.new(UDim.new(firstPosition, 0), SizeHelper:toUDim(theme.bar.height))
@@ -407,6 +412,7 @@ local Slider = React.forwardRef(function(props, ref)
 		})
 		local _exp_5 = (hoveredHandle == index or (dragging and activeHandleRef.current == index)) and (React.createElement(BoxShadow, {
 			["box-shadow"] = theme.handle.boxShadow,
+			mirror = props.mirror,
 		}))
 		local _attributes_2 = {
 			key = "AspectRatio",
@@ -420,7 +426,7 @@ local Slider = React.forwardRef(function(props, ref)
 		_attributes_2.AspectType = Enum.AspectType.ScaleWithParentSize
 		return React.createElement("frame", {
 			key = `Handle-{index}`,
-			Position = UDim2.fromScale(position, 0.5),
+			Position = dir.flipPosition(UDim2.fromScale(position, 0.5)),
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Size = UDim2.fromScale(0, 1),
 			BackgroundTransparency = theme.handle.backgroundTransparency,

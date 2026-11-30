@@ -15,3 +15,9 @@ export type Intent =
     | "warning"
     | "danger"
     | "info";
+
+export type Direction = "ltr" | "rtl";
+
+export type HorizontalSide = "Left" | "Center" | "Right";
+
+export type CornerName = "TopLeft" | "TopRight" | "BottomLeft" | "BottomRight";

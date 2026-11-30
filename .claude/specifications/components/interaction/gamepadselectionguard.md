@@ -33,6 +33,10 @@ The same logic is exported for use without the wrapper: `useGamepadSelection(tar
 - On a switch to gamepad: if the selection isn't already inside the scope and `canTakeSelection` allows, it selects `target`. On a switch away: it clears the selection if inside the scope.
 - `GamepadHelper` (same file) exposes `isGamepadInputType(inputType)`, `isGamepadActive()`, `trySetSelectedObject(target)` and `isSelectionWithin(selected, scope)`.
 
+## Right-to-left
+
+Nothing to mirror: the guard renders no instances and only reads or clears `GuiService.SelectedObject`. It takes no `mirror` prop. Gamepad navigation between selectable objects is resolved by the engine from their on-screen positions, so it follows a mirrored layout on its own.
+
 ## Story
 
 A story should show a selectable button inside the guard and a status line with the current last input type and selected object: clicking or tabbing never leaves an outline, while gamepad input (Studio's gamepad emulator) can still select.

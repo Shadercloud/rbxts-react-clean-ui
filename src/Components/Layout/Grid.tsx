@@ -1,9 +1,10 @@
 import React from "@rbxts/react";
-import { BreakPointElementProps, ResponsiveCssSize, ResponsiveValue, ScaleSize } from "../../Interfaces/";
+import { BreakPointElementProps, MirrorElementProps, ResponsiveCssSize, ResponsiveValue, ScaleSize } from "../../Interfaces/";
 import { CleanThemeContext, useUiScale } from "../../Contexts";
+import { useDirection } from "../../Contexts/direction.context";
 import { BreakpointHelper, SizeHelper, SpacingHelper, toDesignPixels } from "../../Helpers/";
 
-export interface GridProps extends BreakPointElementProps {
+export interface GridProps extends BreakPointElementProps, MirrorElementProps {
     cols?: ResponsiveValue<number>;
     gap?: ScaleSize | "None";
     width?: ResponsiveCssSize;
@@ -15,6 +16,7 @@ const SETTLE_POLL_FRAMES = 10;
 
 interface GridCellProps {
     index: number;
+    layoutOrder: number;
     width: UDim;
     height: number;
     locked: boolean;
@@ -55,7 +57,7 @@ function GridCell(props: GridCellProps) {
         <frame
             key="GridCell"
             ref={measurementRef}
-            LayoutOrder={props.index}
+            LayoutOrder={props.layoutOrder}
             Size={new UDim2(props.width, new UDim(0, props.locked ? props.height : 0))}
             AutomaticSize={props.locked ? Enum.AutomaticSize.None : Enum.AutomaticSize.Y}
             BackgroundTransparency={1}
@@ -81,6 +83,7 @@ interface GridLock {
 export const Grid = React.forwardRef<Frame, GridProps>((props, ref) => {
     const theme = React.useContext(CleanThemeContext);
     const uiScale = useUiScale();
+    const dir = useDirection(props.mirror);
 
     const [screenWidth, setScreenWidth] = React.useState<number>(0);
     const [heights, setHeights] = React.useState<MeasuredHeights>({ key: "", values: new Map() });
@@ -163,6 +166,8 @@ export const Grid = React.forwardRef<Frame, GridProps>((props, ref) => {
                     FillDirection={Enum.FillDirection.Horizontal}
                     FillDirectionMaxCells={cols}
                     SortOrder={Enum.SortOrder.LayoutOrder}
+                    StartCorner={dir.mirrored ? dir.flipStartCorner(Enum.StartCorner.TopLeft) : undefined}
+                    HorizontalAlignment={dir.mirrored ? dir.flipHorizontalAlignment(Enum.HorizontalAlignment.Left) : undefined}
                 />
             ) : (
                 <uilistlayout
@@ -171,6 +176,7 @@ export const Grid = React.forwardRef<Frame, GridProps>((props, ref) => {
                     Wraps={true}
                     Padding={new UDim(0, gap)}
                     SortOrder={Enum.SortOrder.LayoutOrder}
+                    HorizontalAlignment={dir.mirrored ? dir.flipHorizontalAlignment(Enum.HorizontalAlignment.Left) : undefined}
                 />
             )}
             {React.Children.map(props.children, (child) => {
@@ -180,6 +186,7 @@ export const Grid = React.forwardRef<Frame, GridProps>((props, ref) => {
                     <GridCell
                         key={index}
                         index={index}
+                        layoutOrder={locked ? index : dir.flipLayoutOrder(index)}
                         width={cellWidth}
                         height={lockedHeight}
                         locked={locked}

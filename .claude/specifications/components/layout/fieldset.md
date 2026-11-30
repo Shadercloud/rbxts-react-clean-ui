@@ -10,6 +10,8 @@ This is `src/Components/Layout/Fieldset.tsx`, exported from the package root.
 - The component exposes `Fieldset.Label` and `Fieldset.Control` child components, both requiring a `Fieldset` ancestor (each asserts if used outside one).
 - `Fieldset.Label` and `Fieldset.Control` both accept only `children: React.ReactNode` — neither takes styling props of its own.
 - `Fieldset` renders its `children` directly; consumers place `Fieldset.Label` and `Fieldset.Control` (in either order) inside it. Order in JSX controls visual order — the `checkbox` variant is typically authored with `Fieldset.Control` before `Fieldset.Label` so the checkbox appears before its text.
+- `mirror?: boolean` (`MirrorElementProps`) opts the fieldset row out of right-to-left mirroring; see [Right-to-left](#right-to-left).
+- `Fieldset.Label` and `Fieldset.Control` also accept `LayoutOrder?: number`, forwarded to their flex item. The fieldset sets it under `"rtl"`; consumers normally leave it unset.
 
 ## Label / control coordination
 
@@ -44,6 +46,14 @@ The story should demonstrate:
 ## Loom
 
 - A short form-like scene with two or three `Fieldset` rows (a text input, a select, and a checkbox) at a width that keeps them inline, since this is the common usage shown in the existing `dragdrop`/`Fieldset` example scenes elsewhere in the package.
+
+## Right-to-left
+
+Under a `"rtl"` direction (`DirectionProvider`/`CleanUiProvider direction="rtl"`), unless `mirror={false}`:
+
+- The label/control row is reversed: with `Label` before `Control` in JSX, the label is on the right and the control on its left (the checkbox variant, authored `Control` then `Label`, puts the box on the right). This uses the [HStack](./hstack.md#right-to-left) child reversal (`LayoutOrder` `0`, `-1`, ...) and the row hugs the right edge.
+- When the row wraps at narrow widths it still stacks top to bottom, with the first slot on top: the label is above the control (the HStack's wrapped-line handling).
+- `mirror` reaches the slots through `FieldsetContext.mirror`, so `mirror={false}` keeps the whole row left to right. Controls inside read their own `mirror`.
 
 ## Implementation notes
 

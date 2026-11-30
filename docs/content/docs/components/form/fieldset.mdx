@@ -227,6 +227,12 @@ When the parent `Fieldset` has `checkbox` set, `Fieldset.Control` instead keeps 
 </Container>
 ```
 
+## Right-to-left
+
+Under a right-to-left direction, the label/control row is reversed. With `Fieldset.Label` before `Fieldset.Control`, the label is on the right and the control on its left, and the row hugs the right edge. A `checkbox` fieldset, written control first, puts the box on the right. When the row wraps at narrow widths, the label and control still stack from top to bottom.
+
+`mirror={false}` keeps the row left to right. Controls inside the fieldset read their own `mirror`. See [Right-to-Left Layouts](/right_to_left).
+
 ## Props
 
 ### Fieldset
@@ -237,6 +243,7 @@ When the parent `Fieldset` has `checkbox` set, `Fieldset.Control` instead keeps 
 | `checkbox`    | `boolean`                 | `false`     | Marks the fieldset as pairing a checkbox with its label, so `Fieldset.Control` sizes to its content instead of growing/shrinking. |
 | `wrap`        | `Breakpoint`              | `"lg"`      | The highest breakpoint at which the label and control may wrap. |
 | `breakpoints` | `BreakpointValue<number>` | Theme value | Overrides the theme breakpoint widths.                          |
+| `mirror` | `boolean` | `true` | Mirrors the label/control row under a right-to-left direction. `false` keeps it left to right. See [Right-to-left](#right-to-left). |
 | `children`    | `React.ReactNode`         | —           | The fieldset label and control slots.                           |
 
 ### Fieldset.Label

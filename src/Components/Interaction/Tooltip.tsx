@@ -2,11 +2,12 @@ import React from "@rbxts/react";
 import { GuiService, UserInputService } from "@rbxts/services";
 import { CleanThemeContext, DragStateContext, OverlayConsumer, useUiScale } from "../../Contexts";
 import { TextWrapDefaultContext } from "../../Contexts/textwrap.context";
+import { useDirection } from "../../Contexts/direction.context";
 import { Text } from "../Typography";
 import ReactRoblox from "@rbxts/react-roblox";
 import { BoxShadow, Corners, Padding } from "../Decorator";
 import { ColorHelper, CssHelper, ElementHelper, SizeHelper, SpacingHelper, toDesignPixels } from "../../Helpers";
-import { IntentElementProps, PaddingProps } from "../../Interfaces";
+import { IntentElementProps, MirrorElementProps, PaddingProps } from "../../Interfaces";
 import { BoxProps } from "../Surface";
 import { OverlayScaleFrame } from "../Layout/UiScaleRoot.frame";
 import { useTween } from "@rbxts/react-ripple";
@@ -24,7 +25,7 @@ interface TooltipFrame {
     topbarBottom: number;
 }
 
-interface TooltipPopup extends BoxProps, IntentElementProps {
+interface TooltipPopup extends BoxProps, IntentElementProps, MirrorElementProps {
     content: React.ReactNode | string;
     overlay: Frame;
     target: TooltipTarget;
@@ -65,6 +66,7 @@ function readFrame(overlay: Frame): TooltipFrame {
 function TooltipPopup(props: TooltipPopup) {
     const theme = React.useContext(CleanThemeContext);
     const uiScale = useUiScale();
+    const dir = useDirection(props.mirror);
 
     const contentRef = React.useRef<Frame>();
     const [contentSize, setContentSize] = React.useState<Vector2>();
@@ -142,8 +144,9 @@ function TooltipPopup(props: TooltipPopup) {
     if (shadow !== undefined) {
         shadowPadding.top += shadow.blurRadius.Offset + shadow.spread.Y.Offset - shadow.offset.Y.Offset;
         shadowPadding.bottom += shadow.blurRadius.Offset + shadow.spread.Y.Offset + shadow.offset.Y.Offset;
-        shadowPadding.left += shadow.blurRadius.Offset + shadow.spread.X.Offset - shadow.offset.X.Offset;
-        shadowPadding.right += shadow.blurRadius.Offset + shadow.spread.X.Offset + shadow.offset.X.Offset;
+        const shadowOffsetX = dir.mirrored ? 0 - shadow.offset.X.Offset : shadow.offset.X.Offset;
+        shadowPadding.left += shadow.blurRadius.Offset + shadow.spread.X.Offset - shadowOffsetX;
+        shadowPadding.right += shadow.blurRadius.Offset + shadow.spread.X.Offset + shadowOffsetX;
     }
 
     const contentWidth = toDesignPixels(contentSize?.X ?? 0, uiScale);
@@ -170,6 +173,7 @@ function TooltipPopup(props: TooltipPopup) {
         pointerSize: theme.components.tooltip.pointerSize,
         shadow: shadowPadding,
         cornerRadius: cornerRadius.Offset + cornerRadius.Scale * math.min(contentWidth, contentHeight),
+        direction: dir.layoutDirection,
     });
 
     const resolvedPadding = layout.padding;
@@ -213,7 +217,7 @@ function TooltipPopup(props: TooltipPopup) {
             }}
         >
             <frame key="ShadowPadding" Size={UDim2.fromOffset(0, 0)} AutomaticSize={Enum.AutomaticSize.XY} BackgroundTransparency={1} BorderSizePixel={0}>
-                <Padding resolvedPadding={resolvedPadding} />
+                <Padding resolvedPadding={resolvedPadding} mirror={false} />
                 <frame
                     key="Content"
                     ref={contentRef}
@@ -242,7 +246,7 @@ function TooltipPopup(props: TooltipPopup) {
 
                     <TooltipLayerContext.Provider value={props.layer}>
                         {typeIs(props.content, "string")
-                            ? <Text name="TooltipText" text={props.content} TextColor3={intent.textColor} maxWidth={textMaxWidth} />
+                            ? <Text name="TooltipText" text={props.content} TextColor3={intent.textColor} maxWidth={textMaxWidth} mirror={props.mirror} />
                             : props.content}
                     </TooltipLayerContext.Provider>
                 </frame>
@@ -277,7 +281,7 @@ function TooltipPopup(props: TooltipPopup) {
     );
 }
 
-interface TooltipProps extends BoxProps, IntentElementProps {
+interface TooltipProps extends BoxProps, IntentElementProps, MirrorElementProps {
     content: React.ReactNode | string;
     children: React.ReactElement<React.InstanceProps<GuiObject>>;
     placement?: TooltipPlacement;

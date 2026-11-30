@@ -8,6 +8,7 @@
 - `PieValue`: `value: number`, `color?: Color3`, `label?: string | PieLabel`.
 - `PieLabel`: `text?: string`, `spacing?: ScaleSize | "None"`, `content?: React.ReactNode`, `BackgroundColor3?: Color3`, `BorderColor3?: Color3`.
 - `PieProps`, `PieValue` and `PieLabel` are exported from `Pie.tsx` and, through the Chart barrel, from the package index (like `BarChart`'s interfaces), per the [Charts](./index.md) interface convention. They are specific to `Pie`, so they stay in its source file.
+- `mirror?: boolean` (`MirrorElementProps`) opts the Pie out of right-to-left mirroring; see [Right-to-left](#right-to-left).
 - `label-hidden` hides every label. `Label-hidden` (capital `L`) is the pre-2.6.0 name, still accepted but **deprecated**; use `label-hidden`. When both are set, `label-hidden` wins. Neither set = labels shown.
 
 ## Segments
@@ -35,6 +36,18 @@
 - If a `PieLabel` has both `text` and `content` set, `text` takes precedence and `content` is ignored — the label is never rendered as a hybrid.
 - A `PieLabel` with only `content` set (no `text`) renders that content directly inside a transparent, auto-sized, centered frame at the computed position, with no background/border/padding/typography applied by `Pie` itself.
 
+## Right-to-left
+
+The circle is a data graphic, not text, so its geometry does not mirror: under `"rtl"` the segments start at the same angle and sweep in the same direction as under `"ltr"`, labels sit at the same angular positions, and hover hit-testing is unchanged. Readers of right-to-left scripts read clockwise pies the same way, and mirroring would make the same data look different depending on the UI language.
+
+What does follow the direction (unless `mirror={false}`) is limited to the horizontal decoration around the disc and inside label pills:
+
+- The `boxShadow` horizontal offset is mirrored (see [BoxShadow](../decorator/boxshadow.md)), and the space reserved for it swaps sides with it, so the disc keeps the same size.
+- A label pill's left/right padding swaps (see [Padding](../decorator/padding.md)); with the uniform padding the Pie uses this looks identical. Its `BoxShadow` follows the same rule as above.
+- Label text direction is handled by `Text` itself.
+
+`Pie` has no legend; if one is added, its layout and text alignment should mirror.
+
 ## Theme
 
 Pie defaults live under `theme.components.charts.pie`:
@@ -61,3 +74,4 @@ A story should demonstrate: string labels, a custom-styled `PieLabel` (backgroun
 - **The `boxShadow` `UIShadow` now draws unclipped.** Under the old `CanvasGroup` it was clipped to the root's bounds. The `shadowPadding` inset (spread + blur, shifted by the shadow offset) is kept unchanged so the disc's drawn size stays the same for existing users; it now simply leaves room for the shadow inside the Pie's bounds. Labels near the edge (large `label-distance`) are likewise no longer clipped at the root's bounds.
 - **Rotated ancestors.** Roblox `ClipsDescendants` stops working under a rotated ancestor, and `SegmentWedge` relies on it to halve each disc. The old `CanvasGroup` root happened to shield that; a Pie placed inside a rotated container will now show unclipped full discs. `Pie` has no rotation of its own, so this only matters for consumers rotating a parent.
 - The hover hit-test stays in screen pixels under a `UiScaleRoot`: `MouseMoved` coordinates, `GuiService:GetGuiInset()`, `AbsolutePosition` and `AbsoluteSize` are all screen pixels and nothing is written back as an offset.
+- `mirror` is passed straight to the Pie's `Padding` and `BoxShadow` children (the shadow inset, the label pill padding/shadow, and the disc's `completeShadow`). `shadowPadding` is still computed from the unmirrored shadow offset: `Padding`'s left/right swap under `"rtl"` produces exactly the inset for the mirrored `BoxShadow` offset, so don't negate the offset there as well.

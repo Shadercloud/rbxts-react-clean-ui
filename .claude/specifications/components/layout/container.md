@@ -13,6 +13,7 @@ Rendering `ImageLabel` unconditionally (rather than adding a separate `Backgroun
 - `backgroundImage?: Partial<CssBackgroundImage>` (see [Box](../surface/box.md#backgroundimage) for the full field-by-field shape) renders directly as `Container`'s own `Image`/`ImageColor3`/`ImageTransparency`/`ScaleType`/`SliceCenter`/`SliceScale`/`TileSize`, resolved via `CssHelper.resolveBackgroundImage` (which already accepts a partial object, since it's also used to resolve a per-intent `IntentScheme.backgroundImage` that may not set every field). When unset, those props resolve to values that render identically to a plain background-colored `Frame` (no `Image`), so existing consumers that don't pass it see no visual change.
 - `backgroundGradient?: Partial<CssBackgroundGradient>` (see [Box](../surface/box.md#backgroundgradient) for the full field-by-field shape) is resolved via `CssHelper.resolveBackgroundGradient` and rendered by the `Gradient` decorator as a `<uigradient>` child of `Container`'s own `ImageLabel` — unlike `backgroundImage`, it does not set any property directly on `Container`'s root instance. When unset (or `colors` is unset or an empty array), `Gradient` renders nothing, so existing consumers see no visual change.
 - `BackgroundTransparency` defaults to `1` (fully transparent) when not supplied.
+- `mirror?: boolean` (`MirrorElementProps`) opts this container out of right-to-left mirroring; see [Right-to-left](#right-to-left).
 
 ## Border, padding and corners
 
@@ -51,7 +52,19 @@ These replace hand-written `<uistroke>`, `<Padding>` and `<Corners>` children. E
 
 Not themeable.
 
+## Right-to-left
+
+Under a `"rtl"` direction (`DirectionProvider`/`CleanUiProvider direction="rtl"`), unless `mirror={false}`:
+
+- `left`/`right` are read as start/end: under `"rtl"` they swap, so `left={8}` anchors the container 8px from the right edge (`AnchorPoint.X = 1`, `Position.X = (1, -8)`).
+- A container with none of `Position`, `AnchorPoint`, `center`, `left`, `right` sits at the top right instead of the top left (`AnchorPoint = (1, top/bottom anchor)`, `Position.X = (1, 0)`). Inside a list layout this has no effect.
+- An explicit `Position` or `AnchorPoint`, or `center`, is physical and never flipped. Vertical props (`top`/`bottom`) never flip.
+- `padding` is passed to `Padding` with the container's `mirror`, so its left/right sides swap there (see [Padding](../decorator/padding.md)). Gradients and background images are not mirrored.
+- Under `"ltr"` (or no provider) `AnchorPoint`/`Position` are computed exactly as before.
+
 ## Implementation notes
 
 - `Box`, `Card.Header`, `Card.Body` and `Card.Footer` spread their own props into `Container` and draw their own theme-resolved `<Padding>`. They pass `padding={undefined}` after the spread so a `padding` meant for them isn't also applied by `Container` as a second `UIPadding`. Any new wrapper that spreads props carrying `padding`, `cornerRadius` or `border*` into `Container` while drawing those itself needs the same override.
 - The stroke relies on `UIStroke`'s default `ApplyStrokeMode` (`Contextual`), which strokes an `ImageLabel`'s border, so `BorderStrokePosition` takes effect without setting `ApplyStrokeMode`.
+- The swap is `mirrorPositionProps` in `Layout.mirror.ts` (shared with `FadeGroup` and `Scroller`). It only applies when `Position`, `AnchorPoint` and `center` are all unset. With an explicit `Position` and no `AnchorPoint`, `SizeHelper.GetAnchor` would still read `left`/`right`, and swapping them would change the anchor of a physically positioned container.
+- Don't swap padding sides here: `Padding` already swaps them under `"rtl"`, and doing both would cancel out.

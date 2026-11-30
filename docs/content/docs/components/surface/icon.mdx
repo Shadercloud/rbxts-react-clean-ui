@@ -238,6 +238,14 @@ Some properties are managed internally by the component, including:
 
 When `spinning` is enabled, only `icon`, `color`, `scale`, and `Size` are forwarded to the underlying icon — other native `ImageLabel` properties (such as `Position`, `AnchorPoint`, `ZIndex`, `Visible`, `Change`, and `Event`) are not applied to a spinning icon, and any `Rotation` prop is overridden by the internal animation.
 
+## Right-to-left
+
+Under a right-to-left direction, a directional icon is swapped for its partner before it is resolved: `chevron-left` and `chevron-right`, `arrow-left` and `arrow-right`, and the other `angle`, `caret`, and `long-arrow` style pairs. Other icons are unchanged; up and down arrows, `rotate-*`, `refresh`, media controls, and `toggle-*` keep their meaning in both directions.
+
+When an icon is swapped and `Rotation` is set, the rotation is negated, so the result is a true mirror image: a `chevron-right` rotated `90` (pointing down) becomes a `chevron-left` rotated `-90`, still pointing down. A swapped spinning icon spins the other way.
+
+Set `mirror={false}` to keep the name and rotation as given, for example for an arrow that points at something on screen. See [Right-to-Left Layouts](/right_to_left).
+
 ## Props
 
 | Prop                      | Type                        | Default                     | Description                                                                           |
@@ -250,6 +258,7 @@ When `spinning` is enabled, only `icon`, `color`, `scale`, and `Size` are forwar
 | `spinning`                | `boolean`                   | `false`                     | Continuously rotates the icon.                                                        |
 | `speed`                   | `number`                    | `1`                         | Duration, in seconds, of one complete rotation. Only used when `spinning` is enabled. |
 | `BackgroundTransparency`  | `number`                    | `1`                         | Overrides the icon's background transparency.                                         |
+| `mirror`                  | `boolean`                   | `true`                      | Swaps directional icons under a right-to-left direction. `false` keeps the name and rotation. See [Right-to-left](#right-to-left). |
 
 All other compatible native `ImageLabel` properties, such as `ZIndex`, `Visible`, `Position`, `ImageTransparency`, `ScaleType`, `Change`, and `Event`, are also accepted when `spinning` is not enabled (see the spinning caveat above).
 

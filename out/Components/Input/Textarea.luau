@@ -10,6 +10,7 @@ local TextService = _services.TextService
 local _Contexts = TS.import(script, script.Parent.Parent.Parent, "Contexts")
 local CleanThemeContext = _Contexts.CleanThemeContext
 local useUiScale = _Contexts.useUiScale
+local useDirection = TS.import(script, script.Parent.Parent.Parent, "Contexts", "direction.context").useDirection
 local _Helpers = TS.import(script, script.Parent.Parent.Parent, "Helpers")
 local CssHelper = _Helpers.CssHelper
 local CustomInputService = _Helpers.CustomInputService
@@ -61,6 +62,7 @@ local Textarea = React.forwardRef(function(props, forwardedRef)
 	end
 	local disabled = _condition
 	local uiScale = useUiScale()
+	local dir = useDirection(props.mirror)
 	local _labelActivated = fieldset
 	if _labelActivated ~= nil then
 		_labelActivated = _labelActivated.labelActivated
@@ -386,6 +388,8 @@ local Textarea = React.forwardRef(function(props, forwardedRef)
 		_condition_13 = props.placeholder
 	end
 	local placeholderText = _condition_13
+	local directionText = if focused then value else displayText
+	local textDirection = dir.getTextDirection(if directionText ~= "" then directionText elseif type(placeholderText) == "string" then placeholderText else "")
 	local measureText = function(text)
 		local measure = measureRef.current
 		if measure == nil then
@@ -555,13 +559,14 @@ local Textarea = React.forwardRef(function(props, forwardedRef)
 	local _attributes = {
 		key = "TextBox",
 		ref = setTextBox,
-		Position = UDim2.fromOffset(padding.left, padding.top),
+		Position = UDim2.fromOffset(if dir.mirrored then padding.right else padding.left, padding.top),
 		Size = textBoxSize,
 		BackgroundTransparency = 1,
 		MultiLine = true,
 		TextWrapped = true,
 		ClearTextOnFocus = false,
-		TextXAlignment = Enum.TextXAlignment.Left,
+		TextXAlignment = dir.flipTextXAlignment(Enum.TextXAlignment.Left),
+		TextDirection = textDirection,
 		TextYAlignment = Enum.TextYAlignment.Top,
 		FontFace = fontFace,
 		FontSize = typography.size,
@@ -694,6 +699,7 @@ local Textarea = React.forwardRef(function(props, forwardedRef)
 		ref = scrollerRef,
 		stableGutter = true,
 		spacing = "None",
+		mirror = props.mirror,
 		onScroll = function(canvasPosition)
 			local written = lastWrittenY.current
 			lastWrittenY.current = nil
@@ -769,6 +775,7 @@ local Textarea = React.forwardRef(function(props, forwardedRef)
 		value = stateStyle.backgroundGradient or inputTheme.backgroundGradient,
 	}), React.createElement(FieldBoxShadow, {
 		value = inputTheme.boxShadow,
+		mirror = props.mirror,
 	}), if inputTheme.innerShadow == nil then scroller else (React.createElement(React.Fragment, nil, React.createElement(FieldInnerShadow, {
 		value = inputTheme.innerShadow,
 		cornerRadius = inputTheme.cornerRadius,
@@ -826,6 +833,7 @@ local Textarea = React.forwardRef(function(props, forwardedRef)
 		TextColor3 = counterTypography.color,
 		TextTransparency = counterTypography.transparency,
 		align = "Right",
+		mirror = props.mirror,
 		TextWrap = false,
 		RichText = false,
 		Size = UDim2.new(1, 0, 0, counterHeight),

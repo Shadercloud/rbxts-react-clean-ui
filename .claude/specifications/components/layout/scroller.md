@@ -11,6 +11,7 @@
 - `onNearEnd?: () => void` and `nearEndThreshold?: number` (pixels, default `0`, negative treated as `0`): for infinite and cursor-paged lists, see [Near-end callback](#near-end-callback).
 - Defaults to filling its parent (`UDim2.fromScale(1, 1)`) and `AutomaticSize.None` when no `Size`/`width`/`height`/`AutomaticSize` is given — unlike `Container`, it does not hug content by default.
 - `minWidth`/`maxWidth`/`minHeight`/`maxHeight` follow [Min and max size](../index.md#min-and-max-size) and constrain the Scroller's window, not its canvas. Setting any of them switches to the [decorated tree](#decorated-tree), with the `SizeConstraint` on the wrapper and none on the `ScrollingFrame`.
+- `mirror?: boolean` (`MirrorElementProps`) opts this scroller out of right-to-left mirroring; see [Right-to-left](#right-to-left).
 
 ## Layout and scrolling
 
@@ -44,6 +45,16 @@
 
 With neither `trackColor` nor a positive `thumbBorderThickness`, and no min/max size prop, the root is the `ScrollingFrame` itself (named `name ?? "Scroller"`), as before. With any of them set, the root becomes a transparent `Frame` named `name ?? "Scroller"`. It takes the anchor, position, size, automatic size and `SizeConstraint`, and contains `ScrollerTrack` (ZIndex 1), the `ScrollingFrame` (named `ScrollingFrame`, `fromScale(1, 1)`, ZIndex 2) and `ScrollerThumb` (ZIndex 3, non-`Active`). The `AutomaticSizeParent` list layout stays on the `ScrollingFrame`.
 
+## Right-to-left
+
+Under a `"rtl"` direction (`DirectionProvider`/`CleanUiProvider direction="rtl"`), unless `mirror={false}`:
+
+- The native bar is on the left (`VerticalScrollBarPosition.Left`) and the gutter is reserved on the left. The `ScrollingFrame` gets a `UIPadding` named `ScrollerGutter` with `PaddingLeft = (0, gutter)` and `PaddingRight = (0, -gutter)` while the gutter is reserved (`stableGutter` or scrolling), and `0` on both sides otherwise. `ScrollerContent` keeps its `(1, -gutter)` width and default position, so it starts `gutter` from the frame's left edge and its right edge sits on the frame's right edge.
+- The frame's width is the same as under `"ltr"` in every shape: filling the parent, `width="100%"`, auto width (`height` only), with `stableGutter`, with overflowing or short content, and under a `UiScaleRoot`.
+- `ScrollerTrack` moves to the left edge (`AnchorPoint (0, 0)`, `Position (0, 0, 0, 0)`), and `ScrollerThumb` too (`AnchorPoint (1, 0)`, `Position.X = (0, thickness)`).
+- Positioning props follow [Container](./container.md#right-to-left) (`left`/`right` swap, default top right).
+- Under `"ltr"`, `VerticalScrollBarPosition` and the thumb's `AnchorPoint` stay unset, `ScrollerGutter` isn't rendered, and track/thumb positions are as before.
+
 ## Implementation notes
 
 - Track and thumb outline: a native `ScrollingFrame` has no track and its thumb (`TopImage`/`MidImage`/`BottomImage` tinted by `ScrollBarImageColor3`) can't take a `UIStroke`. Both are therefore drawn as overlay frames. They can't be children of the `ScrollingFrame`: they'd scroll with the canvas, feed `AutomaticCanvasSize`, and be laid out by the `AutomaticSizeParent` `UIListLayout`. That's why the decorated tree adds a wrapper.
@@ -59,3 +70,7 @@ With neither `trackColor` nor a positive `thumbBorderThickness`, and no min/max 
 - Under a [UiScaleRoot](./uiscaleroot.md), `updateThumb`/`updateNearEnd` convert `AbsoluteWindowSize.Y`, `AbsoluteCanvasSize.Y` **and `CanvasPosition.Y`** to design pixels (`toDesignPixels(..., useUiScale())`) before mixing them with `thickness` and `nearEndThreshold`, and the thumb's offset `Size`/`Position` are design pixels. `CanvasPosition` is in screen pixels under a `UIScale`, unlike `CanvasSize` offsets (measured in Studio for Textarea, see the scale table in [Textarea](../input/textarea.md)). Before 2.6.0 it was mixed in raw, so at scale 1.5 the thumb sat 1.5x too far down and `onNearEnd` fired early; at scale 1 nothing changes. `onScroll` still receives the raw `CanvasPosition` (screen pixels). The signal effect depends on the scale too.
 - Only `useUiScale()` is used, so a plain `UIScale` outside a `UiScaleRoot` (which the hook doesn't know about) still skews the thumb and `onNearEnd`. `Textarea` handles that case by deriving its scale from its own measured size; Scroller doesn't.
 - `isScrolling` still compares `AbsoluteCanvasSize.Y > AbsoluteWindowSize.Y` directly: both are screen pixels.
+- Don't pin `ScrollerContent` to the right edge (`AnchorPoint.X = 1`, `Position.X = 1`) for `"rtl"`. The `ScrollingFrame` can have `AutomaticSize` X, and content anchored at the right edge made the frame grow by gutter plus bar past its parent (measured 698px -> 718px).
+- Don't offset `ScrollerContent` with `Position.X = (0, gutter)` either. `AutomaticSize.X` takes the far edge of `ScrollerContent`'s descendants, including a child wider than `ScrollerContent` that overflows it. The `ltr` width therefore comes from that child measured from `ScrollerContent`'s left edge, and moving `ScrollerContent` right by the gutter widened an auto-width frame by exactly one gutter (measured 300 -> 324 at scale 1, 450 -> 486 at 1.5). The rtl gutter is a `ScrollerGutter` `UIPadding` on the `ScrollingFrame` (`PaddingLeft = gutter`, `PaddingRight = -gutter`). In auto width the two paddings cancel, so the width matches `ltr`. In a fixed width the padded box is shifted right by the gutter and is still the frame's width, so `ScrollerContent`'s `(1, -gutter)` ends on the frame's right edge. Measured in Studio, fill and auto shapes, scale 1 and 1.5. The padding is recomputed every render from `reserveGutter`, so it follows `stableGutter` and whether there is anything to scroll. It is rendered only when mirrored, so the `"ltr"` tree has no extra instance.
+- The thumb position is written imperatively in `updateThumb` via `dir.flipPositionX(1, -thickness)`, with the matching `AnchorPoint (1, 0)` set as a prop only when mirrored. The signal effect depends on `dir` so a direction change rewrites it.
+- `VerticalScrollBarPosition` uses `dir.flipVerticalScrollBarPosition(undefined)`, which returns `undefined` under `"ltr"` (property left unset) and `Left` under `"rtl"`.

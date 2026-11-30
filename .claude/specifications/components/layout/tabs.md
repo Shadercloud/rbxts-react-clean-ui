@@ -12,6 +12,8 @@ Unlike `Accordion`, `Tabs` is not a scanning compound component: `Tabs.List`, `T
 - `Tabs.Body` accepts `children: React.ReactNode`, the shared `scale` prop (same caveat as `Tabs.List`), an optional `backgroundImage` (a `CssBackgroundImage` overriding `theme.components.tabs.backgroundImage`, resolved the same way `Tabs`'s own `backgroundImage` prop used to be), an optional `backgroundGradient` (a `CssBackgroundGradient` overriding `theme.components.tabs.backgroundGradient`, resolved the same way), an optional `LayoutOrder?: number` applied to its root `TabsBody` `Container` (unset by default, so ordering inside a parent list layout is unchanged unless supplied), and a forwarded ref to its underlying `Container`. It renders the themed content pane and does not inspect its children.
 - `Tabs.Title` accepts a required `value: string` (the tab's identity), an optional `text?: string` (its label; omitted and `""` both mean no text), an optional `icon?: IconName`, an optional `iconScale?: ScaleSize` (the icon's size token, default `theme.default.scale` — the same scale the title typography resolves against, since `Tabs.Title` has no `scale` prop), plus the full shared `PaddingProps` set (`spacing`, `top`/`bottom`/`left`/`right`, `padding`, `resolvedPadding`). It renders the actual button for that tab.
 - `Tabs.Content` accepts a required `value: string` and `children: React.ReactNode`. It renders the actual panel for that tab, always mounted, shown only while its `value` matches the current selection.
+- `mirror?: boolean` (`MirrorElementProps`) opts the tabs (list, titles, body and content) out of right-to-left mirroring; see [Right-to-left](#right-to-left).
+- `Tabs.Title` also accepts `LayoutOrder?: number`, forwarded to its button. `Tabs.List` sets it under `"rtl"`; consumers normally leave it unset.
 
 ## Composition
 
@@ -120,6 +122,15 @@ Two stories cover `Tabs`, mirroring the two-file (`<Component>.tsx` fixture + `<
 
 - A fixed-width `Container` showing `Tabs` (with a `Tabs.List` and `Tabs.Body`, two or three tabs) and the first tab initially selected, matching the documented basic-usage example.
 
+## Right-to-left
+
+Under a `"rtl"` direction (`DirectionProvider`/`CleanUiProvider direction="rtl"`), unless `mirror={false}`:
+
+- Titles are ordered from the right: the first `Tabs.Title` is rightmost (`TabButton-<value>` `LayoutOrder` `0`, `-1`, ... from the [HStack](./hstack.md#right-to-left) reversal) and the list hugs the right edge.
+- A title with an icon shows the text first and the icon after it in reading order, so visually the icon is on the **right** of the text (`TabTitleIcon` `LayoutOrder = -1`, `TabTitleText` `-2`). `TitleLayout` stays centred.
+- Per-corner `button.cornerRadius` swaps left and right (`TopLeftRadius` gets the theme's `topRight`, etc.). List, body and title padding and the title shadow mirror through `Padding`/`BoxShadow`.
+- `mirror` is set on the `Tabs` root and reaches `List`/`Title`/`Body`/`Content` through the tabs context.
+
 ## Implementation notes
 
 - `Tabs.Title`'s mount-time claim (`claimTab`) must use a functional updater (`setUncontrolledSelected((current) => current ?? value)`). Every title mounts in the same commit with the selection still `undefined`, so a plain setter would let each one claim, and the last-declared title would win. `claimTab` is a no-op while controlled.
@@ -131,3 +142,4 @@ Two stories cover `Tabs`, mirroring the two-file (`<Component>.tsx` fixture + `<
 - The icon path is gated on `icon !== undefined` (`hasIcon` in `TabButtonContent`) so no-icon titles keep the old tree: no `TitleLayout` outside `fill`, no `Padding` on it, and `TabTitleText` still rendered for `text=""`. `TabTitleText` is skipped only when an icon is present and the text is empty.
 - `TabTitleIcon` is a direct list child with no rotation wrapper; that's fine because it never rotates or spins.
 - The `Tabs` root renders no Instance of its own, but it's still wrapped in `React.forwardRef` so roblox-ts compiles it to a table that can hold `Tabs.List`/`Body`/`Title`/`Content`. The `ref` is unused. `RefAttributes<Frame>` is only a type-level placeholder, and `Tabs` doesn't support `ref` in practice.
+- The task brief described the title icon as moving to the left of the text under `"rtl"`. That isn't a mirror of `[icon][text]` (it keeps the icon on the reading end), and it would disagree with `Button`, which puts its icon on the right; the implementation follows the mirror.

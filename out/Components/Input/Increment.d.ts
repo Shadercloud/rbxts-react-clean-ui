@@ -1,6 +1,6 @@
 import React from "@rbxts/react";
-import { IntentElementProps, ScalableElementProps, SizeElementProps, SpacedElementProps } from "../../Interfaces";
-export interface IncrementProps extends ScalableElementProps, SpacedElementProps, IntentElementProps, Pick<SizeElementProps, "width">, React.InstanceProps<ImageLabel> {
+import { IntentElementProps, MirrorElementProps, ScalableElementProps, SizeElementProps, SpacedElementProps } from "../../Interfaces";
+export interface IncrementProps extends ScalableElementProps, SpacedElementProps, IntentElementProps, MirrorElementProps, Pick<SizeElementProps, "width">, React.InstanceProps<ImageLabel> {
     value: number;
     onChange?: (value: number) => void;
     step?: number;

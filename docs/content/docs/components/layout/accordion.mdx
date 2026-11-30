@@ -120,8 +120,15 @@ export function SettingsSectionsExample() {
 | `animationDuration` | `number` | Theme value | Overrides the transition duration in seconds. |
 | `scale` | `"xs" \| "sm" \| "md" \| "lg" \| "xl"` | Theme default | Controls the spacing between accordion items. |
 | `name` | `string` | `"Accordion"` | Sets the root instance name. |
+| `mirror` | `boolean` | `true` | Mirrors the accordion under a right-to-left direction. `false` keeps it left to right. See [Right-to-left](#right-to-left). |
 
 The props type is `AccordionProps` in single mode (`multiple` omitted or `false`) and `AccordionMultipleProps` when `multiple` is `true`.
+
+## Right-to-left
+
+Under a right-to-left direction, each header row is reversed: the header icon (if any) is on the right, then the text, and the chevron is at the left edge. The chevron points down and rotates when the item opens, so it looks the same in both directions. A directional header `icon` such as `arrow-right` is swapped for its partner. Header and content padding swap sides, and the text is right-aligned. Opening, animation, and dividers are unchanged.
+
+Set `mirror={false}` on the `Accordion` to keep it left to right. See [Right-to-Left Layouts](/right_to_left).
 
 ## Child components
 

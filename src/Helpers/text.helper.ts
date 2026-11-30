@@ -1,3 +1,5 @@
+import type { Direction } from "../Interfaces/semantics";
+
 const utf8Length = utf8.len as unknown as (text: string) => number | undefined;
 
 const COMPLEX_SCRIPT_RANGES: ReadonlyArray<readonly [number, number]> = [
@@ -15,12 +17,40 @@ const COMPLEX_SCRIPT_RANGES: ReadonlyArray<readonly [number, number]> = [
 
 const FIRST_COMPLEX_CODEPOINT = 0x0590;
 
+const RIGHT_TO_LEFT_RANGES: ReadonlyArray<readonly [number, number]> = [
+    [0x0590, 0x05ff],
+    [0x0600, 0x065f],
+    [0x066a, 0x06ef],
+    [0x06fa, 0x08ff],
+    [0xfb1d, 0xfb4f],
+    [0xfb50, 0xfdff],
+    [0xfe70, 0xfefe],
+    [0x10800, 0x10fff],
+    [0x1e800, 0x1eeff],
+];
+
+const FIRST_RIGHT_TO_LEFT_CODEPOINT = 0x0590;
+
 function isComplexCodepoint(codepoint: number): boolean {
     if (codepoint < FIRST_COMPLEX_CODEPOINT) {
         return false;
     }
 
     for (const [first, last] of COMPLEX_SCRIPT_RANGES) {
+        if (codepoint >= first && codepoint <= last) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+function isRightToLeftCodepoint(codepoint: number): boolean {
+    if (codepoint < FIRST_RIGHT_TO_LEFT_CODEPOINT) {
+        return false;
+    }
+
+    for (const [first, last] of RIGHT_TO_LEFT_RANGES) {
         if (codepoint >= first && codepoint <= last) {
             return true;
         }
@@ -122,6 +152,30 @@ export class TextHelper {
         }
 
         return false;
+    }
+
+    public static hasRightToLeftText(text: string): boolean {
+        const length = utf8Length(text);
+
+        if (!typeIs(length, "number") || length === text.size()) {
+            return false;
+        }
+
+        for (const [, codepoint] of utf8.codes(text)) {
+            if (isRightToLeftCodepoint(codepoint)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public static getTextDirection(text: string, direction: Direction): Enum.TextDirection | undefined {
+        if (direction !== "rtl") {
+            return undefined;
+        }
+
+        return TextHelper.hasRightToLeftText(text) ? Enum.TextDirection.RightToLeft : Enum.TextDirection.Auto;
     }
 
     public static splitGraphemes(text: string): string[] | undefined {

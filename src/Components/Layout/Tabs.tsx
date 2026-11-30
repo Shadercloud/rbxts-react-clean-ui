@@ -4,9 +4,10 @@ import { VStack } from "./VStack";
 import { Text } from "../Typography";
 import { Container } from "./Container";
 import { CleanThemeContext } from "../../Contexts";
+import { useDirection } from "../../Contexts/direction.context";
 import { BoxShadow, Corners, Gradient, Padding } from "../Decorator";
 import { ColorHelper, CssHelper, SizeHelper, SpacingHelper, TypographyHelper } from "../../Helpers";
-import { CssBackgroundGradient, IconName, PaddingProps, ScalableElementProps, ScaleSize } from "../../Interfaces";
+import { CssBackgroundGradient, IconName, MirrorElementProps, PaddingProps, ScalableElementProps, ScaleSize } from "../../Interfaces";
 import { HoverButton, HoverButtonContext } from "../Input/HoverButton";
 import { Icon } from "../Surface/Icon";
 import { CssBackgroundImage } from "../../Theme";
@@ -15,6 +16,7 @@ interface TabsContextValue {
     selected: string | undefined;
     claimTab: (value: string) => void;
     selectTab: (value: string) => void;
+    mirror?: boolean;
 }
 
 const TabsContext = React.createContext<TabsContextValue>({
@@ -36,10 +38,13 @@ interface TabTitleProps extends PaddingProps {
     text?: string;
     icon?: IconName;
     iconScale?: ScaleSize;
+    LayoutOrder?: number;
 }
 
 function TabButtonCorners() {
     const theme = React.useContext(CleanThemeContext);
+    const { mirror } = React.useContext(TabsContext);
+    const dir = useDirection(mirror);
     const cornerRadius = theme.components.tabs.button.cornerRadius;
 
     if (!typeIs(cornerRadius, "table")) {
@@ -60,10 +65,10 @@ function TabButtonCorners() {
 
     return <uicorner
         key="Corners"
-        TopLeftRadius={topLeftRadius}
-        TopRightRadius={topRightRadius}
-        BottomLeftRadius={bottomLeftRadius}
-        BottomRightRadius={bottomRightRadius}
+        TopLeftRadius={dir.mirrored ? topRightRadius : topLeftRadius}
+        TopRightRadius={dir.mirrored ? topLeftRadius : topRightRadius}
+        BottomLeftRadius={dir.mirrored ? bottomRightRadius : bottomLeftRadius}
+        BottomRightRadius={dir.mirrored ? bottomLeftRadius : bottomRightRadius}
     />;
 }
 
@@ -71,6 +76,8 @@ function TabButtonContent(props: TabTitleProps) {
     const theme = React.useContext(CleanThemeContext);
     const hover = React.useContext(HoverButtonContext);
     const { fill } = React.useContext(TabsListContext);
+    const { mirror } = React.useContext(TabsContext);
+    const dir = useDirection(mirror);
     const intent = ColorHelper.getIntentColors(theme, "primary", hover?.isSelected ? "focus" : hover?.hover ? "hover" : "default", theme.components.tabs.button.intents);
     const borderThickness = intent.borderThickness ?? theme.components.tabs.button.borderThickness;
     const hasIcon = props.icon !== undefined;
@@ -86,8 +93,8 @@ function TabButtonContent(props: TabTitleProps) {
             />
         )}
         <Gradient value={intent.backgroundGradient} />
-        <Padding resolvedPadding={SpacingHelper.GetResolvedPadding(theme, props, theme.components.tabs.button.spacing, theme.components.tabs.button.padding)} />
-        <BoxShadow value={intent.boxShadow} />
+        <Padding resolvedPadding={SpacingHelper.GetResolvedPadding(theme, props, theme.components.tabs.button.spacing, theme.components.tabs.button.padding)} mirror={mirror} />
+        <BoxShadow value={intent.boxShadow} mirror={mirror} />
         {(fill || hasIcon) && (
             <uilistlayout
                 key="TitleLayout"
@@ -101,8 +108,9 @@ function TabButtonContent(props: TabTitleProps) {
         {hasIcon && (
             <Icon
                 name="TabTitleIcon"
-                LayoutOrder={1}
+                LayoutOrder={dir.flipLayoutOrder(1)}
                 icon={props.icon}
+                mirror={mirror}
                 scale={props.iconScale ?? theme.default.scale}
                 color={theme.components.tabs.button.iconColor ?? intent.textColor}
             />
@@ -110,10 +118,11 @@ function TabButtonContent(props: TabTitleProps) {
         {(!hasIcon || hasText) && (
             <Text
                 name="TabTitleText"
-                LayoutOrder={hasIcon ? 2 : undefined}
+                LayoutOrder={hasIcon ? dir.flipLayoutOrder(2) : undefined}
                 TextColor3={intent.textColor}
                 text={props.text ?? ""}
                 typography={TypographyHelper.getTypography(theme, undefined, intent.typography)}
+                mirror={mirror}
             />
         )}
     </>
@@ -158,6 +167,7 @@ function TabTitle(props: TabTitleProps) {
         <HoverButton isSelected={isSelected}
             name={`TabButton-${props.value}`}
             default={{
+                LayoutOrder: props.LayoutOrder,
                 Size: UDim2.fromScale(0, 0),
                 AutomaticSize: fill ? Enum.AutomaticSize.Y : Enum.AutomaticSize.XY,
                 BackgroundColor3: buttonDefault.backgroundColor,
@@ -208,13 +218,14 @@ interface TabContentProps {
 }
 
 function TabContent(props: TabContentProps) {
-    const { selected } = React.useContext(TabsContext);
+    const { selected, mirror } = React.useContext(TabsContext);
 
     return (
         <Container
             name={`TabContent_${props.value}`}
             width="100%"
-            Visible={selected === props.value}>
+            Visible={selected === props.value}
+            mirror={mirror}>
             {props.children}
         </Container>
     );
@@ -228,23 +239,26 @@ interface TabsListProps extends ScalableElementProps {
 const TabsList = React.forwardRef<ImageLabel, TabsListProps>(
     (props, ref) => {
         const theme = React.useContext(CleanThemeContext);
+        const { mirror } = React.useContext(TabsContext);
 
         return (
             <Container
                 name="TabsList"
                 ref={ref}
+                mirror={mirror}
                 BackgroundColor3={theme.components.tabs.list.backgroundColor}
                 width="100%"
                 BackgroundTransparency={theme.components.tabs.list.backgroundTransparency ?? 0}
                 backgroundImage={theme.components.tabs.list.backgroundImage}>
                 <Corners radius={theme.components.tabs.list.cornerRadius} />
                 <Gradient value={theme.components.tabs.list.backgroundGradient} />
-                <Padding resolvedPadding={SpacingHelper.GetResolvedPadding(theme, {}, theme.components.tabs.list.spacing, theme.components.tabs.list.padding)} />
+                <Padding resolvedPadding={SpacingHelper.GetResolvedPadding(theme, {}, theme.components.tabs.list.spacing, theme.components.tabs.list.padding)} mirror={mirror} />
                 <TabsListContext.Provider value={{ fill: props.fill === true }}>
                     <HStack
                         HorizontalFlex={props.fill ? Enum.UIFlexAlignment.Fill : undefined}
                         Wraps={props.fill ? false : undefined}
                         Padding={theme.components.tabs.list.gap !== undefined ? new UDim(0, theme.components.tabs.list.gap) : undefined}
+                        mirror={mirror}
                     >
                         {props.children}
                     </HStack>
@@ -263,11 +277,13 @@ interface TabsBodyProps extends ScalableElementProps {
 const TabsBody = React.forwardRef<ImageLabel, TabsBodyProps>(
     (props, ref) => {
         const theme = React.useContext(CleanThemeContext);
+        const { mirror } = React.useContext(TabsContext);
 
         return (
             <Container
                 name="TabsBody"
                 ref={ref}
+                mirror={mirror}
                 width="100%"
                 LayoutOrder={props.LayoutOrder}
                 backgroundImage={props.backgroundImage ?? theme.components.tabs.backgroundImage}>
@@ -279,7 +295,7 @@ const TabsBody = React.forwardRef<ImageLabel, TabsBodyProps>(
                         Color={theme.components.tabs.borderColor}
                     />
                 )}
-                <Padding resolvedPadding={SpacingHelper.GetResolvedPadding(theme, {}, theme.components.tabs.spacing, theme.components.tabs.padding)} />
+                <Padding resolvedPadding={SpacingHelper.GetResolvedPadding(theme, {}, theme.components.tabs.spacing, theme.components.tabs.padding)} mirror={mirror} />
                 <Corners radius={theme.components.tabs.cornerRadius} />
                 <Gradient value={props.backgroundGradient ?? theme.components.tabs.backgroundGradient} />
 
@@ -288,7 +304,7 @@ const TabsBody = React.forwardRef<ImageLabel, TabsBodyProps>(
         );
     });
 
-export interface TabsProps {
+export interface TabsProps extends MirrorElementProps {
     children?: React.ReactNode;
     defaultValue?: string;
     value?: string;
@@ -326,13 +342,14 @@ const Tabs = React.forwardRef<Frame, TabsProps>((props, _ref) => {
                 }
                 onValueChange?.(value);
             },
+            mirror: props.mirror,
         }),
-        [selected, controlled, onValueChange],
+        [selected, controlled, onValueChange, props.mirror],
     );
 
     return (
         <TabsContext.Provider value={contextValue}>
-            <VStack Padding={theme.components.tabs.gap !== undefined ? new UDim(0, theme.components.tabs.gap) : undefined}>{props.children}</VStack>
+            <VStack Padding={theme.components.tabs.gap !== undefined ? new UDim(0, theme.components.tabs.gap) : undefined} mirror={props.mirror}>{props.children}</VStack>
         </TabsContext.Provider>
     );
 }) as TabsComponent;

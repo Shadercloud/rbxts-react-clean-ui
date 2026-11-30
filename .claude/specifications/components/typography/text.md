@@ -4,7 +4,7 @@
 
 ## Public API
 
-- `TextProps extends React.InstanceProps<TextLabel>` and `Pick<SizeElementProps, "minWidth" | "maxWidth" | "minHeight" | "maxHeight">`, plus `text: string` (required), `variant?: TextVariant`, `typography?: TypographyStyle`, `weight?: Enum.FontWeight | "bold"`, `align?: "Left" | "Right" | "Center"`, `TextWrap?: boolean`, `letterSpacing?: number`, `outline?: TypographyOutline | boolean`, `shrinkToFit?: boolean`, `shrinkMinScale?: number`, `minTextSize?: number`, `maxTextSize?: number`.
+- `TextProps extends React.InstanceProps<TextLabel>` and `Pick<SizeElementProps, "minWidth" | "maxWidth" | "minHeight" | "maxHeight">`, plus `text: string` (required), `variant?: TextVariant`, `typography?: TypographyStyle`, `weight?: Enum.FontWeight | "bold"`, `align?: "Left" | "Right" | "Center"`, `TextWrap?: boolean`, `letterSpacing?: number`, `outline?: TypographyOutline | boolean`, `shrinkToFit?: boolean`, `shrinkMinScale?: number`, `minTextSize?: number`, `maxTextSize?: number`, `mirror?: boolean` (`MirrorElementProps`, see [Right to left](#right-to-left)).
 - `TypographyOutline` (exported from the theme module) is `{ color?: Color3; thickness?: number; transparency?: number }`.
 - `Text` forwards a ref to its root instance: the `TextLabel` on the plain path, or the letter-spaced `Frame` when letter spacing is active (see below). The ref is typed `TextLabel`, so a caller using `ref` with letter spacing receives a `Frame` despite that type.
 - With none of the new props set (and no theme `outline`), the instance tree is exactly the plain label (or letter-spaced frame) described below, with no extra UI objects.
@@ -14,7 +14,7 @@
 - `typography` (when supplied) is used verbatim and takes full precedence over `variant`; otherwise the style comes from `theme.typography[variant ?? "body"]`.
 - `weight` resolution order: `"bold"` (→ `Enum.FontWeight.Bold`) → explicit `Enum.FontWeight` prop → the resolved style's own `weight` → `Enum.FontWeight.Regular`.
 - Wrapping resolves in this order: if either `TextWrap` or the native `TextWrapped` is `false`, wrapping is off; otherwise, if either is `true`, it is on; otherwise the surrounding default applies. That default is on everywhere except inside a `Table.Head`/`Table.Cell`'s custom (non-string) children, where it is off (see [Table](../layout/table.md)); Tooltip, Modal and Select overlays restore it to on for their content. Outside a table, this is the same as "wrapping is on unless either prop is `false`". Both underlying `TextWrap`/`TextWrapped` instance properties are always set together.
-- `TextXAlignment` resolves from `align`, then a native `TextXAlignment` prop, then `Enum.TextXAlignment.Left`.
+- `TextXAlignment` resolves from `align`, then a native `TextXAlignment` prop, then `Enum.TextXAlignment.Left`, then is mirrored under right to left (below).
 - `Size`/`AutomaticSize` default to `UDim2.fromScale(0, 0)` / `Enum.AutomaticSize.XY`, so the label auto-sizes to its text; the native `Size`/`AutomaticSize` props override them on the plain-label path (the letter-spaced frame always auto-sizes).
 - `FontFace`/`FontSize` are always derived from the resolved style and `weight`; they cannot be overridden via native props even though `React.InstanceProps<TextLabel>` technically exposes them.
 - `TextColor3` falls back to `theme.colors.intents.primary.default.textColor`; `BackgroundTransparency` falls back to `1`; `RichText` falls back to `true`; `TextScaled` falls back to `false`.
@@ -70,6 +70,13 @@
 - `ref` receives the root `Frame` in this mode (not a `TextLabel`; none of the character labels is exposed).
 - `SizeConstraint` and `ShrinkScale` go on the frame; `Outline` and `TextSizeConstraint` go on every character label.
 
+### Right to left
+
+- Under a `"rtl"` direction (`CleanUiProvider`/`DirectionProvider`), with `mirror` not `false`, Left and Right are read as start and end and swap: the resolved `TextXAlignment` `Left` becomes `Right` and an explicit `Right` (from `align` or `TextXAlignment`, as a string, enum or binding) becomes `Left`; `Center` is unchanged. The letter-spaced frame's `UIListLayout.HorizontalAlignment` swaps the same way (default `Left` becomes `Right`).
+- On the plain label, `TextDirection` is set under `"rtl"`: `RightToLeft` when `text` contains a right-to-left letter (Hebrew, Arabic, ...), otherwise `Auto`. This follows the direction, not `mirror`: `mirror={false}` keeps the alignment but Arabic/Hebrew text still gets `RightToLeft`. No bidi control characters are added to `text`.
+- Letter-spaced text keeps its character order (Latin reads left to right in either direction); text with any right-to-left letter already falls back to the plain label (see Letter spacing), so it is never split. The per-character labels get no `TextDirection`.
+- Under `"ltr"` or with no provider, nothing changes: `TextDirection` is not set and alignment is exactly as above.
+
 ## Theme
 
 - `theme.typography.<variant>` (`display`, `title`, `heading`, `body`, `label`, `caption`) supplies `font`, optional `fontFace` (a `Font` that takes precedence over `font`, see [Components](../index.md#theming)), `size`, optional `weight`, optional `lineHeight`, optional `letterSpacing` and optional `outline` (`TypographyOutline`) for each named style. No shipped theme sets `outline`.
@@ -119,3 +126,6 @@
 - A `TextScaled` binding with a pin over the `100` cap renders `TextSizeConstraint` (if a range is set) and no pin: a binding can't add or remove the instance, so the pin's binding case only applies when the pin fits.
 - Shrink measurement is done in design pixels: `root.AbsoluteSize.X` and the parent's width in `getContentWidth` go through `toDesignPixels(..., useUiScale())` before the parent's `UIPadding` offsets are subtracted and before comparing with `maxWidth`, and the `TextService` estimate is measured at the design text size. Under a [UiScaleRoot](../layout/uiscaleroot.md), unconverted screen widths would be compared with design-pixel `maxWidth`/padding. The effect depends on the scale.
 - The wrap default comes from the internal `TextWrapDefaultContext` (`src/Contexts/textwrap.context.ts`, default `true`), read unconditionally next to `useUiScale()`. Only an explicit `false` beats an explicit `true`, and only an explicit value beats the context. External PR #4 evaluated `TextWrap={true}` alone to `false` inside a table, which is the bug this order avoids. `Text` doesn't read any Table context directly: `Table` sets the default only around custom cell content.
+- RTL alignment is resolved once into `textXAlignment` before rendering: strings go through `dir.flipSide`, enums through `dir.flipTextXAlignment`, and a binding is mapped only while `dir.mirrored`, so the `"ltr"` path passes the original value (including the original binding object) through untouched.
+- `TextDirection` is `dir.getTextDirection(props.text)`, which is `undefined` under `"ltr"`, so the property is never written there. A caller's own `TextDirection` prop was never forwarded and still isn't.
+- `PinTextSize`/`PreferredTextSizePin` were audited for RTL: they only set text-size constraints, nothing horizontal, so they have no `mirror` prop.

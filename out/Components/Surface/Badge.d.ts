@@ -1,5 +1,5 @@
 import React from "@rbxts/react";
-import { BackgroundElementProps, BorderElementProps, CssPadding, IconElementProps, IntentElementProps, ScalableElementProps } from "../../Interfaces/";
+import { BackgroundElementProps, BorderElementProps, CssPadding, IconElementProps, IntentElementProps, MirrorElementProps, ScalableElementProps } from "../../Interfaces/";
 export interface BadgeStateStyle {
     backgroundColor?: Color3;
     backgroundTransparency?: number;
@@ -7,7 +7,7 @@ export interface BadgeStateStyle {
     iconColor?: Color3;
     borderColor?: Color3;
 }
-export interface BadgeProps extends IntentElementProps, ScalableElementProps, IconElementProps, BackgroundElementProps, BorderElementProps {
+export interface BadgeProps extends IntentElementProps, ScalableElementProps, IconElementProps, BackgroundElementProps, BorderElementProps, MirrorElementProps {
     text: string;
     name?: string;
     LayoutOrder?: number;

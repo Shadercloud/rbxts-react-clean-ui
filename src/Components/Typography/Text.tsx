@@ -2,12 +2,13 @@ import React from "@rbxts/react";
 import { TextService } from "@rbxts/services";
 import { CleanThemeContext, useUiScale } from "../../Contexts";
 import { TextWrapDefaultContext } from "../../Contexts/textwrap.context";
+import { useDirection } from "../../Contexts/direction.context";
 import { ElementHelper, SizeHelper, TextHelper, TypographyHelper, toDesignPixels, toScreenTextSizeRange } from "../../Helpers";
 import { TypographyOutline, TypographyStyle } from "../../Theme";
-import { SizeElementProps, TextVariant } from "../../Interfaces/";
+import { MirrorElementProps, SizeElementProps, TextVariant } from "../../Interfaces/";
 import { PreferredTextSizePin, usePreferredTextSizePin } from "./PinTextSize.preferred";
 
-interface TextProps extends React.InstanceProps<TextLabel>, Pick<SizeElementProps, "minWidth" | "maxWidth" | "minHeight" | "maxHeight"> {
+interface TextProps extends React.InstanceProps<TextLabel>, MirrorElementProps, Pick<SizeElementProps, "minWidth" | "maxWidth" | "minHeight" | "maxHeight"> {
     text: string;
     variant?: TextVariant;
     typography?: TypographyStyle;
@@ -75,6 +76,16 @@ export const Text = React.forwardRef<TextLabel, TextProps>(
         const theme = React.useContext(CleanThemeContext);
         const uiScale = useUiScale();
         const defaultTextWrap = React.useContext(TextWrapDefaultContext);
+        const dir = useDirection(props.mirror);
+
+        const baseTextXAlignment = props.align ?? (props.TextXAlignment ?? Enum.TextXAlignment.Left);
+        const textXAlignment = !dir.mirrored
+            ? baseTextXAlignment
+            : typeIs(baseTextXAlignment, "string")
+                ? dir.flipSide(baseTextXAlignment)
+                : typeIs(baseTextXAlignment, "EnumItem")
+                    ? dir.flipTextXAlignment(baseTextXAlignment)
+                    : baseTextXAlignment.map((alignment) => dir.flipTextXAlignment(alignment));
 
 
         const style = props.typography ?? theme.typography[props.variant ?? "body"]
@@ -409,7 +420,7 @@ export const Text = React.forwardRef<TextLabel, TextProps>(
                     SortOrder={Enum.SortOrder.LayoutOrder}
                     Padding={new UDim(0, letterSpacing)}
                     VerticalAlignment={Enum.VerticalAlignment.Center}
-                    HorizontalAlignment={props.align ?? Enum.HorizontalAlignment.Left}
+                    HorizontalAlignment={props.align !== undefined ? dir.flipSide(props.align) : dir.flipHorizontalAlignment(Enum.HorizontalAlignment.Left)}
                 />
                 {characters.map((character, index) => (
                     <textlabel
@@ -445,7 +456,8 @@ export const Text = React.forwardRef<TextLabel, TextProps>(
             AnchorPoint={props.AnchorPoint}
             LineHeight={props.LineHeight ?? style.lineHeight}
             BackgroundTransparency={props.BackgroundTransparency ?? 1}
-            TextXAlignment={props.align ?? (props.TextXAlignment ?? Enum.TextXAlignment.Left)}
+            TextXAlignment={textXAlignment}
+            TextDirection={dir.getTextDirection(props.text)}
             TextColor3={props.TextColor3 ?? theme.colors.intents.primary.default.textColor}
             Text={props.text}
             Position={props.Position}

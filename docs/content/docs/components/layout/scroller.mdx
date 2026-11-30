@@ -184,6 +184,49 @@ export function ScrollToTop() {
 
 The ref always points at the `ScrollingFrame`, including when the scroller is wrapped in a `Frame` because the theme draws a custom track or thumb (see [Theme values](#theme-values)) or a min or max size prop is set (see [Sizing](#sizing)).
 
+## Right-to-left
+
+Under a right-to-left direction, the scrollbar is on the left and the gutter is reserved on the left, so the content's right edge lines up with the scroller's right edge. A themed track and thumb move to the left edge too. Positioning props follow [`Container`](/components/layout/container#right-to-left).
+
+The preview shows the same scroller in both directions. Loom always draws the native scroll bar on the right, so the demo uses a theme with a drawn track and thumb, which do move to the left. In Roblox the native bar moves to the left as well. How the Arabic text is shaped in the preview depends on your browser's fonts.
+
+<Demo preview="Scenes/Layout/ScrollerRtl.loom.tsx" previewHeight={360}>
+```tsx
+import React from "@rbxts/react";
+import { DefaultTheme, DirectionProvider, extendTheme, Scroller, Text, ThemeProvider, VStack } from "@rbxts/react-clean-ui";
+
+const DrawnBarTheme = extendTheme(DefaultTheme, {
+    components: {
+        scroller: {
+            trackColor: Color3.fromHex("#888888"),
+            trackTransparency: 0.7,
+            thumbBorderThickness: 2,
+            thumbBorderColor: Color3.fromHex("#FFFFFF"),
+        },
+    },
+});
+
+export function RightToLeftScroller() {
+    const items: React.ReactElement[] = [];
+    for (let i = 1; i <= 10; i++) {
+        items.push(<Text key={`Item${i}`} text={`عنصر ${i}`} LayoutOrder={i} />);
+    }
+
+    return (
+        <DirectionProvider direction="rtl">
+            <ThemeProvider theme={DrawnBarTheme}>
+                <Scroller width="190" height="160" spacing="sm">
+                    <VStack spacing="sm">{items}</VStack>
+                </Scroller>
+            </ThemeProvider>
+        </DirectionProvider>
+    );
+}
+```
+</Demo>
+
+Set `mirror={false}` to keep the scrollbar on the right. See [Right-to-Left Layouts](/right_to_left).
+
 ## Props
 
 ### Scroller-specific props
@@ -197,6 +240,7 @@ The ref always points at the `ScrollingFrame`, including when the scroller is wr
 | `onNearEnd` | `() => void` | `undefined` | Called once each time the end of the content comes within `nearEndThreshold` pixels of the window's bottom edge. |
 | `nearEndThreshold` | `number` | `0` | Distance in pixels from the end of the content at which `onNearEnd` fires. Negative values are treated as `0`. |
 | `ref` | `React.Ref<ScrollingFrame>` | `undefined` | Forwarded to the underlying `ScrollingFrame`. |
+| `mirror` | `boolean` | `true` | Mirrors the scrollbar and gutter under a right-to-left direction. `false` keeps it left to right. See [Right-to-left](#right-to-left). |
 
 ### Shared props
 

@@ -1,9 +1,11 @@
 import React, { Binding } from "@rbxts/react";
-import { SpacedElementProps } from "../../Interfaces";
+import { MirrorElementProps, SpacedElementProps } from "../../Interfaces";
 import { CleanThemeContext } from "../../Contexts";
+import { useDirection } from "../../Contexts/direction.context";
 import { SpacingHelper } from "../../Helpers";
+import { mirrorHorizontalAlignment } from "./Layout.mirror";
 
-interface VStackProps extends SpacedElementProps {
+interface VStackProps extends SpacedElementProps, MirrorElementProps {
     valign?: Enum.VerticalAlignment | "Center" | "Top" | "Bottom" | React.Binding<Enum.VerticalAlignment> | undefined;
     children?: React.ReactNode;
     HorizontalFlex?: Enum.UIFlexAlignment;
@@ -19,6 +21,7 @@ interface VStackProps extends SpacedElementProps {
 
 export function VStack(props: VStackProps) {
     const theme = React.useContext(CleanThemeContext);
+    const dir = useDirection(props.mirror);
 
     return (
         <>
@@ -28,7 +31,7 @@ export function VStack(props: VStackProps) {
                 HorizontalFlex={props.HorizontalFlex ?? Enum.UIFlexAlignment.Fill}
                 VerticalFlex={props.VerticalFlex}
                 VerticalAlignment={props.VerticalAlignment ?? props.valign}
-                HorizontalAlignment={props.HorizontalAlignment}
+                HorizontalAlignment={mirrorHorizontalAlignment(props.HorizontalAlignment, dir)}
                 Padding={
                     props.Padding ??
                     new UDim(0, SpacingHelper.GetPadding(theme, props.spacing))

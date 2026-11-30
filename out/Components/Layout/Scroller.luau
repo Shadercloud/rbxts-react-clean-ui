@@ -4,15 +4,19 @@ local React = TS.import(script, TS.getModule(script, "@rbxts", "react"))
 local _Contexts = TS.import(script, script.Parent.Parent.Parent, "Contexts")
 local CleanThemeContext = _Contexts.CleanThemeContext
 local useUiScale = _Contexts.useUiScale
+local useDirection = TS.import(script, script.Parent.Parent.Parent, "Contexts", "direction.context").useDirection
 local _Helpers = TS.import(script, script.Parent.Parent.Parent, "Helpers")
 local ElementHelper = _Helpers.ElementHelper
 local SizeHelper = _Helpers.SizeHelper
 local SpacingHelper = _Helpers.SpacingHelper
 local toDesignPixels = _Helpers.toDesignPixels
+local mirrorPositionProps = TS.import(script, script.Parent, "Layout.mirror").mirrorPositionProps
 local Scroller = React.forwardRef(function(props, forwardedRef)
 	local theme = React.useContext(CleanThemeContext)
 	local scrollerTheme = theme.components.scroller
 	local uiScale = useUiScale()
+	local dir = useDirection(props.mirror)
+	local positionProps = mirrorPositionProps(props, dir)
 	local _condition = scrollerTheme.thickness
 	if _condition == nil then
 		_condition = 12
@@ -57,8 +61,11 @@ local Scroller = React.forwardRef(function(props, forwardedRef)
 			end
 			local length = math.min(windowHeight, math.max(thickness, (windowHeight * windowHeight) / canvasHeight))
 			local progress = math.clamp(toDesignPixels(frame.CanvasPosition.Y, uiScale) / maxScroll, 0, 1)
+			local _binding = dir.flipPositionX(1, -thickness)
+			local thumbScale = _binding[1]
+			local thumbOffset = _binding[2]
 			thumb.Size = UDim2.new(0, thickness, 0, length)
-			thumb.Position = UDim2.new(1, -thickness, 0, progress * (windowHeight - length))
+			thumb.Position = UDim2.new(thumbScale, thumbOffset, 0, progress * (windowHeight - length))
 			thumb.Visible = true
 		end
 		local updateNearEnd = function()
@@ -108,7 +115,7 @@ local Scroller = React.forwardRef(function(props, forwardedRef)
 			windowConn:Disconnect()
 			positionConn:Disconnect()
 		end
-	end, { decorated, hasCustomThumb, thickness, uiScale })
+	end, { decorated, hasCustomThumb, thickness, uiScale, dir })
 	local _condition_2 = scrollerTheme.gutter
 	if _condition_2 == nil then
 		_condition_2 = thickness + SpacingHelper:GetPadding(theme, props.spacing)
@@ -128,9 +135,9 @@ local Scroller = React.forwardRef(function(props, forwardedRef)
 	end
 	_attributes.key = _result
 	_attributes.ref = setFrame
-	_attributes.AnchorPoint = if decorated then nil else SizeHelper:GetAnchor(props)
+	_attributes.AnchorPoint = if decorated then nil else SizeHelper:GetAnchor(positionProps)
 	_attributes.AutomaticSize = if decorated then nil else SizeHelper:GetAutoSize(props, Enum.AutomaticSize.None)
-	_attributes.Position = if decorated then nil else SizeHelper:GetPosition(props)
+	_attributes.Position = if decorated then nil else SizeHelper:GetPosition(positionProps)
 	_attributes.Size = if decorated then UDim2.fromScale(1, 1) else SizeHelper:GetSize(props, UDim2.fromScale(1, 1))
 	_attributes.ZIndex = if decorated then 2 else nil
 	_attributes.BorderSizePixel = 0
@@ -141,10 +148,15 @@ local Scroller = React.forwardRef(function(props, forwardedRef)
 	_attributes.BackgroundTransparency = 1
 	_attributes.ScrollBarThickness = thickness
 	_attributes.VerticalScrollBarInset = Enum.ScrollBarInset.None
+	_attributes.VerticalScrollBarPosition = dir.flipVerticalScrollBarPosition(nil)
 	_attributes.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	local scrollingFrame = (React.createElement("scrollingframe", _attributes, props.AutomaticSizeParent and React.createElement("uilistlayout", {
 		key = "AutomaticSizeLayout",
 		FillDirection = Enum.FillDirection.Horizontal,
+	}), dir.mirrored and React.createElement("uipadding", {
+		key = "ScrollerGutter",
+		PaddingLeft = UDim.new(0, if reserveGutter then gutter else 0),
+		PaddingRight = UDim.new(0, if reserveGutter then -gutter else 0),
 	}), React.createElement("frame", {
 		key = "ScrollerContent",
 		Size = UDim2.new(1, if reserveGutter then -gutter else 0, 0, 0),
@@ -161,9 +173,9 @@ local Scroller = React.forwardRef(function(props, forwardedRef)
 		_condition_3 = "Scroller"
 	end
 	_attributes_1.key = _condition_3
-	_attributes_1.AnchorPoint = SizeHelper:GetAnchor(props)
+	_attributes_1.AnchorPoint = SizeHelper:GetAnchor(positionProps)
 	_attributes_1.AutomaticSize = SizeHelper:GetAutoSize(props, Enum.AutomaticSize.None)
-	_attributes_1.Position = SizeHelper:GetPosition(props)
+	_attributes_1.Position = SizeHelper:GetPosition(positionProps)
 	_attributes_1.Size = SizeHelper:GetSize(props, UDim2.fromScale(1, 1))
 	_attributes_1.BackgroundTransparency = 1
 	_attributes_1.BorderSizePixel = 0
@@ -176,8 +188,8 @@ local Scroller = React.forwardRef(function(props, forwardedRef)
 	if _condition_4 then
 		local _attributes_2 = {
 			key = "ScrollerTrack",
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.fromScale(1, 0),
+			AnchorPoint = dir.flipAnchorPoint(Vector2.new(1, 0)),
+			Position = dir.flipPosition(UDim2.fromScale(1, 0)),
 			Size = UDim2.new(0, thickness, 1, 0),
 			ZIndex = 1,
 			Visible = isScrolling,
@@ -195,6 +207,7 @@ local Scroller = React.forwardRef(function(props, forwardedRef)
 	return React.createElement("frame", _attributes_1, _exp, _condition_4, scrollingFrame, hasCustomThumb and (React.createElement("frame", {
 		key = "ScrollerThumb",
 		ref = thumbRef,
+		AnchorPoint = if dir.mirrored then dir.flipAnchorPoint(Vector2.zero) else nil,
 		ZIndex = 3,
 		Active = false,
 		BackgroundColor3 = scrollerTheme.barColor,

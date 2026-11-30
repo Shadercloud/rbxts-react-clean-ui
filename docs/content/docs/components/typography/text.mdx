@@ -292,6 +292,14 @@ Some properties are managed internally by the component, including:
 * `TextXAlignment`, set from `align`.
 * `Size` and `AutomaticSize`, used to auto-size the label to its content.
 
+## Right-to-left
+
+Under a right-to-left direction, `align` (and `TextXAlignment`) is read as start and end: the default `"Left"` right-aligns the text, `"Right"` left-aligns it, and `"Center"` stays centred. Letter-spaced text lines up the same way.
+
+The label's `TextDirection` is `RightToLeft` when `text` contains a right-to-left letter (Hebrew, Arabic, ...) and `Auto` otherwise. This follows the provider's direction, not `mirror`: `mirror={false}` keeps the alignment as given, but Arabic or Hebrew text still reads right to left. No bidirectional control characters are added to `text`.
+
+Letter-spaced text keeps its character order in both directions. Text with a right-to-left letter is never letter-spaced (see [Letter spacing](/non_english_text#letter-spacing)). Under `"ltr"`, or with no provider, nothing changes. See [Right-to-Left Layouts](/right_to_left).
+
 ## Props
 
 ### Text-specific props
@@ -315,6 +323,7 @@ Some properties are managed internally by the component, including:
 | `shrinkMinScale`           | `number`                             | `0`                                                     | The smallest scale `shrinkToFit` may use, clamped to `0`–`1`.               |
 | `minTextSize`              | `number`                             | `1` (when `maxTextSize` is set)                         | Minimum text size for a `UITextSizeConstraint`, in design pixels, clamped to `1`–`100`. Scaled by the UI scale. |
 | `maxTextSize`              | `number`                             | `100` (when `minTextSize` is set)                       | Maximum text size for a `UITextSizeConstraint`, in design pixels, clamped to `minTextSize`–`100`. Scaled by the UI scale. |
+| `mirror`                   | `boolean`                            | `true`                                                  | Swaps left and right alignment under a right-to-left direction. `false` keeps the alignment as given; text direction still follows the provider. See [Right-to-left](#right-to-left). |
 
 `TypographyOutline` is `{ color?: Color3; thickness?: number; transparency?: number }`. Unset fields default to black, `1`, and `0`.
 

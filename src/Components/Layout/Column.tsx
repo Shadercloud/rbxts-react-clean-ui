@@ -7,6 +7,7 @@ import { BreakpointHelper } from "../../Helpers/";
 interface ColumnProps {
     span?: ResponsiveGridSpan | number | `${number}`;
     name?: string;
+    LayoutOrder?: number;
 }
 
 function resolveSpan(
@@ -51,6 +52,7 @@ export const Column = React.forwardRef<Frame, ColumnProps>(
                 ref={ref}
                 Size={new UDim2(widthScale, widthOffset, 0, 0)}
                 AutomaticSize={Enum.AutomaticSize.Y}
+                LayoutOrder={props.LayoutOrder}
                 BackgroundTransparency={1}
                 BorderSizePixel={0}
             >

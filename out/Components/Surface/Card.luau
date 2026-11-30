@@ -15,6 +15,7 @@ local toDesignPixels = _Helpers.toDesignPixels
 local _Contexts = TS.import(script, script.Parent.Parent.Parent, "Contexts")
 local CleanThemeContext = _Contexts.CleanThemeContext
 local useUiScale = _Contexts.useUiScale
+local useDirection = TS.import(script, script.Parent.Parent.Parent, "Contexts", "direction.context").useDirection
 local Padding = TS.import(script, script.Parent.Parent, "Decorator").Padding
 local CardContext = React.createContext({})
 local function resolveCssPositionOffset(position)
@@ -46,7 +47,7 @@ local function resolveCssPositionOffset(position)
 	end
 	return _object
 end
-local function resolveOverlayPosition(props, themePosition)
+local function resolveOverlayPosition(props, themePosition, dir)
 	local _condition = props.overlay
 	if _condition == nil then
 		local _result = themePosition
@@ -95,8 +96,8 @@ local function resolveOverlayPosition(props, themePosition)
 		}
 		local _left = "positionProps"
 		local _object_1 = {
-			Position = resolved.Position,
-			AnchorPoint = resolved.AnchorPoint,
+			Position = dir.flipPosition(resolved.Position),
+			AnchorPoint = dir.flipAnchorPoint(resolved.AnchorPoint),
 		}
 		local _left_1 = "ZIndex"
 		local _condition_1 = props.ZIndex
@@ -129,6 +130,7 @@ end
 local CardHeader = React.forwardRef(function(props, ref)
 	local theme = React.useContext(CleanThemeContext)
 	local card = React.useContext(CardContext)
+	local dir = useDirection(card.mirror)
 	local intent = ColorHelper:getIntentColors(theme, props.intent or card.intent or "primary", "default", theme.components.card.header.intents)
 	local padding = SpacingHelper:GetResolvedPadding(theme, props, theme.components.card.header.spacing, theme.components.card.header.padding, "md")
 	local corners = CssHelper:parseCssSize(SizeHelper:resolveRadius(theme, theme.components.card.cornerRadius))
@@ -154,9 +156,15 @@ local CardHeader = React.forwardRef(function(props, ref)
 		_result_3 = _result_3.bottomRight
 	end
 	local bottomRightRadius = if _result_3 ~= nil then CssHelper:parseCssSize(SizeHelper:resolveRadius(theme, headerCorners.bottomRight)) else noCorner
-	local _binding = resolveOverlayPosition(props, theme.components.card.header.position)
+	local _binding = resolveOverlayPosition(props, theme.components.card.header.position, dir)
 	local overlay = _binding.overlay
 	local positionProps = _binding.positionProps
+	local radii = {
+		TopLeft = topLeftRadius,
+		TopRight = topRightRadius,
+		BottomLeft = bottomLeftRadius,
+		BottomRight = bottomRightRadius,
+	}
 	local _attributes = {
 		name = "CardHeader",
 		ref = ref,
@@ -167,6 +175,7 @@ local CardHeader = React.forwardRef(function(props, ref)
 	for _k, _v in positionProps do
 		_attributes[_k] = _v
 	end
+	_attributes.mirror = card.mirror
 	_attributes.padding = nil
 	_attributes.Size = positionProps.Size or UDim2.fromScale(0, 0)
 	_attributes.AutomaticSize = positionProps.AutomaticSize or Enum.AutomaticSize.XY
@@ -185,6 +194,7 @@ local CardHeader = React.forwardRef(function(props, ref)
 	} else nil
 	local _exp = React.createElement(Padding, {
 		resolvedPadding = padding,
+		mirror = card.mirror,
 	})
 	local _attributes_1 = {
 		key = "Stroke",
@@ -198,26 +208,38 @@ local CardHeader = React.forwardRef(function(props, ref)
 	_attributes_1.BorderStrokePosition = Enum.BorderStrokePosition.Inner
 	return React.createElement(Container, _attributes, _exp, React.createElement("uistroke", _attributes_1), React.createElement("uicorner", {
 		key = "Corners",
-		TopLeftRadius = topLeftRadius,
-		TopRightRadius = topRightRadius,
-		BottomLeftRadius = bottomLeftRadius,
-		BottomRightRadius = bottomRightRadius,
+		TopLeftRadius = radii[dir.flipCorner("TopLeft")],
+		TopRightRadius = radii[dir.flipCorner("TopRight")],
+		BottomLeftRadius = radii[dir.flipCorner("BottomLeft")],
+		BottomRightRadius = radii[dir.flipCorner("BottomRight")],
 	}), props.children)
 end)
 local CardBody = React.forwardRef(function(props, ref)
 	local theme = React.useContext(CleanThemeContext)
+	local card = React.useContext(CardContext)
 	local paddingSourceProps = props
-	local _attributes = {
+	local _attributes = {}
+	local _condition = props.mirror
+	if _condition == nil then
+		_condition = card.mirror
+	end
+	_attributes.mirror = _condition
+	local _attributes_1 = {
 		name = "CardBody",
 		ref = ref,
 		Size = SizeHelper:GetSize(props, UDim2.fromScale(0, 0)),
 	}
 	for _k, _v in props do
-		_attributes[_k] = _v
+		_attributes_1[_k] = _v
 	end
-	_attributes.padding = nil
-	_attributes.AutomaticSize = Enum.AutomaticSize.XY
-	local _attributes_1 = {}
+	local _condition_1 = props.mirror
+	if _condition_1 == nil then
+		_condition_1 = card.mirror
+	end
+	_attributes_1.mirror = _condition_1
+	_attributes_1.padding = nil
+	_attributes_1.AutomaticSize = Enum.AutomaticSize.XY
+	local _attributes_2 = {}
 	local _result = theme.components.card.body
 	if _result ~= nil then
 		_result = _result.spacing
@@ -226,12 +248,18 @@ local CardBody = React.forwardRef(function(props, ref)
 	if _result_1 ~= nil then
 		_result_1 = _result_1.padding
 	end
-	_attributes_1.resolvedPadding = SpacingHelper:GetResolvedPadding(theme, paddingSourceProps, _result, _result_1)
-	return React.createElement(FlexItem, nil, React.createElement(Container, _attributes, React.createElement(Padding, _attributes_1), props.children))
+	_attributes_2.resolvedPadding = SpacingHelper:GetResolvedPadding(theme, paddingSourceProps, _result, _result_1)
+	local _condition_2 = props.mirror
+	if _condition_2 == nil then
+		_condition_2 = card.mirror
+	end
+	_attributes_2.mirror = _condition_2
+	return React.createElement(FlexItem, _attributes, React.createElement(Container, _attributes_1, React.createElement(Padding, _attributes_2), props.children))
 end)
 local CardFooter = React.forwardRef(function(props, ref)
 	local theme = React.useContext(CleanThemeContext)
 	local card = React.useContext(CardContext)
+	local dir = useDirection(card.mirror)
 	local intent = ColorHelper:getIntentColors(theme, props.intent or card.intent or "primary", "default", theme.components.card.footer.intents)
 	local padding = SpacingHelper:GetResolvedPadding(theme, props, theme.components.card.footer.spacing, theme.components.card.footer.padding, "md")
 	local corners = CssHelper:parseCssSize(SizeHelper:resolveRadius(theme, theme.components.card.cornerRadius))
@@ -257,9 +285,15 @@ local CardFooter = React.forwardRef(function(props, ref)
 		_result_3 = _result_3.bottomRight
 	end
 	local bottomRightRadius = if _result_3 ~= nil then CssHelper:parseCssSize(SizeHelper:resolveRadius(theme, footerCorners.bottomRight)) else corners
-	local _binding = resolveOverlayPosition(props, theme.components.card.footer.position)
+	local _binding = resolveOverlayPosition(props, theme.components.card.footer.position, dir)
 	local overlay = _binding.overlay
 	local positionProps = _binding.positionProps
+	local radii = {
+		TopLeft = topLeftRadius,
+		TopRight = topRightRadius,
+		BottomLeft = bottomLeftRadius,
+		BottomRight = bottomRightRadius,
+	}
 	local _attributes = {
 		name = "CardFooter",
 		ref = ref,
@@ -270,6 +304,7 @@ local CardFooter = React.forwardRef(function(props, ref)
 	for _k, _v in positionProps do
 		_attributes[_k] = _v
 	end
+	_attributes.mirror = card.mirror
 	_attributes.padding = nil
 	_attributes.Size = positionProps.Size or UDim2.fromScale(0, 0)
 	_attributes.AutomaticSize = positionProps.AutomaticSize or Enum.AutomaticSize.XY
@@ -288,6 +323,7 @@ local CardFooter = React.forwardRef(function(props, ref)
 	} else nil
 	local _exp = React.createElement(Padding, {
 		resolvedPadding = padding,
+		mirror = card.mirror,
 	})
 	local _attributes_1 = {
 		key = "Stroke",
@@ -301,10 +337,10 @@ local CardFooter = React.forwardRef(function(props, ref)
 	_attributes_1.BorderStrokePosition = Enum.BorderStrokePosition.Inner
 	return React.createElement(Container, _attributes, _exp, React.createElement("uistroke", _attributes_1), React.createElement("uicorner", {
 		key = "Corners",
-		TopLeftRadius = topLeftRadius,
-		TopRightRadius = topRightRadius,
-		BottomLeftRadius = bottomLeftRadius,
-		BottomRightRadius = bottomRightRadius,
+		TopLeftRadius = radii[dir.flipCorner("TopLeft")],
+		TopRightRadius = radii[dir.flipCorner("TopRight")],
+		BottomLeftRadius = radii[dir.flipCorner("BottomLeft")],
+		BottomRightRadius = radii[dir.flipCorner("BottomRight")],
 	}), props.children)
 end)
 local Card = React.forwardRef(function(props, ref)
@@ -330,10 +366,11 @@ local Card = React.forwardRef(function(props, ref)
 	local contextValue = React.useMemo(function()
 		return {
 			intent = props.intent,
+			mirror = props.mirror,
 			reportOverlayHeaderRect = reportOverlayHeaderRect,
 			reportOverlayFooterRect = reportOverlayFooterRect,
 		}
-	end, { props.intent, reportOverlayHeaderRect, reportOverlayFooterRect })
+	end, { props.intent, props.mirror, reportOverlayHeaderRect, reportOverlayFooterRect })
 	local intent = ColorHelper:getIntentColors(theme, props.intent or "primary", "default", theme.components.card.header.intents)
 	local _binding = React.useMemo(function()
 		local flow = {}
@@ -452,6 +489,7 @@ local Card = React.forwardRef(function(props, ref)
 	_attributes["border-color"] = intent.borderColor
 	local cardBox = (React.createElement(Box, _attributes, React.createElement(VStack, {
 		spacing = "None",
+		mirror = props.mirror,
 	}, flowChildren)))
 	local _object = table.clone(props)
 	setmetatable(_object, nil)
@@ -501,6 +539,7 @@ local Card = React.forwardRef(function(props, ref)
 		Size = UDim2.fromScale(1, 1),
 		ZIndex = props.ZIndex,
 		LayoutOrder = props.LayoutOrder,
+		mirror = props.mirror,
 	}, React.createElement("uilistlayout", {
 		key = "CenterLayout",
 		FillDirection = Enum.FillDirection.Horizontal,

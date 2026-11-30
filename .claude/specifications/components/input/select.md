@@ -13,6 +13,7 @@
 - `selected` only seeds the initial selected index (`React.useState(props.selected ?? 0)`); after mount, the component manages the selected index internally and does not resync to a later change of the `selected` prop.
 - If there is no option at the current selected index and no option at index `0` either, the closed control displays `"No Options"`.
 - The closed control's `SelectedText` and caret always share one line: the text takes the width left over after the caret and the row gap, the caret keeps its fixed size at the right edge, and a label too long for that width is cut off with an ellipsis (`...`) on a single line instead of wrapping or growing the field.
+- `mirror?: boolean` (`MirrorElementProps`, mirrored by default): `mirror={false}` keeps this component's layout left-to-right under a `"rtl"` direction. See [Right-to-left](#right-to-left) and the shared rules in [Input](./index.md#right-to-left).
 
 ## Behavior
 
@@ -91,6 +92,16 @@ select: {
 
 `gap: 6` = the CSS `margin-top: 4px` plus the 2px `Outer` stroke. A theme extending `WoodenTheme` also needs `backgroundImage: { image: "" }`.
 
+## Right-to-left
+
+Under `"rtl"` (and `mirror !== false`):
+
+- The caret (`SelectCaret` icon, or the themed `SelectCaretCap`) moves to the left of the selected text (its `LayoutOrder` is `-1`; the text's `FlexItem` stays at `0`). Inside `SelectCaretCap`, the `Cap` frame's `AnchorPoint`/`Position` are mirrored (anchored to the right edge, inset by `caret.margin.left`), so the theme's left margin stays between the caret and the text.
+- The selected text is right-aligned (through `Text`, which receives `mirror`).
+- In the dropdown, each `Select.Option`'s default `OptionText`, each `OptGroupLabel` and the `NoResultsText` are anchored to the right edge (`AnchorPoint (1, 0)`, `Position (1, 0)`, set only under rtl). Custom option `children` are left to the caller. The search field is an `Input` with `mirror`, so its icon and text mirror too.
+- The dropdown itself isn't moved: it always sits directly under the button at exactly its width, so both edges already line up.
+- Paddings and shadows (field, options, group header, search, dropdown) mirror through `Padding`/`BoxShadow`, which receive `mirror`.
+
 ## Story
 
 Worth demonstrating: default (uncontrolled) selection, a controlled selection that reads back through `onChange`, options with custom `children` in addition to `text`, enough options to trigger the scrollable/max-height dropdown behavior, `searchable` filtering, options with a custom `BackgroundColor3` (still showing hover/selected colours), `Select.OptGroup` sectioning (including a mix of grouped and ungrouped options, and searching within groups), `disabled`, and a themed sunk field (inner/outer shadow, focus border while open, caret cap, dropdown gap/shadow). Requires wrapping the story in an `OverlayProvider` for the dropdown to render.
@@ -113,3 +124,4 @@ Worth demonstrating: default (uncontrolled) selection, a controlled selection th
 - Under a [UiScaleRoot](../layout/uiscaleroot.md): `activateSelect` converts the control's overlay-relative `AbsolutePosition` and its `AbsoluteSize` to design pixels before storing `dropdownPosition`/`dropdownSize`. The options' `AbsoluteContentSize.Y` is kept raw and converted when computing `dropdownHeight` (it is compared with the design-pixel `max-height`/`maxDropDownHeight`).
 - The dropdown portal content is wrapped in `OverlayScaleFrame` (see the portal notes in `layout/uiscaleroot.md`), so it renders at the Select's scale even when the overlay is outside the root. A dropdown opened before a scale change keeps its old position until reopened.
 - The dropdown portal content is wrapped in `TextWrapDefaultContext.Provider value={true}` (outside `OverlayScaleFrame`), so a Select inside a `Table.Cell` doesn't push the cell's no-wrap `Text` default into its dropdown. The Select's own control label still follows the cell's default, which matches its existing single-line, truncated label. See the notes in `layout/table.md`.
+- RTL: the resolved `DirectionValue` (`dir`) and `mirror` reach `Select.Option` through `SelectContext` (options render in a portal from parsed children, so they can't take the root's props directly), and `SelectGroupHeader`/`SelectCaretCap` as props.

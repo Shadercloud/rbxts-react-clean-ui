@@ -7,6 +7,7 @@ local CleanThemeContext = _Contexts.CleanThemeContext
 local OverlayContext = _Contexts.OverlayContext
 local useUiScale = _Contexts.useUiScale
 local TextWrapDefaultContext = TS.import(script, script.Parent.Parent.Parent, "Contexts", "textwrap.context").TextWrapDefaultContext
+local useDirection = TS.import(script, script.Parent.Parent.Parent, "Contexts", "direction.context").useDirection
 local _Helpers = TS.import(script, script.Parent.Parent.Parent, "Helpers")
 local ColorHelper = _Helpers.ColorHelper
 local CssHelper = _Helpers.CssHelper
@@ -88,9 +89,13 @@ local function SelectOption(props)
 	_attributes.AutoButtonColor = false
 	local _attributes_1 = table.clone(props)
 	setmetatable(_attributes_1, nil)
+	_attributes_1.mirror = context.mirror
 	return React.createElement("imagebutton", _attributes, React.createElement(Padding, _attributes_1), props.text ~= nil and props.children == nil and React.createElement(Text, {
 		name = "OptionText",
 		text = props.text,
+		mirror = context.mirror,
+		AnchorPoint = if context.dir.mirrored then Vector2.new(1, 0) else nil,
+		Position = if context.dir.mirrored then UDim2.fromScale(1, 0) else nil,
 		TextColor3 = ColorHelper:getIntentColors(theme, "primary", state, theme.components.select.intents).textColor,
 	}), props.children)
 end
@@ -197,6 +202,7 @@ local function SelectSearchInput(props)
 	local theme = React.useContext(CleanThemeContext)
 	local _exp = React.createElement(Padding, {
 		resolvedPadding = SpacingHelper:GetResolvedPadding(theme, {}, theme.components.select.search.spacing, theme.components.select.search.padding),
+		mirror = props.mirror,
 	})
 	local _attributes = {
 		icon = "search",
@@ -210,6 +216,7 @@ local function SelectSearchInput(props)
 	end
 	_attributes.placeholder = _condition
 	_attributes.scale = props.scale
+	_attributes.mirror = props.mirror
 	return React.createElement("frame", {
 		key = "SearchInput",
 		Size = UDim2.fromScale(1, 0),
@@ -235,9 +242,13 @@ local function SelectGroupHeader(props)
 	_attributes.BorderSizePixel = 0
 	return React.createElement("frame", _attributes, React.createElement(Padding, {
 		resolvedPadding = SpacingHelper:GetResolvedPadding(theme, {}, theme.components.select.optGroup.spacing, theme.components.select.optGroup.padding),
+		mirror = props.mirror,
 	}), React.createElement(Text, {
 		name = "OptGroupLabel",
 		text = props.label,
+		mirror = props.mirror,
+		AnchorPoint = if props.dir.mirrored then Vector2.new(1, 0) else nil,
+		Position = if props.dir.mirrored then UDim2.fromScale(1, 0) else nil,
 		TextColor3 = theme.components.select.optGroup.textColor,
 		typography = typography,
 	}))
@@ -274,8 +285,8 @@ local function SelectCaretCap(props)
 	local _exp = React.createElement("uiflexitem", _attributes)
 	local _attributes_1 = {
 		key = "Cap",
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, margin.left, 0.5, (margin.top - margin.bottom) / 2),
+		AnchorPoint = props.dir.flipAnchorPoint(Vector2.new(0, 0.5)),
+		Position = props.dir.flipPosition(UDim2.new(0, margin.left, 0.5, (margin.top - margin.bottom) / 2)),
 		Size = UDim2.fromOffset(size, size),
 		BackgroundColor3 = caret.backgroundColor or Color3.new(1, 1, 1),
 	}
@@ -287,6 +298,7 @@ local function SelectCaretCap(props)
 	_attributes_1.BorderSizePixel = 0
 	return React.createElement("frame", {
 		key = "SelectCaretCap",
+		LayoutOrder = props.LayoutOrder,
 		Size = UDim2.fromOffset(math.max(0, size + margin.left + margin.right), math.max(0, size + margin.top + margin.bottom - props.inset)),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
@@ -305,6 +317,7 @@ local function SelectCaretCap(props)
 		color = props.color,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
+		mirror = props.mirror,
 	})))
 end
 local Select = React.forwardRef(function(props, ref)
@@ -321,6 +334,7 @@ local Select = React.forwardRef(function(props, ref)
 	end
 	local disabled = _condition
 	local uiScale = useUiScale()
+	local dir = useDirection(props.mirror)
 	local _condition_1 = props.selected
 	if _condition_1 == nil then
 		_condition_1 = 0
@@ -356,6 +370,8 @@ local Select = React.forwardRef(function(props, ref)
 			dropdownSize = dropdownSize,
 			dropdownPosition = dropdownPosition,
 			buttonRef = buttonRef,
+			dir = dir,
+			mirror = props.mirror,
 			setSelected = function(index, value)
 				local _result_1 = props.onChange
 				if _result_1 ~= nil then
@@ -377,7 +393,7 @@ local Select = React.forwardRef(function(props, ref)
 				end)
 			end,
 		}
-	end, { props.onChange, selected, open, dropdownSize, dropdownPosition })
+	end, { props.onChange, selected, open, dropdownSize, dropdownPosition, dir, props.mirror })
 	local typography = TypographyHelper:getTypography(theme, props.scale, theme.components.select.typography)
 	local _binding = React.useMemo(function()
 		return parseSelectChildren(props.children)
@@ -452,6 +468,8 @@ local Select = React.forwardRef(function(props, ref)
 			local _exp = React.createElement(SelectGroupHeader, {
 				label = section.group.label,
 				scale = props.scale,
+				dir = dir,
+				mirror = props.mirror,
 			})
 			-- ▼ ReadonlyArray.map ▼
 			local _newValue_1 = table.create(#visibleOptions)
@@ -578,6 +596,7 @@ local Select = React.forwardRef(function(props, ref)
 	})
 	local _exp_3 = React.createElement(FieldBoxShadow, {
 		value = selectTheme.boxShadow,
+		mirror = props.mirror,
 	})
 	local _exp_4 = selectTheme.innerShadow ~= nil and (React.createElement(FieldInnerShadow, {
 		value = selectTheme.innerShadow,
@@ -598,6 +617,7 @@ local Select = React.forwardRef(function(props, ref)
 	local _exp_7 = React.createElement(Padding, _attributes_1)
 	local _attributes_2 = {
 		mode = "Fill",
+		mirror = props.mirror,
 		Size = UDim2.fromScale(0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 	}
@@ -624,16 +644,23 @@ local Select = React.forwardRef(function(props, ref)
 	_attributes_3.AutomaticSize = Enum.AutomaticSize.Y
 	_attributes_3.TextWrapped = false
 	_attributes_3.TextTruncate = Enum.TextTruncate.AtEnd
+	_attributes_3.mirror = props.mirror
 	local _exp_8 = React.createElement(HStack, {
 		Wraps = false,
+		mirror = props.mirror,
 	}, React.createElement(FlexItem, _attributes_2, React.createElement(Text, _attributes_3)), if selectTheme.caret == nil then React.createElement(Icon, {
 		name = "SelectCaret",
 		icon = "caret-down",
 		color = caretColor,
+		LayoutOrder = if dir.mirrored then -1 else nil,
+		mirror = props.mirror,
 	}) else React.createElement(SelectCaretCap, {
 		caret = selectTheme.caret,
 		color = caretColor,
 		inset = capInset,
+		dir = dir,
+		mirror = props.mirror,
+		LayoutOrder = if dir.mirrored then -1 else nil,
 	}))
 	local _condition_11 = open and overlay.overlay ~= nil
 	if _condition_11 then
@@ -689,20 +716,25 @@ local Select = React.forwardRef(function(props, ref)
 			_result_9 = _result_9.boxShadow
 		end
 		_attributes_7.value = _result_9
+		_attributes_7.mirror = props.mirror
 		_condition_11 = ReactRoblox.createPortal(React.createElement(TextWrapDefaultContext.Provider, {
 			value = true,
 		}, React.createElement(OverlayScaleFrame, nil, React.createElement("frame", _attributes_4, _exp_9, _exp_10, React.createElement(FieldBoxShadow, _attributes_7), React.createElement(VStack, {
 			spacing = "None",
+			mirror = props.mirror,
 		}, props.searchable and (React.createElement(SelectSearchInput, {
 			value = query,
 			onChange = setQuery,
 			placeholder = props.searchPlaceholder,
 			scale = props.scale,
+			mirror = props.mirror,
 		})), React.createElement(Scroller, {
 			Size = UDim2.new(1, 0, 0, dropdownHeight),
 			spacing = "None",
+			mirror = props.mirror,
 		}, React.createElement(VStack, {
 			spacing = "None",
+			mirror = props.mirror,
 			Change = {
 				AbsoluteContentSize = function(layout)
 					setContentHeight(layout.AbsoluteContentSize.Y)
@@ -712,6 +744,9 @@ local Select = React.forwardRef(function(props, ref)
 			name = "NoResultsText",
 			text = "No Results",
 			typography = typography,
+			mirror = props.mirror,
+			AnchorPoint = if dir.mirrored then Vector2.new(1, 0) else nil,
+			Position = if dir.mirrored then UDim2.fromScale(1, 0) else nil,
 		}))))))), overlay.overlay)
 	end
 	return React.createElement(Container, _attributes, _exp_1, _exp_2, _exp_3, _exp_4, React.createElement(SelectContext.Provider, {

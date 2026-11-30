@@ -15,6 +15,7 @@ local Text = TS.import(script, script.Parent.Parent, "Typography").Text
 local _Contexts = TS.import(script, script.Parent.Parent.Parent, "Contexts")
 local CleanThemeContext = _Contexts.CleanThemeContext
 local useToast = _Contexts.useToast
+local useDirection = TS.import(script, script.Parent.Parent.Parent, "Contexts", "direction.context").useDirection
 local _Helpers = TS.import(script, script.Parent.Parent.Parent, "Helpers")
 local ColorHelper = _Helpers.ColorHelper
 local SizeHelper = _Helpers.SizeHelper
@@ -53,8 +54,16 @@ local function Toast(_param)
 	if name == nil then
 		name = nil
 	end
+	local mirror = _param.mirror
+	if mirror == nil then
+		mirror = nil
+	end
 	local onDismiss = _param.onDismiss
 	local theme = React.useContext(CleanThemeContext)
+	local dir = useDirection(mirror)
+	local headerOrder = function(order)
+		return if dir.mirrored then dir.flipLayoutOrder(order) else nil
+	end
 	local dismissRef = React.useRef(onDismiss)
 	local dismissingRef = React.useRef(false)
 	local fadeThreadRef = React.useRef()
@@ -131,6 +140,8 @@ local function Toast(_param)
 			icon = icon,
 			scale = "sm",
 			color = boxStyles.textColor,
+			LayoutOrder = headerOrder(1),
+			mirror = mirror,
 		})
 		local _attributes_1 = {
 			name = "ToastTitle",
@@ -141,19 +152,27 @@ local function Toast(_param)
 			_condition_2 = ""
 		end
 		_attributes_1.text = _condition_2
+		_attributes_1.LayoutOrder = headerOrder(2)
+		_attributes_1.mirror = mirror
 		_attributes_1.typography = TypographyHelper:getTypography(theme, nil, theme.components.toast.header.typography)
 		_condition_1 = React.createElement(VStack, {
 			spacing = "None",
+			mirror = mirror,
 		}, React.createElement(Container, {
 			name = "ToastHeader",
+			mirror = mirror,
 		}, React.createElement(HStack, {
 			valign = "Center",
+			mirror = mirror,
 		}, _exp, React.createElement(Text, _attributes_1), dismissible and (React.createElement(FlexItem, {
 			align = "Right",
+			LayoutOrder = headerOrder(3),
+			mirror = mirror,
 		}, React.createElement(Button, {
 			name = "ToastDismissButton",
 			intent = intent,
 			spacing = "xs",
+			mirror = mirror,
 			Event = {
 				Activated = beginDismiss,
 			},
@@ -162,16 +181,20 @@ local function Toast(_param)
 			intent = intent,
 			icon = "times",
 			scale = "sm",
+			mirror = mirror,
 		})))))), description ~= nil and (React.createElement(Container, {
 			name = "ToastDescriptionContainer",
+			mirror = mirror,
 		}, React.createElement(Text, {
 			name = "ToastDescription",
 			text = description,
 			TextColor3 = boxStyles.textColor,
+			mirror = mirror,
 		}))))
 	end
 	return React.createElement("canvasgroup", _attributes, React.createElement(Box, {
 		name = "ToastBox",
+		mirror = mirror,
 		["border-color"] = boxStyles.borderColor,
 		BackgroundColor3 = boxStyles.backgroundColor,
 		BackgroundTransparency = boxStyles.backgroundTransparency,
@@ -184,8 +207,8 @@ local function Toast(_param)
 		BackgroundTransparency = ColorHelper:getIntentColors(theme, intent, "default", statusBarTheme.intents).backgroundTransparency,
 		ZIndex = 2,
 		BorderSizePixel = 0,
-		Position = UDim2.fromScale(0, if statusBarTheme.position == "Top" then 0 else 1),
-		AnchorPoint = Vector2.new(0, if statusBarTheme.position == "Top" then 0 else 1),
+		Position = dir.flipPosition(UDim2.fromScale(0, if statusBarTheme.position == "Top" then 0 else 1)),
+		AnchorPoint = dir.flipAnchorPoint(Vector2.new(0, if statusBarTheme.position == "Top" then 0 else 1)),
 	}), React.createElement(Corners, {
 		radius = theme.components.box.cornerRadius,
 	})))
@@ -195,11 +218,14 @@ local function ToastContainer(props)
 	local toasts = _binding.toasts
 	local dismiss = _binding.dismiss
 	local theme = React.useContext(CleanThemeContext)
+	local dir = useDirection(props.mirror)
 	if #toasts == 0 then
 		return nil
 	end
-	local position = if theme.components.toast.position then SizeHelper:GetPosition(theme.components.toast.position) else UDim2.fromOffset(5, 5)
-	local anchor = if theme.components.toast.position then SizeHelper:GetAnchor(theme.components.toast.position) else Vector2.new(0, 0)
+	local basePosition = if theme.components.toast.position then SizeHelper:GetPosition(theme.components.toast.position) else UDim2.fromOffset(5, 5)
+	local baseAnchor = if theme.components.toast.position then SizeHelper:GetAnchor(theme.components.toast.position) else Vector2.new(0, 0)
+	local position = if typeof(basePosition) == "UDim2" then dir.flipPosition(basePosition) elseif dir.mirrored then basePosition:map(dir.flipPosition) else basePosition
+	local anchor = if typeof(baseAnchor) == "Vector2" then dir.flipAnchorPoint(baseAnchor) elseif dir.mirrored then baseAnchor:map(dir.flipAnchorPoint) else baseAnchor
 	local _attributes = {}
 	local _condition = props.name
 	if _condition == nil then
@@ -213,6 +239,7 @@ local function ToastContainer(props)
 	_attributes.maxWidth = props.maxWidth
 	_attributes.minHeight = props.minHeight
 	_attributes.maxHeight = props.maxHeight
+	_attributes.mirror = props.mirror
 	-- ▼ ReadonlyArray.map ▼
 	local _newValue = table.create(#toasts)
 	local _callback = function(toast)
@@ -222,6 +249,7 @@ local function ToastContainer(props)
 		for _k, _v in toast do
 			_attributes_1[_k] = _v
 		end
+		_attributes_1.mirror = props.mirror
 		_attributes_1.onDismiss = function()
 			return dismiss(toast.id)
 		end
@@ -233,6 +261,7 @@ local function ToastContainer(props)
 	-- ▲ ReadonlyArray.map ▲
 	return React.createElement(Container, _attributes, React.createElement(VStack, {
 		spacing = "xs",
+		mirror = props.mirror,
 	}, _newValue))
 end
 return {

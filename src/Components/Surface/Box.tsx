@@ -1,5 +1,5 @@
 import React from "@rbxts/react";
-import { BackgroundElementProps, CssBackgroundGradient, PaddingProps, PositionElementProps, ShadowElementProps, SizeElementProps, SpacedElementProps, ZIndexElementProps } from "../../Interfaces/";
+import { BackgroundElementProps, CssBackgroundGradient, MirrorElementProps, PaddingProps, PositionElementProps, ShadowElementProps, SizeElementProps, SpacedElementProps, ZIndexElementProps } from "../../Interfaces/";
 import { CleanThemeContext } from "../../Contexts/";
 import { Padding, Corners, BoxShadow, Gradient } from "../Decorator";
 import { Container } from "../Layout";
@@ -12,6 +12,7 @@ export interface BoxProps extends SpacedElementProps,
     ZIndexElementProps,
     SizeElementProps,
     PositionElementProps,
+    MirrorElementProps,
     React.InstanceProps<ImageLabel> {
     'border-thickness'?: number;
     'border-color'?: Color3;
@@ -60,7 +61,7 @@ export const Box = React.forwardRef<ImageLabel, BoxProps>(
                     value={theme.components.box.boxShadow}
                     name={`${name}BoxShadow`}
                 />
-                <Padding resolvedPadding={SpacingHelper.GetResolvedPadding(theme, props as PaddingProps, theme.components.box.spacing, theme.components.box.padding)} />
+                <Padding resolvedPadding={SpacingHelper.GetResolvedPadding(theme, props as PaddingProps, theme.components.box.spacing, theme.components.box.padding)} mirror={props.mirror} />
 
                 <Corners radius={theme.components.box.cornerRadius} />
 

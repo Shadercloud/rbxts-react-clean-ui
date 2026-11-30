@@ -16,6 +16,7 @@
 - Gamepad selection props (`Selectable`, `SelectionImageObject`, `NextSelectionUp/Down/Left/Right`, `SelectionGroup`, `SelectionOrder`) are passed to the `TextBox`, as on `Input`.
 - The `TextBox` always has `MultiLine = true`, `TextWrapped = true`, `ClearTextOnFocus = false`, and text aligned top-left. Those props, along with `Text`, `FontFace`, `FontSize`, `LineHeight`, `TextScaled`, `TextTruncate` and the TextBox's size, are managed by the component. Any value passed for them is ignored.
 - There is no `validation`, `min`/`max` or `icon`. Those are `Input` features for single-line values.
+- `mirror?: boolean` (`MirrorElementProps`, mirrored by default): `mirror={false}` keeps this component's layout left-to-right under a `"rtl"` direction. See [Right-to-left](#right-to-left) and the shared rules in [Input](./index.md#right-to-left).
 
 ## Size
 
@@ -83,6 +84,16 @@ As on `Input`: activating the paired `Fieldset.Label` calls `CaptureFocus()` on 
 - `resolveTextareaCaretLineText(text, cursorPosition)`: `resolveTextareaCaretText` plus the rest of the caret's word (the bytes from `cursorPosition` up to, not including, the next ASCII whitespace byte, or the end of the text). Nothing is added when the caret is at the start of the text or of a line. Measuring this puts the caret on the line its word is drawn on. It is byte-safe, because a whitespace byte is never part of a multi-byte UTF-8 character. Returns `undefined` when `cursorPosition < 1`.
 - `resolveTextareaLength(text)`, `trimTextareaText(text, maxLength?)`, `formatTextareaCount(length, maxLength?)`: the counting, trimming and counter formatting described above.
 - `TEXTAREA_DEFAULT_ROWS` (`4`).
+
+## Right-to-left
+
+Under `"rtl"` (and `mirror !== false`):
+
+- The `TextBox`'s `TextXAlignment` is `Right`, and it is offset by the right padding instead of the left (`Position` X is `padding.right`), so the insets are mirrored.
+- The counter is left-aligned (its `align="Right"` is read as end by `Text`, which receives `mirror`).
+- The scrollbar side follows `Scroller`.
+
+`TextDirection` on the `TextBox` follows the direction, not `mirror`: `RightToLeft` when the current text (or a string placeholder while empty) has a right-to-left letter, otherwise `Auto`; unset under `"ltr"`. The caret is the engine's, and the caret-follow scrolling is vertical only, so nothing there needs mirroring.
 
 ## Story
 
@@ -176,3 +187,5 @@ A fixed-width container with one `Textarea` at `rows={4}`, pre-filled with enoug
 - Gamepad scrolling reads `Thumbstick2` from `CustomInputService.InputChanged` (so it works in ui-labs stories), and moves `CanvasPosition` on `Heartbeat`, only while the field is focused. The left stick is left alone, because console on-screen keyboards use it.
 - The root is always a wrapper `Frame` (unlike `Input`, whose root is the themed `ImageLabel`), so the tree doesn't change shape when `showCount` toggles. For the same reason, min/max height clamp the computed field height, and only min/max width go into `SizeConstraint`: the root's height is derived from the field height, so a separate height constraint on it would only fight that value.
 - `height` accepts pixels only. A `%` height on `Field` would be relative to the auto-sized root, which is circular.
+- RTL: the hidden measure labels (`TextMeasure`, `CaretProbe`, `LineProbe`) keep `TextXAlignment.Left` and no `TextDirection`: they only measure heights, and their text is written imperatively, so a render-time direction would be stale.
+- RTL: the `TextBox` `Position` swaps `padding.left`/`padding.right` itself on `dir.mirrored`. This is not the `Padding` decorator, so there's no double flip.

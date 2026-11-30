@@ -1,13 +1,14 @@
 import React from "@rbxts/react";
 import { Icon } from "../Surface";
 import { CleanThemeContext } from "../../Contexts";
+import { useDirection } from "../../Contexts/direction.context";
 import { FieldsetContext, HStack } from "../Layout";
 import { Text } from "../Typography";
 import { Corners, Gradient, Padding } from "../Decorator";
 import { ColorHelper, CssHelper, SpacingHelper, TypographyHelper } from "../../Helpers";
-import { BackgroundElementProps, IconName, Intent, IntentElementProps, PaddingProps, ScalableElementProps, SpacedElementProps } from "../../Interfaces";
+import { BackgroundElementProps, IconName, Intent, IntentElementProps, MirrorElementProps, PaddingProps, ScalableElementProps, SpacedElementProps } from "../../Interfaces";
 
-interface CheckboxProps extends IntentElementProps, PaddingProps, BackgroundElementProps, SpacedElementProps, ScalableElementProps {
+interface CheckboxProps extends IntentElementProps, PaddingProps, BackgroundElementProps, SpacedElementProps, ScalableElementProps, MirrorElementProps {
     checked?: boolean;
     defaultChecked?: boolean;
     onChange?: (value: boolean) => void;
@@ -24,6 +25,7 @@ export function Checkbox(props: CheckboxProps) {
     const theme = React.useContext(CleanThemeContext);
     const fieldset = React.useContext(FieldsetContext);
     const disabled = props.disabled === true || fieldset?.disabled === true;
+    const dir = useDirection(props.mirror);
 
     const controlled = props.checked !== undefined;
     const [internalChecked, setInternalChecked] = React.useState(props.defaultChecked ?? false);
@@ -74,7 +76,7 @@ export function Checkbox(props: CheckboxProps) {
         key={props.label !== undefined ? "CheckboxBox" : props.name ?? "Checkbox"}
         Size={UDim2.fromOffset(0, 0)}
         AutomaticSize={Enum.AutomaticSize.XY}
-        LayoutOrder={props.label !== undefined ? 1 : undefined}
+        LayoutOrder={props.label !== undefined ? dir.flipLayoutOrder(1) : undefined}
         Active={disabled ? false : undefined}
         Event={{
             Activated: () => {
@@ -121,10 +123,11 @@ export function Checkbox(props: CheckboxProps) {
         />
 
 
-        <Padding resolvedPadding={SpacingHelper.GetResolvedPadding(theme, props, theme.components.checkbox.spacing, theme.components.checkbox.padding)} />
+        <Padding resolvedPadding={SpacingHelper.GetResolvedPadding(theme, props, theme.components.checkbox.spacing, theme.components.checkbox.padding)} mirror={props.mirror} />
         <Icon
             name="CheckboxIcon"
             scale={props.scale}
+            mirror={props.mirror}
             icon={checked ? props['icon-checked'] ?? "check" : props['icon-unchecked']}
             ImageTransparency={disabled ? dim(0) : undefined}
             color={
@@ -154,12 +157,13 @@ export function Checkbox(props: CheckboxProps) {
             <HStack
                 valign="Center"
                 Wraps={false}
+                mirror={props.mirror}
                 Padding={new UDim(0, labelTheme?.gap ?? math.ceil(SpacingHelper.GetPadding(theme, props.scale, theme.components.checkbox.spacing) / 2))}
             />
             {box}
             <imagebutton
                 key="CheckboxLabel"
-                LayoutOrder={2}
+                LayoutOrder={dir.flipLayoutOrder(2)}
                 Size={UDim2.fromOffset(0, 0)}
                 AutomaticSize={Enum.AutomaticSize.XY}
                 BackgroundTransparency={1}
@@ -176,6 +180,7 @@ export function Checkbox(props: CheckboxProps) {
                     name="CheckboxLabelText"
                     text={props.label}
                     TextWrap={false}
+                    mirror={props.mirror}
                     typography={TypographyHelper.getTypography(theme, props.scale, labelTheme?.typography)}
                     TextColor3={labelTheme?.textColor}
                     TextTransparency={disabled ? dim(0) : undefined}

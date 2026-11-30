@@ -352,6 +352,16 @@ A `Change` handler can also be supplied to react to native property-changed even
 />
 ```
 
+## Right-to-left
+
+Under a right-to-left direction:
+
+* `TextXAlignment` is read as start and end. The default `Left` becomes `Right`, an explicit `Right` becomes `Left`, and `Center` stays centred.
+* The `icon` moves to the right of the field, and a directional icon is swapped for its partner.
+* Padding and the box shadow mirror.
+
+The `TextBox`'s `TextDirection` is `RightToLeft` while the text, or the placeholder while the field is empty, contains a right-to-left letter, and `Auto` otherwise. This follows the provider's direction even with `mirror={false}`. The caret and selection are Roblox's own and follow the text direction and alignment. See [Right-to-Left Layouts](/right_to_left).
+
 ## Props
 
 | Prop                | Type                                      | Default                  | Description                                                        |
@@ -374,6 +384,7 @@ A `Change` handler can also be supplied to react to native property-changed even
 | `PlaceholderColor3` | `Color3`                                  | Roblox default           | Controls the placeholder text color.                               |
 | `TextScaled`        | `boolean`                                 | Roblox default           | Enables Roblox text scaling.                                       |
 | `Change`            | `React.InstanceChangeEvent<TextBox>`      | `undefined`              | Native property-changed handlers, merged with the component's internal validation. |
+| `mirror` | `boolean` | `true` | Mirrors the input under a right-to-left direction. `false` keeps it left to right. See [Right-to-left](#right-to-left). |
 
 All other compatible native `TextBox` properties are also accepted.
 

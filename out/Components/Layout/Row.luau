@@ -6,13 +6,19 @@ local _Contexts = TS.import(script, script.Parent.Parent.Parent, "Contexts")
 local CleanThemeContext = _Contexts.CleanThemeContext
 local RowContext = _Contexts.RowContext
 local useUiScale = _Contexts.useUiScale
+local useDirection = TS.import(script, script.Parent.Parent.Parent, "Contexts", "direction.context").useDirection
 local _ = TS.import(script, script.Parent.Parent.Parent, "Helpers")
 local BreakpointHelper = _.BreakpointHelper
 local SpacingHelper = _.SpacingHelper
 local toDesignPixels = _.toDesignPixels
+local useMirroredChildOrder = TS.import(script, script.Parent, "Layout.mirror").useMirroredChildOrder
 local Row = React.forwardRef(function(props, ref)
 	local theme = React.useContext(CleanThemeContext)
 	local uiScale = useUiScale()
+	local dir = useDirection(props.mirror)
+	local _binding = useMirroredChildOrder(props.children, dir, true)
+	local children = _binding[1]
+	local layoutRef = _binding[2]
 	local screenWidth, setScreenWidth = React.useState(0)
 	local width = toDesignPixels(screenWidth, uiScale)
 	local breakpoints = props.breakpoints or theme.breakpoints
@@ -38,10 +44,12 @@ local Row = React.forwardRef(function(props, ref)
 	}
 	local _exp = React.createElement("uilistlayout", {
 		key = "RowLayout",
+		ref = layoutRef,
 		FillDirection = Enum.FillDirection.Horizontal,
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Padding = padding,
 		Wraps = true,
+		HorizontalAlignment = if dir.mirrored then dir.flipHorizontalAlignment(Enum.HorizontalAlignment.Left) else nil,
 	})
 	local _attributes_1 = {}
 	local _object = {
@@ -66,7 +74,7 @@ local Row = React.forwardRef(function(props, ref)
 	_object.padding = padding
 	_object.breakpoint = BreakpointHelper:getBreakpoint(width, breakpoints)
 	_attributes_1.value = _object
-	return React.createElement("frame", _attributes, _exp, React.createElement(RowContext.Provider, _attributes_1, props.children))
+	return React.createElement("frame", _attributes, _exp, React.createElement(RowContext.Provider, _attributes_1, children))
 end)
 return {
 	Row = Row,

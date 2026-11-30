@@ -3,13 +3,15 @@ import { Box, BoxProps } from "./Box";
 import { Container, FlexItem, VStack } from "../Layout";
 import { ColorHelper, CssHelper, SizeHelper, SpacingHelper, toDesignPixels } from "../../Helpers";
 import { CleanThemeContext, useUiScale } from "../../Contexts";
+import { DirectionValue, useDirection } from "../../Contexts/direction.context";
 import { Padding } from "../Decorator";
-import { CssPadding, Intent, IntentElementProps, PaddingProps, PositionElementProps, ResolvedPadding, SizeElementProps, SpacedElementProps, ZIndexElementProps } from "../../Interfaces";
+import { CornerName, CssPadding, Intent, IntentElementProps, PaddingProps, PositionElementProps, ResolvedPadding, SizeElementProps, SpacedElementProps, ZIndexElementProps } from "../../Interfaces";
 import { CssPosition } from "../../Theme";
 
 
 interface CardContextValue {
     intent?: Intent;
+    mirror?: boolean;
     reportOverlayHeaderRect?: (absolutePosition: Vector2, absoluteSize: Vector2) => void;
     reportOverlayFooterRect?: (absolutePosition: Vector2, absoluteSize: Vector2) => void;
 }
@@ -64,6 +66,7 @@ function resolveCssPositionOffset(position: CssPosition): { Position: UDim2; Anc
 function resolveOverlayPosition(
     props: PositionElementProps & ZIndexElementProps & { overlay?: boolean },
     themePosition: CssPosition | undefined,
+    dir: DirectionValue,
 ): { overlay: boolean; positionProps: PositionElementProps & ZIndexElementProps & Pick<SizeElementProps, "Size" | "AutomaticSize"> } {
     const overlay = props.overlay ?? (themePosition?.position === "absolute");
 
@@ -96,8 +99,8 @@ function resolveOverlayPosition(
         return {
             overlay,
             positionProps: {
-                Position: resolved.Position,
-                AnchorPoint: resolved.AnchorPoint,
+                Position: dir.flipPosition(resolved.Position),
+                AnchorPoint: dir.flipAnchorPoint(resolved.AnchorPoint),
                 ZIndex: props.ZIndex ?? resolved.ZIndex ?? 2,
                 Size: resolved.Size,
                 AutomaticSize: resolved.AutomaticSize,
@@ -124,6 +127,7 @@ export const CardHeader = React.forwardRef<ImageLabel, CardHeaderProps>(
     (props, ref) => {
         const theme = React.useContext(CleanThemeContext);
         const card = React.useContext(CardContext);
+        const dir = useDirection(card.mirror);
         const intent = ColorHelper.getIntentColors(theme, props.intent ?? card.intent ?? "primary", "default", theme.components.card.header.intents);
         const padding = SpacingHelper.GetResolvedPadding(theme, props as PaddingProps, theme.components.card.header.spacing, theme.components.card.header.padding, "md");
         const corners = CssHelper.parseCssSize(SizeHelper.resolveRadius(theme, theme.components.card.cornerRadius));
@@ -133,12 +137,14 @@ export const CardHeader = React.forwardRef<ImageLabel, CardHeaderProps>(
         const topRightRadius = headerCorners?.topRight !== undefined ? CssHelper.parseCssSize(SizeHelper.resolveRadius(theme, headerCorners.topRight)) : corners;
         const bottomLeftRadius = headerCorners?.bottomLeft !== undefined ? CssHelper.parseCssSize(SizeHelper.resolveRadius(theme, headerCorners.bottomLeft)) : noCorner;
         const bottomRightRadius = headerCorners?.bottomRight !== undefined ? CssHelper.parseCssSize(SizeHelper.resolveRadius(theme, headerCorners.bottomRight)) : noCorner;
-        const { overlay, positionProps } = resolveOverlayPosition(props, theme.components.card.header.position);
+        const { overlay, positionProps } = resolveOverlayPosition(props, theme.components.card.header.position, dir);
+        const radii: { [corner in CornerName]: UDim } = { TopLeft: topLeftRadius, TopRight: topRightRadius, BottomLeft: bottomLeftRadius, BottomRight: bottomRightRadius };
         return <Container
             name="CardHeader"
             ref={ref}
             {...props}
             {...positionProps}
+            mirror={card.mirror}
             padding={undefined}
             Size={positionProps.Size ?? UDim2.fromScale(0, 0)}
             AutomaticSize={positionProps.AutomaticSize ?? Enum.AutomaticSize.XY}
@@ -152,9 +158,9 @@ export const CardHeader = React.forwardRef<ImageLabel, CardHeaderProps>(
                 AbsoluteSize: (instance) => card.reportOverlayHeaderRect!(instance.AbsolutePosition, instance.AbsoluteSize),
             } : undefined}
         >
-            <Padding resolvedPadding={padding} />
+            <Padding resolvedPadding={padding} mirror={card.mirror} />
             <uistroke key="Stroke" Thickness={theme.components.card.header.borderThickness ?? theme.components.card.borderThickness} Color={intent.borderColor} BorderStrokePosition={Enum.BorderStrokePosition.Inner} />
-            <uicorner key="Corners" TopLeftRadius={topLeftRadius} TopRightRadius={topRightRadius} BottomLeftRadius={bottomLeftRadius} BottomRightRadius={bottomRightRadius} />
+            <uicorner key="Corners" TopLeftRadius={radii[dir.flipCorner("TopLeft")]} TopRightRadius={radii[dir.flipCorner("TopRight")]} BottomLeftRadius={radii[dir.flipCorner("BottomLeft")]} BottomRightRadius={radii[dir.flipCorner("BottomRight")]} />
             {props.children}
         </Container>
     });
@@ -164,17 +170,19 @@ export const CardBody = React.forwardRef<ImageLabel, CardBodyProps>(
     (props, ref) => {
         const theme = React.useContext(CleanThemeContext);
 
+        const card = React.useContext(CardContext);
         const paddingSourceProps = props as PaddingProps;
 
-        return <FlexItem>
+        return <FlexItem mirror={props.mirror ?? card.mirror}>
             <Container
                 name="CardBody"
                 ref={ref}
                 Size={SizeHelper.GetSize(props, UDim2.fromScale(0, 0))}
                 {...props}
+                mirror={props.mirror ?? card.mirror}
                 padding={undefined}
                 AutomaticSize={Enum.AutomaticSize.XY}>
-                <Padding resolvedPadding={SpacingHelper.GetResolvedPadding(theme, paddingSourceProps, theme.components.card.body?.spacing, theme.components.card.body?.padding)} />
+                <Padding resolvedPadding={SpacingHelper.GetResolvedPadding(theme, paddingSourceProps, theme.components.card.body?.spacing, theme.components.card.body?.padding)} mirror={props.mirror ?? card.mirror} />
                 {props.children}
             </Container>
         </FlexItem>
@@ -190,6 +198,7 @@ export const CardFooter = React.forwardRef<ImageLabel, CardFooterProps>(
     (props, ref) => {
         const theme = React.useContext(CleanThemeContext);
         const card = React.useContext(CardContext);
+        const dir = useDirection(card.mirror);
         const intent = ColorHelper.getIntentColors(theme, props.intent ?? card.intent ?? "primary", "default", theme.components.card.footer.intents);
         const padding = SpacingHelper.GetResolvedPadding(theme, props as PaddingProps, theme.components.card.footer.spacing, theme.components.card.footer.padding, "md");
         const corners = CssHelper.parseCssSize(SizeHelper.resolveRadius(theme, theme.components.card.cornerRadius));
@@ -199,12 +208,14 @@ export const CardFooter = React.forwardRef<ImageLabel, CardFooterProps>(
         const topRightRadius = footerCorners?.topRight !== undefined ? CssHelper.parseCssSize(SizeHelper.resolveRadius(theme, footerCorners.topRight)) : noCorner;
         const bottomLeftRadius = footerCorners?.bottomLeft !== undefined ? CssHelper.parseCssSize(SizeHelper.resolveRadius(theme, footerCorners.bottomLeft)) : corners;
         const bottomRightRadius = footerCorners?.bottomRight !== undefined ? CssHelper.parseCssSize(SizeHelper.resolveRadius(theme, footerCorners.bottomRight)) : corners;
-        const { overlay, positionProps } = resolveOverlayPosition(props, theme.components.card.footer.position);
+        const { overlay, positionProps } = resolveOverlayPosition(props, theme.components.card.footer.position, dir);
+        const radii: { [corner in CornerName]: UDim } = { TopLeft: topLeftRadius, TopRight: topRightRadius, BottomLeft: bottomLeftRadius, BottomRight: bottomRightRadius };
         return <Container
             name="CardFooter"
             ref={ref}
             {...props}
             {...positionProps}
+            mirror={card.mirror}
             padding={undefined}
             Size={positionProps.Size ?? UDim2.fromScale(0, 0)}
             AutomaticSize={positionProps.AutomaticSize ?? Enum.AutomaticSize.XY}
@@ -218,9 +229,9 @@ export const CardFooter = React.forwardRef<ImageLabel, CardFooterProps>(
                 AbsoluteSize: (instance) => card.reportOverlayFooterRect!(instance.AbsolutePosition, instance.AbsoluteSize),
             } : undefined}
         >
-            <Padding resolvedPadding={padding} />
+            <Padding resolvedPadding={padding} mirror={card.mirror} />
             <uistroke key="Stroke" Thickness={theme.components.card.footer.borderThickness ?? theme.components.card.borderThickness} Color={intent.borderColor} BorderStrokePosition={Enum.BorderStrokePosition.Inner} />
-            <uicorner key="Corners" TopLeftRadius={topLeftRadius} TopRightRadius={topRightRadius} BottomLeftRadius={bottomLeftRadius} BottomRightRadius={bottomRightRadius} />
+            <uicorner key="Corners" TopLeftRadius={radii[dir.flipCorner("TopLeft")]} TopRightRadius={radii[dir.flipCorner("TopRight")]} BottomLeftRadius={radii[dir.flipCorner("BottomLeft")]} BottomRightRadius={radii[dir.flipCorner("BottomRight")]} />
             {props.children}
         </Container>
     });
@@ -262,10 +273,11 @@ const Card = React.forwardRef<ImageLabel, CardProps>(
         const contextValue = React.useMemo<CardContextValue>(
             () => ({
                 intent: props.intent,
+                mirror: props.mirror,
                 reportOverlayHeaderRect,
                 reportOverlayFooterRect,
             }),
-            [props.intent, reportOverlayHeaderRect, reportOverlayFooterRect],
+            [props.intent, props.mirror, reportOverlayHeaderRect, reportOverlayFooterRect],
         );
 
         const intent = ColorHelper.getIntentColors(theme, props.intent ?? "primary", "default", theme.components.card.header.intents);
@@ -348,7 +360,7 @@ const Card = React.forwardRef<ImageLabel, CardProps>(
                 center={undefined}
                 spacing="None"
                 border-color={intent.borderColor}>
-                <VStack spacing="None">
+                <VStack spacing="None" mirror={props.mirror}>
                     {flowChildren}
                 </VStack>
             </Box>
@@ -395,7 +407,7 @@ const Card = React.forwardRef<ImageLabel, CardProps>(
         return (
             <CardContext.Provider value={contextValue}>
                 {isCentered ? (
-                    <Container name="CardCenterWrapper" Size={UDim2.fromScale(1, 1)} ZIndex={props.ZIndex} LayoutOrder={props.LayoutOrder}>
+                    <Container name="CardCenterWrapper" Size={UDim2.fromScale(1, 1)} ZIndex={props.ZIndex} LayoutOrder={props.LayoutOrder} mirror={props.mirror}>
                         <uilistlayout
                             key="CenterLayout"
                             FillDirection={Enum.FillDirection.Horizontal}

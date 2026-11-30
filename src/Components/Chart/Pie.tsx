@@ -4,7 +4,7 @@ import { BoxShadow, Corners, Padding } from "../Decorator";
 import { CleanThemeContext } from "../../Contexts";
 import { Text } from "../Typography";
 import { CssHelper, SpacingHelper, TypographyHelper } from "../../Helpers";
-import { ScaleSize } from "../../Interfaces";
+import { MirrorElementProps, ScaleSize } from "../../Interfaces";
 
 export type PieLabel = {
     text?: string;
@@ -20,7 +20,7 @@ export type PieValue = {
     label?: string | PieLabel;
 };
 
-export interface PieProps {
+export interface PieProps extends MirrorElementProps {
     key?: string;
     name?: string;
     values: PieValue[];
@@ -178,6 +178,7 @@ export function Pie(props: PieProps) {
                     >
                         <Text
                             name="PieLabelText"
+                            mirror={props.mirror}
                             text={text}
                             typography={TypographyHelper.getTypography(
                                 theme,
@@ -204,6 +205,7 @@ export function Pie(props: PieProps) {
                         />
 
                         <Padding
+                            mirror={props.mirror}
                             resolvedPadding={SpacingHelper.ResolveNumberPadding(
                                 SpacingHelper.GetPadding(
                                     theme,
@@ -213,7 +215,7 @@ export function Pie(props: PieProps) {
                             )}
                         />
 
-                        <BoxShadow />
+                        <BoxShadow mirror={props.mirror} />
                     </frame>,
                 );
             } else if (label.content !== undefined) {
@@ -248,7 +250,7 @@ export function Pie(props: PieProps) {
                 resolvedPadding.top = math.max(0, resolvedPadding.top - shadowParsed.offset.Y.Offset);
                 resolvedPadding.bottom += shadowParsed.offset.Y.Offset;
 
-                shadowPadding = <Padding resolvedPadding={resolvedPadding} />
+                shadowPadding = <Padding resolvedPadding={resolvedPadding} mirror={props.mirror} />
             }
         }
     }
@@ -335,7 +337,7 @@ export function Pie(props: PieProps) {
                 {labels}
 
                 {theme.components.charts.pie.boxShadow !== undefined &&
-                    <BoxShadow completeShadow={theme.components.charts.pie.boxShadow} />
+                    <BoxShadow completeShadow={theme.components.charts.pie.boxShadow} mirror={props.mirror} />
                 }
                 <uicorner key="Corners" CornerRadius={new UDim(1, 0)} />
             </frame>

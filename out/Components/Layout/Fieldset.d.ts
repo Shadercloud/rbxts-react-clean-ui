@@ -1,12 +1,13 @@
 import React from "@rbxts/react";
-import { Breakpoint, BreakPointElementProps } from "../../Interfaces";
+import { Breakpoint, BreakPointElementProps, MirrorElementProps } from "../../Interfaces";
 export interface FieldsetContextValue {
     disabled: boolean;
     checkbox: boolean;
     labelActivated: BindableEvent;
+    mirror?: boolean;
 }
 export declare const FieldsetContext: React.Context<FieldsetContextValue | undefined>;
-interface FieldsetProps extends BreakPointElementProps {
+interface FieldsetProps extends BreakPointElementProps, MirrorElementProps {
     disabled?: boolean;
     checkbox?: boolean;
     wrap?: Breakpoint;
@@ -14,6 +15,7 @@ interface FieldsetProps extends BreakPointElementProps {
 }
 interface FieldsetSlotProps {
     children?: React.ReactNode;
+    LayoutOrder?: number;
 }
 declare function FieldsetLabel(props: FieldsetSlotProps): React.JSX.Element;
 declare function FieldsetControl(props: FieldsetSlotProps): React.JSX.Element;

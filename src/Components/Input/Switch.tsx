@@ -1,12 +1,13 @@
 import React from "@rbxts/react";
 import { useTween } from "@rbxts/react-ripple";
 import { CleanThemeContext } from "../../Contexts";
+import { useDirection } from "../../Contexts/direction.context";
 import { FieldsetContext } from "../Layout";
 import { Corners, BoxShadow } from "../Decorator";
 import { ColorHelper, SizeHelper } from "../../Helpers";
-import { BackgroundElementProps, IntentElementProps, ZIndexElementProps } from "../../Interfaces";
+import { BackgroundElementProps, IntentElementProps, MirrorElementProps, ZIndexElementProps } from "../../Interfaces";
 
-export interface SwitchProps extends IntentElementProps, BackgroundElementProps, ZIndexElementProps {
+export interface SwitchProps extends IntentElementProps, BackgroundElementProps, ZIndexElementProps, MirrorElementProps {
     checked?: boolean;
     defaultChecked?: boolean;
     onChange?: (value: boolean) => void;
@@ -27,6 +28,7 @@ export function Switch(props: SwitchProps) {
     const fieldset = React.useContext(FieldsetContext);
     const disabled = props.disabled === true || fieldset?.disabled === true;
     const switchTheme = theme.components.switch;
+    const dir = useDirection(props.mirror);
 
     const controlled = props.checked !== undefined;
     const [internalChecked, setInternalChecked] = React.useState(props.defaultChecked ?? false);
@@ -100,7 +102,7 @@ export function Switch(props: SwitchProps) {
     const thumbOnX = trackWidth.sub(inset).sub(thumbDiameter);
 
     const thumbPosition = progress.map((value) =>
-        new UDim2(lerpUDim(thumbOffX, thumbOnX, value), new UDim(0.5, 0)));
+        dir.flipPosition(new UDim2(lerpUDim(thumbOffX, thumbOnX, value), new UDim(0.5, 0))));
 
     return (
         <imagebutton
@@ -135,7 +137,7 @@ export function Switch(props: SwitchProps) {
             <frame
                 key="Thumb"
                 Position={thumbPosition}
-                AnchorPoint={new Vector2(0, 0.5)}
+                AnchorPoint={dir.flipAnchorPoint(new Vector2(0, 0.5))}
                 Size={new UDim2(thumbDiameter, thumbDiameter)}
                 BackgroundColor3={switchTheme.thumb.backgroundColor}
                 BackgroundTransparency={
@@ -153,7 +155,7 @@ export function Switch(props: SwitchProps) {
 
                 <Corners radius={switchTheme.thumb.cornerRadius} />
 
-                <BoxShadow box-shadow={switchTheme.thumb.boxShadow} />
+                <BoxShadow box-shadow={switchTheme.thumb.boxShadow} mirror={props.mirror} />
             </frame>
         </imagebutton>
     );

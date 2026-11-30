@@ -2,6 +2,8 @@ import React, { Binding } from "@rbxts/react";
 import { Container, ContainerProps } from "./Container";
 import { Group, GroupContext } from "./Group";
 import { SizeHelper } from "../../Helpers/";
+import { useDirection } from "../../Contexts/direction.context";
+import { mirrorHorizontalAlignment } from "./Layout.mirror";
 
 interface FlexItemProps extends ContainerProps {
     children?: React.ReactNode;
@@ -18,6 +20,8 @@ interface FlexItemProps extends ContainerProps {
 export const FlexItem = React.forwardRef<ImageLabel, FlexItemProps>(
     (props, ref) => {
         const group = React.useContext(GroupContext);
+        const dir = useDirection(props.mirror);
+        const align = mirrorHorizontalAlignment(props.align, dir);
 
         const flexItem = (
             <uiflexitem
@@ -40,7 +44,7 @@ export const FlexItem = React.forwardRef<ImageLabel, FlexItemProps>(
                             key="FlexItemLayout"
                             HorizontalFlex={props.HorizontalFlex}
                             FillDirection={fillDirection}
-                            HorizontalAlignment={props.align} />
+                            HorizontalAlignment={align} />
                     )}
                     {props.children}
                 </Container>
@@ -63,7 +67,7 @@ export const FlexItem = React.forwardRef<ImageLabel, FlexItemProps>(
                     <uilistlayout
                         key="FlexItemLayout"
                         FillDirection={fillDirection}
-                        HorizontalAlignment={props.align} />
+                        HorizontalAlignment={align} />
                 )}
                 <Group.Element enabled={true}>
                     {props.layout !== false && (

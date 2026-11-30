@@ -19,6 +19,8 @@ local function FieldsetLabel(props)
 		mode = "Custom",
 		ShrinkRatio = 0,
 		GrowRatio = 0,
+		LayoutOrder = props.LayoutOrder,
+		mirror = context.mirror,
 	}, React.createElement("imagebutton", {
 		key = "FieldsetLabelButton",
 		Size = UDim2.fromOffset(0, 0),
@@ -43,6 +45,8 @@ local function FieldsetControl(props)
 		mode = "Custom",
 		ShrinkRatio = if context.checkbox then 0 else 1,
 		GrowRatio = if context.checkbox then 0 else 1,
+		LayoutOrder = props.LayoutOrder,
+		mirror = context.mirror,
 	}, props.children)
 end
 local Fieldset = React.forwardRef(function(props, ref)
@@ -71,8 +75,9 @@ local Fieldset = React.forwardRef(function(props, ref)
 		end
 		_object[_left_1] = _condition_1
 		_object.labelActivated = labelActivated
+		_object.mirror = props.mirror
 		return _object
-	end, { props.disabled, props.checkbox })
+	end, { props.disabled, props.checkbox, props.mirror })
 	local breakpoints = props.breakpoints or theme.breakpoints
 	local breakpoint = BreakpointHelper:getBreakpoint(width, breakpoints)
 	local wrap = BreakpointHelper:compare(breakpoint, "<=", props.wrap or "lg")
@@ -83,6 +88,7 @@ local Fieldset = React.forwardRef(function(props, ref)
 	end
 	_attributes.name = _condition
 	_attributes.ref = ref
+	_attributes.mirror = props.mirror
 	_attributes.Change = {
 		AbsoluteSize = function(instance)
 			setScreenWidth(instance.AbsoluteSize.X)
@@ -94,6 +100,7 @@ local Fieldset = React.forwardRef(function(props, ref)
 		Wraps = wrap,
 		valign = "Center",
 		HorizontalFlex = Enum.UIFlexAlignment.Fill,
+		mirror = props.mirror,
 	}, props.children)))
 end)
 Fieldset.Label = FieldsetLabel

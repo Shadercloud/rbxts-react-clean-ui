@@ -160,6 +160,14 @@ export function GroupedFlexItemExample() {
 
 Without `group`, or without a `Group` ancestor, `FlexItem` renders exactly as it does ungrouped.
 
+## Right-to-left
+
+Under a right-to-left direction, `align` is read as start and end: `"Left"` becomes `"Right"`, `"Right"` becomes `"Left"`, and `"Center"` stays centred. With no `align`, the children line up on the right. Positioning follows [`Container`](/components/layout/container#right-to-left).
+
+In the header example above, the `HStack` puts the title on the right, and `align="Right"` puts the refresh button at the left edge, the end of the line. You don't change the props for right-to-left. Set `mirror={false}` to use `align` as given.
+
+See [Right-to-Left Layouts](/right_to_left).
+
 ## Props
 
 ### FlexItem-specific props
@@ -175,6 +183,7 @@ Without `group`, or without a `Group` ancestor, `FlexItem` renders exactly as it
 | `direction` | `"horizontal" \| "vertical"` | `"horizontal"` | Sets the internal `UIListLayout`'s `FillDirection`. `"vertical"` stacks children top to bottom with no gap. |
 | `layout` | `boolean` | `true` | When `false`, no internal `UIListLayout` is rendered, so a child `VStack`/`HStack` can own the layout. `align`, `HorizontalFlex`, and `direction` then have no effect. |
 | `children` | `React.ReactNode` | `undefined` | Content laid out inside the `FlexItem` (horizontally by default). |
+| `mirror` | `boolean` | `true` | Mirrors the item's alignment and positioning under a right-to-left direction. `false` keeps it left to right. See [Right-to-left](#right-to-left). |
 
 ### Shared props
 

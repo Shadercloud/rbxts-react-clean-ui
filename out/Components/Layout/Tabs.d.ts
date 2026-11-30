@@ -1,11 +1,12 @@
 import React from "@rbxts/react";
-import { CssBackgroundGradient, IconName, PaddingProps, ScalableElementProps, ScaleSize } from "../../Interfaces";
+import { CssBackgroundGradient, IconName, MirrorElementProps, PaddingProps, ScalableElementProps, ScaleSize } from "../../Interfaces";
 import { CssBackgroundImage } from "../../Theme";
 interface TabTitleProps extends PaddingProps {
     value: string;
     text?: string;
     icon?: IconName;
     iconScale?: ScaleSize;
+    LayoutOrder?: number;
 }
 declare function TabTitle(props: TabTitleProps): React.JSX.Element;
 interface TabContentProps {
@@ -25,7 +26,7 @@ interface TabsBodyProps extends ScalableElementProps {
     LayoutOrder?: number;
 }
 declare const TabsBody: React.ForwardRefExoticComponent<TabsBodyProps & React.RefAttributes<ImageLabel>>;
-export interface TabsProps {
+export interface TabsProps extends MirrorElementProps {
     children?: React.ReactNode;
     defaultValue?: string;
     value?: string;

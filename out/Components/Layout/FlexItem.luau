@@ -6,8 +6,12 @@ local _Group = TS.import(script, script.Parent, "Group")
 local Group = _Group.Group
 local GroupContext = _Group.GroupContext
 local SizeHelper = TS.import(script, script.Parent.Parent.Parent, "Helpers").SizeHelper
+local useDirection = TS.import(script, script.Parent.Parent.Parent, "Contexts", "direction.context").useDirection
+local mirrorHorizontalAlignment = TS.import(script, script.Parent, "Layout.mirror").mirrorHorizontalAlignment
 local FlexItem = React.forwardRef(function(props, ref)
 	local group = React.useContext(GroupContext)
+	local dir = useDirection(props.mirror)
+	local align = mirrorHorizontalAlignment(props.align, dir)
 	local flexItem = (React.createElement("uiflexitem", {
 		key = "FlexItemConstraint",
 		FlexMode = props.mode or "Grow",
@@ -29,7 +33,7 @@ local FlexItem = React.forwardRef(function(props, ref)
 			key = "FlexItemLayout",
 			HorizontalFlex = props.HorizontalFlex,
 			FillDirection = fillDirection,
-			HorizontalAlignment = props.align,
+			HorizontalAlignment = align,
 		})), props.children)
 	end
 	local usesGroupWidth = props.Size == nil and props.width == nil and props.height == nil
@@ -47,7 +51,7 @@ local FlexItem = React.forwardRef(function(props, ref)
 	return React.createElement(Container, _attributes, flexItem, props.layout ~= false and (React.createElement("uilistlayout", {
 		key = "FlexItemLayout",
 		FillDirection = fillDirection,
-		HorizontalAlignment = props.align,
+		HorizontalAlignment = align,
 	})), React.createElement(Group.Element, {
 		enabled = true,
 	}, props.layout ~= false and (React.createElement("uilistlayout", {

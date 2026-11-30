@@ -4,6 +4,7 @@ local React = TS.import(script, TS.getModule(script, "@rbxts", "react"))
 local _Contexts = TS.import(script, script.Parent.Parent.Parent, "Contexts")
 local CleanThemeContext = _Contexts.CleanThemeContext
 local useUiScale = _Contexts.useUiScale
+local useDirection = TS.import(script, script.Parent.Parent.Parent, "Contexts", "direction.context").useDirection
 local _ = TS.import(script, script.Parent.Parent.Parent, "Helpers")
 local BreakpointHelper = _.BreakpointHelper
 local SizeHelper = _.SizeHelper
@@ -40,7 +41,7 @@ local function GridCell(props)
 	return React.createElement("frame", {
 		key = "GridCell",
 		ref = measurementRef,
-		LayoutOrder = props.index,
+		LayoutOrder = props.layoutOrder,
 		Size = UDim2.new(props.width, UDim.new(0, if props.locked then props.height else 0)),
 		AutomaticSize = if props.locked then Enum.AutomaticSize.None else Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
@@ -54,6 +55,7 @@ end
 local Grid = React.forwardRef(function(props, ref)
 	local theme = React.useContext(CleanThemeContext)
 	local uiScale = useUiScale()
+	local dir = useDirection(props.mirror)
 	local screenWidth, setScreenWidth = React.useState(0)
 	local heights, setHeights = React.useState({
 		key = "",
@@ -153,12 +155,15 @@ local Grid = React.forwardRef(function(props, ref)
 		FillDirection = Enum.FillDirection.Horizontal,
 		FillDirectionMaxCells = cols,
 		SortOrder = Enum.SortOrder.LayoutOrder,
+		StartCorner = if dir.mirrored then dir.flipStartCorner(Enum.StartCorner.TopLeft) else nil,
+		HorizontalAlignment = if dir.mirrored then dir.flipHorizontalAlignment(Enum.HorizontalAlignment.Left) else nil,
 	})) else (React.createElement("uilistlayout", {
 		key = "GridMeasureLayout",
 		FillDirection = Enum.FillDirection.Horizontal,
 		Wraps = true,
 		Padding = UDim.new(0, gap),
 		SortOrder = Enum.SortOrder.LayoutOrder,
+		HorizontalAlignment = if dir.mirrored then dir.flipHorizontalAlignment(Enum.HorizontalAlignment.Left) else nil,
 	})), React.Children.map(props.children, function(child)
 		local _original = cellIndex
 		cellIndex += 1
@@ -166,6 +171,7 @@ local Grid = React.forwardRef(function(props, ref)
 		return React.createElement(GridCell, {
 			key = index,
 			index = index,
+			layoutOrder = if locked then index else dir.flipLayoutOrder(index),
 			width = cellWidth,
 			height = lockedHeight,
 			locked = locked,

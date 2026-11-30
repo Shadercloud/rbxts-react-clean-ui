@@ -1,9 +1,11 @@
 import React from "@rbxts/react";
 import { CleanThemeContext, useUiScale } from "../../Contexts";
-import { PositionElementProps, SizeElementProps, SpacedElementProps } from "../../Interfaces";
+import { useDirection } from "../../Contexts/direction.context";
+import { MirrorElementProps, PositionElementProps, SizeElementProps, SpacedElementProps } from "../../Interfaces";
 import { ElementHelper, SizeHelper, SpacingHelper, toDesignPixels } from "../../Helpers";
+import { mirrorPositionProps } from "./Layout.mirror";
 
-export interface ScrollerProps extends SizeElementProps, SpacedElementProps, PositionElementProps {
+export interface ScrollerProps extends SizeElementProps, SpacedElementProps, PositionElementProps, MirrorElementProps {
     children?: React.ReactNode;
     AutomaticSizeParent?: boolean;
     name?: string;
@@ -17,6 +19,8 @@ export const Scroller = React.forwardRef<ScrollingFrame, ScrollerProps>((props, 
     const theme = React.useContext(CleanThemeContext);
     const scrollerTheme = theme.components.scroller;
     const uiScale = useUiScale();
+    const dir = useDirection(props.mirror);
+    const positionProps = mirrorPositionProps(props, dir);
 
     const thickness = math.max(0, scrollerTheme.thickness ?? 12);
     const [isScrolling, setIsScrolling] = React.useState(false);
@@ -64,8 +68,10 @@ export const Scroller = React.forwardRef<ScrollingFrame, ScrollerProps>((props, 
             const length = math.min(windowHeight, math.max(thickness, (windowHeight * windowHeight) / canvasHeight));
             const progress = math.clamp(toDesignPixels(frame.CanvasPosition.Y, uiScale) / maxScroll, 0, 1);
 
+            const [thumbScale, thumbOffset] = dir.flipPositionX(1, -thickness);
+
             thumb.Size = new UDim2(0, thickness, 0, length);
-            thumb.Position = new UDim2(1, -thickness, 0, progress * (windowHeight - length));
+            thumb.Position = new UDim2(thumbScale, thumbOffset, 0, progress * (windowHeight - length));
             thumb.Visible = true;
         };
 
@@ -123,7 +129,7 @@ export const Scroller = React.forwardRef<ScrollingFrame, ScrollerProps>((props, 
             windowConn.Disconnect();
             positionConn.Disconnect();
         };
-    }, [decorated, hasCustomThumb, thickness, uiScale]);
+    }, [decorated, hasCustomThumb, thickness, uiScale, dir]);
 
     const gutter = math.max(0, scrollerTheme.gutter ?? thickness + SpacingHelper.GetPadding(theme, props.spacing));
     const reserveGutter = props.stableGutter === true || isScrolling;
@@ -132,9 +138,9 @@ export const Scroller = React.forwardRef<ScrollingFrame, ScrollerProps>((props, 
         <scrollingframe
             key={decorated ? "ScrollingFrame" : props.name ?? "Scroller"}
             ref={setFrame}
-            AnchorPoint={decorated ? undefined : SizeHelper.GetAnchor(props)}
+            AnchorPoint={decorated ? undefined : SizeHelper.GetAnchor(positionProps)}
             AutomaticSize={decorated ? undefined : SizeHelper.GetAutoSize(props, Enum.AutomaticSize.None)}
-            Position={decorated ? undefined : SizeHelper.GetPosition(props)}
+            Position={decorated ? undefined : SizeHelper.GetPosition(positionProps)}
             Size={decorated ? UDim2.fromScale(1, 1) : SizeHelper.GetSize(props, UDim2.fromScale(1, 1))}
             ZIndex={decorated ? 2 : undefined}
             BorderSizePixel={0}
@@ -145,11 +151,17 @@ export const Scroller = React.forwardRef<ScrollingFrame, ScrollerProps>((props, 
             BackgroundTransparency={1}
             ScrollBarThickness={thickness}
             VerticalScrollBarInset={Enum.ScrollBarInset.None}
+            VerticalScrollBarPosition={dir.flipVerticalScrollBarPosition(undefined)}
             AutomaticCanvasSize={Enum.AutomaticSize.Y}
         >
             {props.AutomaticSizeParent && <uilistlayout
                 key="AutomaticSizeLayout"
                 FillDirection={Enum.FillDirection.Horizontal}
+            />}
+            {dir.mirrored && <uipadding
+                key="ScrollerGutter"
+                PaddingLeft={new UDim(0, reserveGutter ? gutter : 0)}
+                PaddingRight={new UDim(0, reserveGutter ? -gutter : 0)}
             />}
             <frame
                 key="ScrollerContent"
@@ -168,9 +180,9 @@ export const Scroller = React.forwardRef<ScrollingFrame, ScrollerProps>((props, 
     return (
         <frame
             key={props.name ?? "Scroller"}
-            AnchorPoint={SizeHelper.GetAnchor(props)}
+            AnchorPoint={SizeHelper.GetAnchor(positionProps)}
             AutomaticSize={SizeHelper.GetAutoSize(props, Enum.AutomaticSize.None)}
-            Position={SizeHelper.GetPosition(props)}
+            Position={SizeHelper.GetPosition(positionProps)}
             Size={SizeHelper.GetSize(props, UDim2.fromScale(1, 1))}
             BackgroundTransparency={1}
             BorderSizePixel={0}
@@ -185,8 +197,8 @@ export const Scroller = React.forwardRef<ScrollingFrame, ScrollerProps>((props, 
             {hasTrack && (
                 <frame
                     key="ScrollerTrack"
-                    AnchorPoint={new Vector2(1, 0)}
-                    Position={UDim2.fromScale(1, 0)}
+                    AnchorPoint={dir.flipAnchorPoint(new Vector2(1, 0))}
+                    Position={dir.flipPosition(UDim2.fromScale(1, 0))}
                     Size={new UDim2(0, thickness, 1, 0)}
                     ZIndex={1}
                     Visible={isScrolling}
@@ -201,6 +213,7 @@ export const Scroller = React.forwardRef<ScrollingFrame, ScrollerProps>((props, 
                 <frame
                     key="ScrollerThumb"
                     ref={thumbRef}
+                    AnchorPoint={dir.mirrored ? dir.flipAnchorPoint(Vector2.zero) : undefined}
                     ZIndex={3}
                     Active={false}
                     BackgroundColor3={scrollerTheme.barColor}

@@ -22,6 +22,7 @@ export function resolveFieldStateStyle(states: FieldStateStyles | undefined, sta
 interface FieldBoxShadowProps {
     value?: CssShadow | CssBoxShadow;
     name?: string;
+    mirror?: boolean;
 }
 
 export function FieldBoxShadow(props: FieldBoxShadowProps) {
@@ -38,10 +39,10 @@ export function FieldBoxShadow(props: FieldBoxShadowProps) {
             return undefined;
         }
 
-        return <BoxShadow name={props.name} completeShadow={complete} />;
+        return <BoxShadow name={props.name} completeShadow={complete} mirror={props.mirror} />;
     }
 
-    return <BoxShadow name={props.name} value={value as CssShadow} />;
+    return <BoxShadow name={props.name} value={value as CssShadow} mirror={props.mirror} />;
 }
 
 interface FieldInnerShadowProps {

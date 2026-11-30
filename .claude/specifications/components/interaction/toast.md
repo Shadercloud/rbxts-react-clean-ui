@@ -11,6 +11,7 @@
 - `dismiss(id)` and `dismissAll()` remove toasts immediately from the provider's list. Because this unmounts the `Toast` instance directly, it does **not** play the fade-out animation — only a toast dismissed from within itself (auto-timeout or its own close button) fades out first. This distinction is real implementation behavior, not an oversight to fix.
 - `ToastContainer` (`ToastContainerProps extends SizeElementProps`) renders the live toast stack and is mounted automatically by `CleanUiProvider` unless its `toasts` prop is set to `false`.
 - `Toast` itself takes `ToastOptions` plus a required `onDismiss: () => void` callback; `ToastContainer` supplies `onDismiss` as `() => dismiss(toast.id)` for each rendered toast.
+- `ToastContainer` and `Toast` both take `mirror?: boolean` (`MirrorElementProps`, default on). `ToastContainer` passes its own `mirror` to every `Toast` it renders, so `mirror={false}` on the container keeps the whole stack left-to-right. `ToastOptions` has no `mirror`. See Right-to-left.
 
 ## Stacking and positioning
 
@@ -25,6 +26,16 @@
 - The toast surface is a `Box` colored from `ColorHelper.getIntentColors(theme, intent, "default", theme.components.toast.intents)` (background, border, text colors).
 - Default content (used whenever `children` is not supplied): a header row with an optional leading `Icon` (`scale="sm"`, tinted to the resolved text color), the `title` as `Text` styled from `theme.components.toast.header.typography`, and — when `dismissible` — a trailing close `Button` (`Button.Icon` with `icon="times"`) that triggers dismissal. A `description` row renders below the header when supplied, using the default body typography.
 - Supplying `children` replaces the entire default header/description layout; the surrounding `Box` and fade/status-bar behavior are unaffected.
+
+## Right-to-left
+
+Under `direction="rtl"` (see `DirectionContext` in `.claude/architecture/shared-modules.md`), unless `mirror={false}`:
+
+- `ToastContainer` is anchored at the mirrored corner: its `Position` and `AnchorPoint` are the left-to-right ones mirrored horizontally (position X becomes `(1 - scale, -offset)`, anchor X becomes `1 - x`, Y unchanged). The default top-left `UDim2.fromOffset(5, 5)` / `(0, 0)` becomes `UDim2.new(1, -5, 0, 5)` / `(1, 0)` (top-right). A theme `position` with `right` becomes the matching `left` placement, and so on. A `Binding` position or anchor is mirrored through `map`.
+- The default header row is reversed: the dismiss button is at the left edge, then the title, with the icon at the right end. Under rtl the header `HStack`'s layout gets `HorizontalAlignment = Right`, the `ToastIcon`, `ToastTitle` and dismiss `FlexItem` get `LayoutOrder` `-1`, `-2`, `-3`, and the dismiss `FlexItem`'s layout alignment is `Left` instead of `Right`.
+- The status bar is anchored at the right edge (`Position` X scale `1`, `AnchorPoint` X `1`), so it depletes towards the right (start) edge.
+- Text direction of the title and description is handled by `Text` itself. Stacking order (vertical) doesn't change.
+- Under `"ltr"` (or with no provider) none of these properties is set differently than before: the header `HorizontalAlignment` and the three `LayoutOrder`s stay unset.
 
 ## Duration and dismissal
 
@@ -63,3 +74,10 @@ Toast defaults live under `theme.components.toast`:
 ## Story
 
 A story should demonstrate: showing multiple toasts in quick succession to show stacking order, a persistent toast (`duration: math.huge`) later updated via `update()` to a finite duration, and the difference between a toast that dismisses itself (animated fade) versus `dismissAll()` (immediate removal).
+
+## Implementation notes
+
+- The header row's `LayoutOrder`s are only set when mirrored (`headerOrder` returns `undefined` under `"ltr"`), rather than `dir.flipLayoutOrder(n)` always, so the left-to-right tree keeps the children's unset orders exactly as before.
+- The header `HStack` gets no `HorizontalAlignment` and the dismiss `FlexItem` always gets `align="Right"`; both get the toast's `mirror`, and `HStack`/`FlexItem` flip them under rtl. Don't pre-flip them here (`dir.mirrored ? "Left" : "Right"`), or they double-flip back to left-to-right.
+- The `align` is the string `"Right"` (not an `Enum`), to keep the left-to-right prop value identical.
+- Every inner `Box`, `Container`, `VStack`, `HStack`, `FlexItem`, `Text`, `Icon`, `Button` and `Button.Icon` gets the toast's `mirror` (and the container's `Container`/`VStack` get `ToastContainer`'s). Without it, `mirror={false}` still mirrored them: `Box`'s `Container` (no explicit position) anchored `ToastBox` to the right edge, its `BoxShadow` negated, and the `Text`s right-aligned.

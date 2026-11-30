@@ -1,8 +1,9 @@
 import React, { useRef, useState } from "@rbxts/react";
 import { RunService, TextService } from "@rbxts/services";
 import { CleanThemeContext, useUiScale } from "../../Contexts";
+import { useDirection } from "../../Contexts/direction.context";
 import { CssHelper, CustomInputService, ElementHelper, SizeHelper, SpacingHelper, TypographyHelper } from "../../Helpers";
-import { CssPixelSize, ScalableElementProps, SizeElementProps, SpacedElementProps } from "../../Interfaces";
+import { CssPixelSize, MirrorElementProps, ScalableElementProps, SizeElementProps, SpacedElementProps } from "../../Interfaces";
 import { TypographyStyle } from "../../Theme";
 import { Corners, Gradient } from "../Decorator";
 import { FieldsetContext, Scroller } from "../Layout";
@@ -33,6 +34,7 @@ const FALLBACK_FRAMES = 3;
 export interface TextareaProps
     extends ScalableElementProps,
         SpacedElementProps,
+        MirrorElementProps,
         Omit<SizeElementProps, "Size" | "AutomaticSize" | "height">,
         Omit<React.InstanceProps<TextBox>, "Size" | "AutomaticSize"> {
     value: string;
@@ -53,6 +55,7 @@ export const Textarea = React.forwardRef<TextBox, TextareaProps>((props, forward
     const fieldset = React.useContext(FieldsetContext);
     const disabled = props.disabled === true || fieldset?.disabled === true;
     const uiScale = useUiScale();
+    const dir = useDirection(props.mirror);
 
     const labelActivated = fieldset?.labelActivated;
 
@@ -354,6 +357,8 @@ export const Textarea = React.forwardRef<TextBox, TextareaProps>((props, forward
     currentScaleRef.current = currentScale;
 
     const placeholderText = props.PlaceholderText ?? props.placeholder;
+    const directionText = focused ? value : displayText;
+    const textDirection = dir.getTextDirection(directionText !== "" ? directionText : typeIs(placeholderText, "string") ? placeholderText : "");
 
     const measureText = (text: string) => {
         const measure = measureRef.current;
@@ -523,6 +528,7 @@ export const Textarea = React.forwardRef<TextBox, TextareaProps>((props, forward
             ref={scrollerRef}
             stableGutter={true}
             spacing="None"
+            mirror={props.mirror}
             onScroll={(canvasPosition) => {
                 const written = lastWrittenY.current;
 
@@ -552,13 +558,14 @@ export const Textarea = React.forwardRef<TextBox, TextareaProps>((props, forward
                 <textbox
                     key="TextBox"
                     ref={setTextBox}
-                    Position={UDim2.fromOffset(padding.left, padding.top)}
+                    Position={UDim2.fromOffset(dir.mirrored ? padding.right : padding.left, padding.top)}
                     Size={textBoxSize}
                     BackgroundTransparency={1}
                     MultiLine={true}
                     TextWrapped={true}
                     ClearTextOnFocus={false}
-                    TextXAlignment={Enum.TextXAlignment.Left}
+                    TextXAlignment={dir.flipTextXAlignment(Enum.TextXAlignment.Left)}
+                    TextDirection={textDirection}
                     TextYAlignment={Enum.TextYAlignment.Top}
                     FontFace={fontFace}
                     FontSize={typography.size}
@@ -688,7 +695,7 @@ export const Textarea = React.forwardRef<TextBox, TextareaProps>((props, forward
 
             <Corners radius={inputTheme.cornerRadius} />
             <Gradient value={stateStyle.backgroundGradient ?? inputTheme.backgroundGradient} />
-            <FieldBoxShadow value={inputTheme.boxShadow} />
+            <FieldBoxShadow value={inputTheme.boxShadow} mirror={props.mirror} />
             {inputTheme.innerShadow === undefined ? scroller : (
                 <>
                     <FieldInnerShadow value={inputTheme.innerShadow} cornerRadius={inputTheme.cornerRadius} inset={borderThickness} />
@@ -759,6 +766,7 @@ export const Textarea = React.forwardRef<TextBox, TextareaProps>((props, forward
                     TextColor3={counterTypography.color}
                     TextTransparency={counterTypography.transparency}
                     align="Right"
+                    mirror={props.mirror}
                     TextWrap={false}
                     RichText={false}
                     Size={new UDim2(1, 0, 0, counterHeight)}

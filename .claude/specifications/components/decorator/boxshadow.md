@@ -9,3 +9,9 @@
 - `color` and `transparency` props override the shadow's color and transparency; without them it falls back to `theme.components.boxShadow.color`/`.transparency`.
 - Accepts an optional `zindex` prop, defaulting to `-1` so the shadow renders behind sibling content.
 - Renders nothing if no shadow value is available (no `completeShadow`, and no usable `box-shadow`/`value`) or if the shorthand fails to parse.
+- Accepts `mirror?: boolean` (`MirrorElementProps`). Under a `"rtl"` direction (unless `mirror={false}`) the shadow's horizontal offset is negated (both the scale and pixel parts), for the shorthand and `completeShadow` alike, so a shadow cast to the right falls to the left. Vertical offset, blur, spread, colour and transparency are unchanged, and under `"ltr"` or with no provider the instance is exactly as before.
+
+## Implementation notes
+
+- `useDirection` is called first, before the `completeShadow`/theme branch, so the hook order doesn't depend on which branch runs (the theme `useContext` is still inside the `else` branch, as it always was).
+- The offset is negated with `0 - x` rather than `-x`, and only when `dir.mirrored`; the `shadowProps` table is otherwise passed through untouched. A component that reserves room for its shadow (e.g. `Pie`'s inset) should mirror that room through `Padding` rather than re-reading the offset.

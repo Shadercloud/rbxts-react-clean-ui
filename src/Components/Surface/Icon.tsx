@@ -1,10 +1,11 @@
 import React, { Binding } from "@rbxts/react";
 import { useTween } from "@rbxts/react-ripple";
-import { IconElementProps, ScalableElementProps } from "../../Interfaces/";
+import { IconElementProps, MirrorElementProps, ScalableElementProps } from "../../Interfaces/";
 import { CleanThemeContext } from "../../Contexts/";
+import { useDirection } from "../../Contexts/direction.context";
 import { DefaultIconSet } from "../../Theme";
 
-export interface IconProps extends IconElementProps, ScalableElementProps, React.InstanceProps<ImageLabel> {
+export interface IconProps extends IconElementProps, ScalableElementProps, MirrorElementProps, React.InstanceProps<ImageLabel> {
     color?: Color3;
     Size?: UDim2;
     spinning?: boolean;
@@ -26,17 +27,27 @@ function SpinningIcon(props: IconProps) {
 
     }, []);
     return <frame key={props.name ?? "Icon"} BackgroundTransparency={1} BorderSizePixel={0} Size={UDim2.fromOffset(0, 0)} AutomaticSize={Enum.AutomaticSize.XY} LayoutOrder={props.LayoutOrder}>
-        <Icon Size={props.Size} color={props.color} icon={props.icon} scale={props.scale} Rotation={rotation} />
+        <Icon Size={props.Size} color={props.color} icon={props.icon} scale={props.scale} Rotation={rotation} mirror={props.mirror} />
     </frame>
 }
 
 export function Icon(props: IconProps) {
     const theme = React.useContext(CleanThemeContext);
+    const dir = useDirection(props.mirror);
+
+    const iconName = props.icon === undefined ? undefined : dir.flipIcon(props.icon);
+    const flipped = iconName !== props.icon;
 
     const iconId =
-        props.icon === undefined
+        iconName === undefined
             ? undefined
-            : theme.icons[props.icon] ?? DefaultIconSet[props.icon];
+            : theme.icons[iconName] ?? DefaultIconSet[iconName];
+
+    const rotation = !flipped || props.Rotation === undefined
+        ? props.Rotation
+        : typeIs(props.Rotation, "number")
+            ? 0 - props.Rotation
+            : props.Rotation.map((value) => 0 - value);
 
     const size = theme.iconSize[props.scale ?? theme.default.scale];
     if (props.spinning)
@@ -46,7 +57,7 @@ export function Icon(props: IconProps) {
         <imagelabel
             key={props.name ?? "Icon"}
             AnchorPoint={props.AnchorPoint}
-            Rotation={props.Rotation}
+            Rotation={rotation}
             Size={props.Size ?? UDim2.fromOffset(size, size)}
             Position={props.Position}
             LayoutOrder={props.LayoutOrder}

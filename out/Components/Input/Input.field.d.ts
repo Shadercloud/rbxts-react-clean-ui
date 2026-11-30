@@ -6,6 +6,7 @@ export declare function resolveFieldStateStyle(states: FieldStateStyles | undefi
 interface FieldBoxShadowProps {
     value?: CssShadow | CssBoxShadow;
     name?: string;
+    mirror?: boolean;
 }
 export declare function FieldBoxShadow(props: FieldBoxShadowProps): React.JSX.Element | undefined;
 interface FieldInnerShadowProps {

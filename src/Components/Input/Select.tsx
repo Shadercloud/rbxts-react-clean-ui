@@ -6,10 +6,12 @@ import {
     useUiScale,
 } from "../../Contexts";
 import { TextWrapDefaultContext } from "../../Contexts/textwrap.context";
+import { DirectionValue, useDirection } from "../../Contexts/direction.context";
 import { ColorHelper, CssHelper, SizeHelper, SpacingHelper, TextHelper, TypographyHelper, toDesignPixels } from "../../Helpers";
 import {
     CssBackgroundGradient,
     CssSize,
+    MirrorElementProps,
     ScalableElementProps,
     ScaleSize,
     SizeElementProps,
@@ -27,6 +29,7 @@ import { FieldBoxShadow, FieldInnerShadow, resolveFieldState, resolveFieldStateS
 export interface SelectProps
     extends ScalableElementProps,
     SpacedElementProps,
+    MirrorElementProps,
     Pick<SizeElementProps, "width">,
     React.InstanceProps<ImageLabel> {
     selected?: number;
@@ -47,6 +50,8 @@ interface SelectContextValue {
     dropdownSize: UDim2;
     dropdownPosition: UDim2;
     buttonRef: React.RefObject<ImageButton>;
+    dir: DirectionValue;
+    mirror?: boolean;
     setSelected: (selected: number, value?: string) => void;
     openDropdown: (size: UDim2, position: UDim2) => void;
     closeDropdown: () => void;
@@ -119,8 +124,8 @@ function SelectOption(props: SelectOptionProps) {
                 ).backgroundColor}
             AutoButtonColor={false}
         >
-            <Padding {...props} />
-            {props.text !== undefined && props.children === undefined && <Text name="OptionText" text={props.text} TextColor3={ColorHelper.getIntentColors(
+            <Padding {...props} mirror={context.mirror} />
+            {props.text !== undefined && props.children === undefined && <Text name="OptionText" text={props.text} mirror={context.mirror} AnchorPoint={context.dir.mirrored ? new Vector2(1, 0) : undefined} Position={context.dir.mirrored ? UDim2.fromScale(1, 0) : undefined} TextColor3={ColorHelper.getIntentColors(
                 theme,
                 "primary",
                 state,
@@ -230,6 +235,7 @@ interface SelectSearchInputProps {
     onChange: (value: string) => void;
     placeholder?: string;
     scale?: ScaleSize;
+    mirror?: boolean;
 }
 
 function SelectSearchInput(props: SelectSearchInputProps) {
@@ -237,7 +243,7 @@ function SelectSearchInput(props: SelectSearchInputProps) {
 
     return (
         <frame key="SearchInput" Size={UDim2.fromScale(1, 0)} AutomaticSize={Enum.AutomaticSize.Y} BackgroundTransparency={1} BorderSizePixel={0}>
-            <Padding resolvedPadding={SpacingHelper.GetResolvedPadding(theme, {}, theme.components.select.search.spacing, theme.components.select.search.padding)} />
+            <Padding resolvedPadding={SpacingHelper.GetResolvedPadding(theme, {}, theme.components.select.search.spacing, theme.components.select.search.padding)} mirror={props.mirror} />
             <Input
                 icon="search"
                 controlled
@@ -245,6 +251,7 @@ function SelectSearchInput(props: SelectSearchInputProps) {
                 onChange={props.onChange}
                 placeholder={props.placeholder ?? "Search"}
                 scale={props.scale}
+                mirror={props.mirror}
             />
         </frame>
     );
@@ -253,6 +260,8 @@ function SelectSearchInput(props: SelectSearchInputProps) {
 interface SelectGroupHeaderProps {
     label: string;
     scale?: ScaleSize;
+    dir: DirectionValue;
+    mirror?: boolean;
 }
 
 function SelectGroupHeader(props: SelectGroupHeaderProps) {
@@ -273,8 +282,8 @@ function SelectGroupHeader(props: SelectGroupHeaderProps) {
             BackgroundTransparency={theme.components.select.optGroup.backgroundTransparency ?? 1}
             BorderSizePixel={0}
         >
-            <Padding resolvedPadding={SpacingHelper.GetResolvedPadding(theme, {}, theme.components.select.optGroup.spacing, theme.components.select.optGroup.padding)} />
-            <Text name="OptGroupLabel" text={props.label} TextColor3={theme.components.select.optGroup.textColor} typography={typography} />
+            <Padding resolvedPadding={SpacingHelper.GetResolvedPadding(theme, {}, theme.components.select.optGroup.spacing, theme.components.select.optGroup.padding)} mirror={props.mirror} />
+            <Text name="OptGroupLabel" text={props.label} mirror={props.mirror} AnchorPoint={props.dir.mirrored ? new Vector2(1, 0) : undefined} Position={props.dir.mirrored ? UDim2.fromScale(1, 0) : undefined} TextColor3={theme.components.select.optGroup.textColor} typography={typography} />
         </frame>
     );
 }
@@ -283,6 +292,9 @@ interface SelectCaretCapProps {
     caret: NonNullable<ThemeTemplate["components"]["select"]["caret"]>;
     color: Color3;
     inset: number;
+    dir: DirectionValue;
+    mirror?: boolean;
+    LayoutOrder?: number;
 }
 
 function SelectCaretCap(props: SelectCaretCapProps) {
@@ -297,6 +309,7 @@ function SelectCaretCap(props: SelectCaretCapProps) {
     return (
         <frame
             key="SelectCaretCap"
+            LayoutOrder={props.LayoutOrder}
             Size={UDim2.fromOffset(math.max(0, size + margin.left + margin.right), math.max(0, size + margin.top + margin.bottom - props.inset))}
             BackgroundTransparency={1}
             BorderSizePixel={0}
@@ -304,8 +317,8 @@ function SelectCaretCap(props: SelectCaretCapProps) {
             <uiflexitem key="SelectCaretCapFlex" ItemLineAlignment={Enum.ItemLineAlignment?.Center} />
             <frame
                 key="Cap"
-                AnchorPoint={new Vector2(0, 0.5)}
-                Position={new UDim2(0, margin.left, 0.5, (margin.top - margin.bottom) / 2)}
+                AnchorPoint={props.dir.flipAnchorPoint(new Vector2(0, 0.5))}
+                Position={props.dir.flipPosition(new UDim2(0, margin.left, 0.5, (margin.top - margin.bottom) / 2))}
                 Size={UDim2.fromOffset(size, size)}
                 BackgroundColor3={caret.backgroundColor ?? new Color3(1, 1, 1)}
                 BackgroundTransparency={caret.backgroundTransparency ?? (filled ? 0 : 1)}
@@ -316,7 +329,7 @@ function SelectCaretCap(props: SelectCaretCapProps) {
                 )}
                 <Corners radius={caret.cornerRadius} />
                 <Gradient value={caret.backgroundGradient} />
-                <Icon name="SelectCaret" icon="caret-down" color={props.color} AnchorPoint={new Vector2(0.5, 0.5)} Position={UDim2.fromScale(0.5, 0.5)} />
+                <Icon name="SelectCaret" icon="caret-down" color={props.color} AnchorPoint={new Vector2(0.5, 0.5)} Position={UDim2.fromScale(0.5, 0.5)} mirror={props.mirror} />
             </frame>
         </frame>
     );
@@ -336,6 +349,7 @@ const Select = React.forwardRef<ImageLabel, SelectProps>((props, ref) => {
     const fieldset = React.useContext(FieldsetContext);
     const disabled = props.disabled === true || fieldset?.disabled === true;
     const uiScale = useUiScale();
+    const dir = useDirection(props.mirror);
 
     const [selected, setSelected] = React.useState(props.selected ?? 0);
     const [open, setOpen] = React.useState(false);
@@ -362,6 +376,8 @@ const Select = React.forwardRef<ImageLabel, SelectProps>((props, ref) => {
         dropdownSize,
         dropdownPosition,
         buttonRef,
+        dir,
+        mirror: props.mirror,
 
         setSelected: (index, value) => {
             props.onChange?.(index, value);
@@ -387,6 +403,8 @@ const Select = React.forwardRef<ImageLabel, SelectProps>((props, ref) => {
         open,
         dropdownSize,
         dropdownPosition,
+        dir,
+        props.mirror,
     ]);
 
     const typography = TypographyHelper.getTypography(
@@ -435,7 +453,7 @@ const Select = React.forwardRef<ImageLabel, SelectProps>((props, ref) => {
 
         return (
             <React.Fragment key={section.group.key}>
-                <SelectGroupHeader label={section.group.label} scale={props.scale} />
+                <SelectGroupHeader label={section.group.label} scale={props.scale} dir={dir} mirror={props.mirror} />
                 {visibleOptions.map(renderOption)}
             </React.Fragment>
         );
@@ -521,7 +539,7 @@ const Select = React.forwardRef<ImageLabel, SelectProps>((props, ref) => {
         >
             {themeBackgroundTransparency < 1 && <Corners radius={theme.components.select.cornerRadius} />}
             <Gradient value={props.backgroundGradient ?? stateStyle.backgroundGradient ?? selectTheme.backgroundGradient} />
-            <FieldBoxShadow value={selectTheme.boxShadow} />
+            <FieldBoxShadow value={selectTheme.boxShadow} mirror={props.mirror} />
             {selectTheme.innerShadow !== undefined && (
                 <FieldInnerShadow value={selectTheme.innerShadow} cornerRadius={selectTheme.cornerRadius} inset={borderThickness} />
             )}
@@ -545,9 +563,10 @@ const Select = React.forwardRef<ImageLabel, SelectProps>((props, ref) => {
                     <Corners radius={theme.components.select.cornerRadius} />
 
                     <Padding {...props} />
-                    <HStack Wraps={false}>
+                    <HStack Wraps={false} mirror={props.mirror}>
                         <FlexItem
                             mode="Fill"
+                            mirror={props.mirror}
                             Size={UDim2.fromScale(0, 0)}
                             AutomaticSize={Enum.AutomaticSize.Y}
                             ItemLineAlignment={Enum.ItemLineAlignment?.Center}
@@ -561,11 +580,12 @@ const Select = React.forwardRef<ImageLabel, SelectProps>((props, ref) => {
                                 AutomaticSize={Enum.AutomaticSize.Y}
                                 TextWrapped={false}
                                 TextTruncate={Enum.TextTruncate.AtEnd}
+                                mirror={props.mirror}
                             />
                         </FlexItem>
                         {selectTheme.caret === undefined
-                            ? <Icon name="SelectCaret" icon="caret-down" color={caretColor} />
-                            : <SelectCaretCap caret={selectTheme.caret} color={caretColor} inset={capInset} />}
+                            ? <Icon name="SelectCaret" icon="caret-down" color={caretColor} LayoutOrder={dir.mirrored ? -1 : undefined} mirror={props.mirror} />
+                            : <SelectCaretCap caret={selectTheme.caret} color={caretColor} inset={capInset} dir={dir} mirror={props.mirror} LayoutOrder={dir.mirrored ? -1 : undefined} />}
                     </HStack>
 
                     {open &&
@@ -589,20 +609,22 @@ const Select = React.forwardRef<ImageLabel, SelectProps>((props, ref) => {
                                         <uistroke key="Stroke" Thickness={selectTheme.dropDown?.borderThickness ?? selectTheme.borderThickness} BorderStrokePosition={Enum.BorderStrokePosition.Outer} Color={selectTheme.dropDown?.borderColor ?? selectTheme.borderColor} />
 
                                         <Corners radius={selectTheme.dropDown?.cornerRadius ?? selectTheme.cornerRadius} />
-                                        <FieldBoxShadow value={selectTheme.dropDown?.boxShadow} />
+                                        <FieldBoxShadow value={selectTheme.dropDown?.boxShadow} mirror={props.mirror} />
 
-                                        <VStack spacing="None">
+                                        <VStack spacing="None" mirror={props.mirror}>
                                             {props.searchable && (
                                                 <SelectSearchInput
                                                     value={query}
                                                     onChange={setQuery}
                                                     placeholder={props.searchPlaceholder}
                                                     scale={props.scale}
+                                                    mirror={props.mirror}
                                                 />
                                             )}
-                                            <Scroller Size={new UDim2(1, 0, 0, dropdownHeight)} spacing="None">
+                                            <Scroller Size={new UDim2(1, 0, 0, dropdownHeight)} spacing="None" mirror={props.mirror}>
                                                 <VStack
                                                     spacing="None"
+                                                    mirror={props.mirror}
                                                     Change={{
                                                         AbsoluteContentSize: (layout) => {
                                                             setContentHeight(layout.AbsoluteContentSize.Y);
@@ -610,7 +632,7 @@ const Select = React.forwardRef<ImageLabel, SelectProps>((props, ref) => {
                                                     }}>
                                                     {hasVisibleOptions
                                                         ? renderSections()
-                                                        : <Text name="NoResultsText" text="No Results" typography={typography} />}
+                                                        : <Text name="NoResultsText" text="No Results" typography={typography} mirror={props.mirror} AnchorPoint={dir.mirrored ? new Vector2(1, 0) : undefined} Position={dir.mirrored ? UDim2.fromScale(1, 0) : undefined} />}
                                                 </VStack>
                                             </Scroller>
                                         </VStack>

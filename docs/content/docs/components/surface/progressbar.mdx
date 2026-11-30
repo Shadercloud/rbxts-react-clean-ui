@@ -211,6 +211,16 @@ const themeWithCustomProgressBar = createTheme({
 </ThemeProvider>
 ```
 
+## Right-to-left
+
+Under a right-to-left direction:
+
+* The fill grows from the right edge.
+* The header row swaps sides: the label is on the right and the value on the left. A label or value on its own starts at the right.
+* The stripe sweep reverses with the fill, so it still travels towards the growing edge. The stripe image itself isn't flipped.
+
+Set `mirror={false}` to keep the bar left to right. See [Right-to-Left Layouts](/right_to_left).
+
 ## Props
 
 ### ProgressBar-specific props
@@ -226,6 +236,7 @@ const themeWithCustomProgressBar = createTheme({
 | `stripeDuration` | `number`  | `0.75`          | Seconds for one tile-width stripe animation loop; lower is faster. Overrides `theme.components.progressBar.fill.stripe.duration`. |
 | `stripeDirection` | `number` | `1` | Direction the stripe pattern appears to travel. `1` sweeps left-to-right, `-1` sweeps right-to-left; any other value (including `undefined`) resolves to `1`. Overrides `theme.components.progressBar.fill.stripe.direction`. |
 | `name`           | `string`  | `"ProgressBar"` | Name assigned to the underlying `ImageLabel`.                                         |
+| `mirror` | `boolean` | `true` | Mirrors the bar under a right-to-left direction. `false` keeps it left to right. See [Right-to-left](#right-to-left). |
 
 ### Shared props
 

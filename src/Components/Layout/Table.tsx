@@ -1,15 +1,16 @@
 import React from "@rbxts/react";
 import { CleanThemeContext, useUiScale } from "../../Contexts";
 import { TextWrapDefaultContext } from "../../Contexts/textwrap.context";
+import { useDirection } from "../../Contexts/direction.context";
 import { SizeHelper, SpacingHelper, TypographyHelper, toDesignPixels } from "../../Helpers";
-import { PaddingProps, ScalableElementProps, ScaleSize, SizeElementProps } from "../../Interfaces";
+import { MirrorElementProps, PaddingProps, ScalableElementProps, ScaleSize, SizeElementProps } from "../../Interfaces";
 import { Corners, Padding } from "../Decorator";
 import { Text } from "../Typography";
 import { Container } from "./Container";
 import { HStack } from "./HStack";
 import { VStack } from "./VStack";
 
-export interface TableProps extends ScalableElementProps, SizeElementProps {
+export interface TableProps extends ScalableElementProps, SizeElementProps, MirrorElementProps {
 	children?: React.ReactNode;
 	name?: string;
 }
@@ -40,18 +41,21 @@ const TableSectionContext = React.createContext<"header" | "body" | undefined>(u
 const TableScaleContext = React.createContext<ScaleSize | undefined>(undefined);
 const TableLayoutContext = React.createContext<TableLayoutContextValue | undefined>(undefined);
 const TableColumnContext = React.createContext(0);
+const TableMirrorContext = React.createContext<boolean | undefined>(undefined);
 
 let nextTableCellId = 0;
 
 function TableHeader(props: TableSectionProps) {
 	const theme = React.useContext(CleanThemeContext);
 	const layout = React.useContext(TableLayoutContext);
+	const mirror = React.useContext(TableMirrorContext);
 	const autoSectionWidth = layout?.autoWidth === true ? layout.totalWidth : undefined;
 
 	return (
 		<TableSectionContext.Provider value="header">
 			<Container
 				name="TableHeader"
+				mirror={mirror}
 				Size={autoSectionWidth !== undefined ? UDim2.fromOffset(autoSectionWidth, 0) : undefined}
 				width={autoSectionWidth === undefined ? "100%" : undefined}
 				AutomaticSize={Enum.AutomaticSize.Y}
@@ -65,7 +69,7 @@ function TableHeader(props: TableSectionProps) {
 					BottomLeftRadius={new UDim(0, 0)}
 					BottomRightRadius={new UDim(0, 0)}
 				/>
-				<VStack spacing="None">{props.children}</VStack>
+				<VStack spacing="None" mirror={mirror}>{props.children}</VStack>
 			</Container>
 		</TableSectionContext.Provider>
 	);
@@ -73,17 +77,19 @@ function TableHeader(props: TableSectionProps) {
 
 function TableBody(props: TableSectionProps) {
 	const layout = React.useContext(TableLayoutContext);
+	const mirror = React.useContext(TableMirrorContext);
 	const autoSectionWidth = layout?.autoWidth === true ? layout.totalWidth : undefined;
 
 	return (
 		<TableSectionContext.Provider value="body">
 			<Container
 				name="TableBody"
+				mirror={mirror}
 				Size={autoSectionWidth !== undefined ? UDim2.fromOffset(autoSectionWidth, 0) : undefined}
 				width={autoSectionWidth === undefined ? "100%" : undefined}
 				AutomaticSize={Enum.AutomaticSize.Y}
 			>
-				<VStack spacing="None">{props.children}</VStack>
+				<VStack spacing="None" mirror={mirror}>{props.children}</VStack>
 			</Container>
 		</TableSectionContext.Provider>
 	);
@@ -93,6 +99,8 @@ function TableRow(props: TableRowProps) {
 	const theme = React.useContext(CleanThemeContext);
 	const section = React.useContext(TableSectionContext);
 	const layout = React.useContext(TableLayoutContext);
+	const mirror = React.useContext(TableMirrorContext);
+	const dir = useDirection(mirror);
 	let columnIndex = 0;
 	const children = React.Children.map(props.children, (child) => {
 		if (!React.isValidElement<TableCellProps>(child) || (child.type !== TableHead && child.type !== TableCell)) {
@@ -107,6 +115,7 @@ function TableRow(props: TableRowProps) {
 	return (
 		<Container
 			name="TableRow"
+			mirror={mirror}
 			Size={autoRowWidth !== undefined ? UDim2.fromOffset(autoRowWidth, 0) : undefined}
 			width={autoRowWidth === undefined ? "100%" : undefined}
 			AutomaticSize={Enum.AutomaticSize.Y}
@@ -119,8 +128,13 @@ function TableRow(props: TableRowProps) {
 					Size={UDim2.fromOffset(0, theme.components.table.rowDividerThickness).add(UDim2.fromScale(1, 0))}
 				/>
 			)}
-			<Container name="TableRowContent" width="100%" AutomaticSize={Enum.AutomaticSize.Y}>
-				<HStack Padding={new UDim(0, 0)} Wraps={false}>
+			<Container name="TableRowContent" width="100%" AutomaticSize={Enum.AutomaticSize.Y} mirror={mirror}>
+				<HStack
+					Padding={new UDim(0, 0)}
+					Wraps={false}
+					HorizontalAlignment={dir.mirrored ? dir.flipHorizontalAlignment(Enum.HorizontalAlignment.Left) : undefined}
+					mirror={false}
+				>
 					{children}
 				</HStack>
 			</Container>
@@ -140,6 +154,14 @@ function TableCellContent(props: TableCellProps & { header: boolean }) {
 		: TypographyHelper.getTypography(theme, tableScale, theme.components.table.cell.typography);
 	const content = props.text ?? props.children;
 	const columnIndex = React.useContext(TableColumnContext);
+	const mirror = React.useContext(TableMirrorContext);
+	const dir = useDirection(mirror);
+	const align = props.align ?? "Left";
+	const cellAlign = !dir.mirrored
+		? align
+		: typeIs(align, "string")
+			? dir.flipSide(align)
+			: dir.flipHorizontalAlignment(align);
 	const columnWidth = layout?.columnWidths.get(columnIndex) ?? 0;
 	const cellWidth = layout?.autoWidth === false && layout.totalWidth > 0
 		? new UDim(columnWidth / layout.totalWidth, 0)
@@ -174,11 +196,17 @@ function TableCellContent(props: TableCellProps & { header: boolean }) {
 	}, [reportMeasurement]);
 
 	return (
-		<Container name={props.header ? "TableHead" : "TableCell"} Size={new UDim2(cellWidth, new UDim(0, 0))} AutomaticSize={Enum.AutomaticSize.Y}>
+		<Container
+			name={props.header ? "TableHead" : "TableCell"}
+			Size={new UDim2(cellWidth, new UDim(0, 0))}
+			AutomaticSize={Enum.AutomaticSize.Y}
+			LayoutOrder={dir.mirrored ? dir.flipLayoutOrder(columnIndex) : undefined}
+			mirror={mirror}
+		>
 			<uilistlayout
 				key="TableCellLayout"
 				FillDirection={Enum.FillDirection.Horizontal}
-				HorizontalAlignment={props.align ?? "Left"}
+				HorizontalAlignment={cellAlign}
 			/>
 			<frame
 				key="TableCellMeasurement"
@@ -198,9 +226,10 @@ function TableCellContent(props: TableCellProps & { header: boolean }) {
 						theme.components.table.cell.spacing,
 						theme.components.table.cell.padding,
 					)}
+					mirror={mirror}
 				/>
 				{typeIs(content, "string")
-					? <Text text={content} typography={typography} TextWrap={false} />
+					? <Text text={content} typography={typography} TextWrap={false} mirror={mirror} />
 					: <TextWrapDefaultContext.Provider value={false}>{content}</TextWrapDefaultContext.Provider>}
 			</frame>
 		</Container>
@@ -277,6 +306,7 @@ const Table = React.forwardRef<ImageLabel, TableProps>((props, ref) => {
 					BackgroundColor3={theme.components.table.backgroundColor}
 					BackgroundTransparency={theme.components.table.backgroundTransparency}
 					ClipsDescendants
+					mirror={props.mirror}
 				>
 					<Corners radius={theme.components.table.cornerRadius} />
 					<uistroke
@@ -285,7 +315,9 @@ const Table = React.forwardRef<ImageLabel, TableProps>((props, ref) => {
 						Thickness={theme.components.table.borderThickness}
 						BorderStrokePosition={Enum.BorderStrokePosition.Outer}
 					/>
-					<VStack spacing="None" HorizontalFlex={autoWidth ? Enum.UIFlexAlignment.None : Enum.UIFlexAlignment.Fill}>{props.children}</VStack>
+					<TableMirrorContext.Provider value={props.mirror}>
+						<VStack spacing="None" HorizontalFlex={autoWidth ? Enum.UIFlexAlignment.None : Enum.UIFlexAlignment.Fill} mirror={props.mirror}>{props.children}</VStack>
+					</TableMirrorContext.Provider>
 				</Container>
 			</TableLayoutContext.Provider>
 		</TableScaleContext.Provider>

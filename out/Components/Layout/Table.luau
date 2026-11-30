@@ -5,6 +5,7 @@ local _Contexts = TS.import(script, script.Parent.Parent.Parent, "Contexts")
 local CleanThemeContext = _Contexts.CleanThemeContext
 local useUiScale = _Contexts.useUiScale
 local TextWrapDefaultContext = TS.import(script, script.Parent.Parent.Parent, "Contexts", "textwrap.context").TextWrapDefaultContext
+local useDirection = TS.import(script, script.Parent.Parent.Parent, "Contexts", "direction.context").useDirection
 local _Helpers = TS.import(script, script.Parent.Parent.Parent, "Helpers")
 local SizeHelper = _Helpers.SizeHelper
 local SpacingHelper = _Helpers.SpacingHelper
@@ -21,10 +22,12 @@ local TableSectionContext = React.createContext(nil)
 local TableScaleContext = React.createContext(nil)
 local TableLayoutContext = React.createContext(nil)
 local TableColumnContext = React.createContext(0)
+local TableMirrorContext = React.createContext(nil)
 local nextTableCellId = 0
 local function TableHeader(props)
 	local theme = React.useContext(CleanThemeContext)
 	local layout = React.useContext(TableLayoutContext)
+	local mirror = React.useContext(TableMirrorContext)
 	local _result = layout
 	if _result ~= nil then
 		_result = _result.autoWidth
@@ -34,6 +37,7 @@ local function TableHeader(props)
 		value = "header",
 	}, React.createElement(Container, {
 		name = "TableHeader",
+		mirror = mirror,
 		Size = if autoSectionWidth ~= nil then UDim2.fromOffset(autoSectionWidth, 0) else nil,
 		width = if autoSectionWidth == nil then "100%" else nil,
 		AutomaticSize = Enum.AutomaticSize.Y,
@@ -47,10 +51,12 @@ local function TableHeader(props)
 		BottomRightRadius = UDim.new(0, 0),
 	}), React.createElement(VStack, {
 		spacing = "None",
+		mirror = mirror,
 	}, props.children)))
 end
 local function TableBody(props)
 	local layout = React.useContext(TableLayoutContext)
+	local mirror = React.useContext(TableMirrorContext)
 	local _result = layout
 	if _result ~= nil then
 		_result = _result.autoWidth
@@ -60,11 +66,13 @@ local function TableBody(props)
 		value = "body",
 	}, React.createElement(Container, {
 		name = "TableBody",
+		mirror = mirror,
 		Size = if autoSectionWidth ~= nil then UDim2.fromOffset(autoSectionWidth, 0) else nil,
 		width = if autoSectionWidth == nil then "100%" else nil,
 		AutomaticSize = Enum.AutomaticSize.Y,
 	}, React.createElement(VStack, {
 		spacing = "None",
+		mirror = mirror,
 	}, props.children)))
 end
 local TableHead, TableCell
@@ -72,6 +80,8 @@ local function TableRow(props)
 	local theme = React.useContext(CleanThemeContext)
 	local section = React.useContext(TableSectionContext)
 	local layout = React.useContext(TableLayoutContext)
+	local mirror = React.useContext(TableMirrorContext)
+	local dir = useDirection(mirror)
 	local columnIndex = 0
 	local children = React.Children.map(props.children, function(child)
 		if not React.isValidElement(child) or (child.type ~= TableHead and child.type ~= TableCell) then
@@ -103,6 +113,7 @@ local function TableRow(props)
 	end
 	return React.createElement(Container, {
 		name = "TableRow",
+		mirror = mirror,
 		Size = if autoRowWidth ~= nil then UDim2.fromOffset(autoRowWidth, 0) else nil,
 		width = if autoRowWidth == nil then "100%" else nil,
 		AutomaticSize = Enum.AutomaticSize.Y,
@@ -110,9 +121,12 @@ local function TableRow(props)
 		name = "TableRowContent",
 		width = "100%",
 		AutomaticSize = Enum.AutomaticSize.Y,
+		mirror = mirror,
 	}, React.createElement(HStack, {
 		Padding = UDim.new(0, 0),
 		Wraps = false,
+		HorizontalAlignment = if dir.mirrored then dir.flipHorizontalAlignment(Enum.HorizontalAlignment.Left) else nil,
+		mirror = false,
 	}, children)))
 end
 local function TableCellContent(props)
@@ -131,6 +145,10 @@ local function TableCellContent(props)
 	end
 	local content = _condition
 	local columnIndex = React.useContext(TableColumnContext)
+	local mirror = React.useContext(TableMirrorContext)
+	local dir = useDirection(mirror)
+	local align = props.align or "Left"
+	local cellAlign = if not dir.mirrored then align elseif type(align) == "string" then dir.flipSide(align) else dir.flipHorizontalAlignment(align)
 	local _result = layout
 	if _result ~= nil then
 		_result = _result.columnWidths[columnIndex]
@@ -199,17 +217,20 @@ local function TableCellContent(props)
 	local _exp_2 = React.createElement("uilistlayout", {
 		key = "TableCellLayout",
 		FillDirection = Enum.FillDirection.Horizontal,
-		HorizontalAlignment = props.align or "Left",
+		HorizontalAlignment = cellAlign,
 	})
 	local _attributes = {}
 	local _object = table.clone(props)
 	setmetatable(_object, nil)
 	_object.spacing = props.spacing or tableScale
 	_attributes.resolvedPadding = SpacingHelper:GetResolvedPadding(theme, _object, theme.components.table.cell.spacing, theme.components.table.cell.padding)
+	_attributes.mirror = mirror
 	return React.createElement(Container, {
 		name = if props.header then "TableHead" else "TableCell",
 		Size = UDim2.new(cellWidth, UDim.new(0, 0)),
 		AutomaticSize = Enum.AutomaticSize.Y,
+		LayoutOrder = if dir.mirrored then dir.flipLayoutOrder(columnIndex) else nil,
+		mirror = mirror,
 	}, _exp_2, React.createElement("frame", {
 		key = "TableCellMeasurement",
 		ref = measurementRef,
@@ -224,6 +245,7 @@ local function TableCellContent(props)
 		text = content,
 		typography = typography,
 		TextWrap = false,
+		mirror = mirror,
 	}) else React.createElement(TextWrapDefaultContext.Provider, {
 		value = false,
 	}, content)))
@@ -335,6 +357,7 @@ local Table = React.forwardRef(function(props, ref)
 	_attributes.BackgroundColor3 = theme.components.table.backgroundColor
 	_attributes.BackgroundTransparency = theme.components.table.backgroundTransparency
 	_attributes.ClipsDescendants = true
+	_attributes.mirror = props.mirror
 	return React.createElement(TableScaleContext.Provider, {
 		value = props.scale,
 	}, React.createElement(TableLayoutContext.Provider, {
@@ -346,10 +369,13 @@ local Table = React.forwardRef(function(props, ref)
 		Color = theme.components.table.borderColor,
 		Thickness = theme.components.table.borderThickness,
 		BorderStrokePosition = Enum.BorderStrokePosition.Outer,
-	}), React.createElement(VStack, {
+	}), React.createElement(TableMirrorContext.Provider, {
+		value = props.mirror,
+	}, React.createElement(VStack, {
 		spacing = "None",
 		HorizontalFlex = if autoWidth then Enum.UIFlexAlignment.None else Enum.UIFlexAlignment.Fill,
-	}, props.children))))
+		mirror = props.mirror,
+	}, props.children)))))
 end)
 Table.Header = TableHeader
 Table.Body = TableBody

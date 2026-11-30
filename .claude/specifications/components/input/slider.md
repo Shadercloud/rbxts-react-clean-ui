@@ -15,6 +15,7 @@
 - `BackgroundTransparency` defaults to `1` (the root frame is otherwise invisible; only the track/handle sub-frames are drawn). The slider's height defaults to `theme.components.slider.height` unless `Size`/`height` overrides it, and its width defaults to `100%` unless `Size`/`width` overrides it. Each axis falls back on its own, so `width` alone keeps the theme height and `height` alone keeps the full width.
 - `group?: boolean` (from `ContainerProps`): with `group` set and a [`Group`](../layout/group.md) ancestor, the slider's default width becomes the group's shared width (the widest member's reported width, in pixels) instead of `100%`, so it lines up with grouped `Container`s/`Button`s, matching `Container`'s group-derived default width. `width`/`Size` still win, and the height is unaffected. While the group's width is `0` (no member has reported yet, or no other member reports), the default stays `100%`. The slider never reports a width itself (it has no content width). Without `group` or without a `Group` ancestor, sizing is unchanged.
 - `minWidth`/`maxWidth`/`minHeight`/`maxHeight` follow [Min and max size](../index.md#min-and-max-size); the `UISizeConstraint` is a direct child of the root `Frame`. The track and handles are scale-sized inside it, so they follow the clamped width. The other `ContainerProps` extras (`padding`, `cornerRadius`, `border*`) remain inert on `Slider`.
+- `mirror?: boolean` (`MirrorElementProps`, mirrored by default): `mirror={false}` keeps this component's layout left-to-right under a `"rtl"` direction. See [Right-to-left](#right-to-left) and the shared rules in [Input](./index.md#right-to-left).
 
 ## Interaction
 
@@ -40,6 +41,17 @@
 - `handle.boxShadow` (shown only while a handle is hovered or actively being dragged), `handle.borderColor`, `handle.borderThickness`, `handle.cornerRadius`, `handle.backgroundColor`, `handle.backgroundTransparency`, `handle.aspectRatio`.
 - There is no `intent` prop and no themed color states beyond hover-triggered shadow visibility — handle/track colors are fixed, not intent-driven.
 
+## Right-to-left
+
+Under `"rtl"` (and `mirror !== false`) the slider fills from the right: `min-value` is at the right edge and `max-value` at the left.
+
+- Each handle's `Position` X scale is `1 - fraction` (the anchor stays centred).
+- Pointer input is mapped the same way: the fraction under the pointer is `1 - (x - left) / width`, so dragging left increases the value.
+- The highlight's `AnchorPoint`/`Position` are mirrored: `"start"` grows leftwards from the right edge, `"end"` rightwards from the left edge, `"middle"` spans between the two handles. Sizes are unchanged.
+- A range's first handle (`value.X`) is therefore the right-hand one.
+
+`Slider` has no label or value text, so there's nothing to swap there. The handle shadow mirrors through `BoxShadow`, which receives `mirror`.
+
 ## Story
 
 Worth demonstrating: a `Group` with a couple of `group` buttons above a `group` slider that matches their width, a single-value slider with `onDragged`/`onChanged` wired to visible state, a `step` example, a `range` slider with `highlight="middle"`, and the three `highlight` options on non-range sliders.
@@ -51,3 +63,4 @@ Worth demonstrating: a `Group` with a couple of `group` buttons above a `group` 
 - On drag end, `isDraggingRef` is cleared synchronously before `setDragging(false)`, so `InputChanged` events that arrive before React re-renders stop moving the handle straight away. Gate movement on the ref, not on the `dragging` state.
 - The root `Size` passes `width ?? "100%"` and `height ?? theme.height` to `SizeHelper.GetSize` rather than using its `defaultSize` argument. `GetSize` only uses `defaultSize` when *both* `width` and `height` are unset, so `<Slider width="100%" />` used to get a 0 px tall root: the track and handles collapsed (seen in the docs' Loom preview, and the same in Roblox).
 - Pointer-to-value maths stays in screen pixels under a `UiScaleRoot`: it only takes the ratio of `InputObject.Position` against the container's `AbsolutePosition`/`AbsoluteSize`, so there is nothing to convert.
+- RTL: the input mapping reads `dir.mirrored` from `mirroredRef` (updated each render), because `getNumberFromInput` is a `useCallback` with no dependencies that the input connections capture.

@@ -1,5 +1,5 @@
 import React from "@rbxts/react";
-import { IconName, PaddingProps, ScalableElementProps } from "../../Interfaces";
+import { IconName, MirrorElementProps, PaddingProps, ScalableElementProps } from "../../Interfaces";
 interface AccordionItemProps {
     children?: React.ReactNode;
     value: string;
@@ -17,7 +17,7 @@ interface AccordionContentProps extends PaddingProps {
     text?: string;
 }
 declare function AccordionContent(_props: AccordionContentProps): undefined;
-interface AccordionBaseProps extends ScalableElementProps {
+interface AccordionBaseProps extends ScalableElementProps, MirrorElementProps {
     children?: React.ReactNode;
     collapsible?: boolean;
     animationDuration?: number;

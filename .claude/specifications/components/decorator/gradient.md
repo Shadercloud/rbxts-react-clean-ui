@@ -23,6 +23,10 @@ The field-by-field shape is documented under [Box → `backgroundGradient`](../s
 - `rotation` becomes `Rotation` (degrees), and `offset` becomes `Offset`. Both pass through unchanged. When omitted, the Roblox defaults apply (`0` and `(0, 0)`).
 - No other `UIGradient` property is set. `Enabled` keeps its default of `true`.
 
+## Right-to-left
+
+`Gradient` does not mirror and has no `mirror` prop: `rotation` and `offset` are applied as given under every direction. Gradients in this library are decorative surface fills (backgrounds, button and card skins), not content that reads in a direction, and mirroring them would change how a themed surface looks depending on the UI language. A caller that does want a direction-dependent gradient can choose the `rotation` itself (e.g. `0` under `"ltr"`, `180` under `"rtl"`) from `useDirection()`.
+
 ## Theming
 
 - `Gradient` reads nothing from the theme itself. The calling component resolves the value (prop, then `theme.components.<name>.backgroundGradient`, then the intent/state `backgroundGradient`, per that component's spec) and passes it in.

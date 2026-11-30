@@ -3,6 +3,7 @@ local TS = _G[script]
 local React = TS.import(script, TS.getModule(script, "@rbxts", "react"))
 local useTween = TS.import(script, TS.getModule(script, "@rbxts", "react-ripple").src).useTween
 local CleanThemeContext = TS.import(script, script.Parent.Parent.Parent, "Contexts").CleanThemeContext
+local useDirection = TS.import(script, script.Parent.Parent.Parent, "Contexts", "direction.context").useDirection
 local _Helpers = TS.import(script, script.Parent.Parent.Parent, "Helpers")
 local ColorHelper = _Helpers.ColorHelper
 local CssHelper = _Helpers.CssHelper
@@ -24,6 +25,7 @@ end
 local ProgressBar = React.forwardRef(function(props, ref)
 	local theme = React.useContext(CleanThemeContext)
 	local progressBarTheme = theme.components.progressBar
+	local dir = useDirection(props.mirror)
 	local _condition = props.max
 	if _condition == nil then
 		_condition = 100
@@ -47,7 +49,8 @@ local ProgressBar = React.forwardRef(function(props, ref)
 	local fillSize = progress:map(function(value)
 		return UDim2.fromScale(value, 1)
 	end)
-	local fillPosition = UDim2.fromScale(0, 0)
+	local fillPosition = dir.flipPosition(UDim2.fromScale(0, 0))
+	local fillAnchorPoint = if dir.mirrored then Vector2.new(1, 0) else nil
 	local stripeTheme = progressBarTheme.fill.stripe
 	local _condition_1 = props.striped
 	if _condition_1 == nil then
@@ -82,7 +85,7 @@ local ProgressBar = React.forwardRef(function(props, ref)
 		_condition_3 = _result
 	end
 	local rawStripeDirection = _condition_3
-	local stripeDirection = if rawStripeDirection == -1 then -1 else 1
+	local stripeDirection = if (rawStripeDirection == -1) ~= dir.mirrored then -1 else 1
 	local _result = stripeTheme
 	if _result ~= nil then
 		_result = _result.image
@@ -160,6 +163,7 @@ local ProgressBar = React.forwardRef(function(props, ref)
 		key = "Fill",
 		Size = fillSize,
 		Position = fillPosition,
+		AnchorPoint = fillAnchorPoint,
 		BackgroundColor3 = colors.backgroundColor,
 	}
 	local _condition_8 = colors.backgroundTransparency
@@ -235,6 +239,7 @@ local ProgressBar = React.forwardRef(function(props, ref)
 		spacing = "None",
 		HorizontalFlex = Enum.UIFlexAlignment.None,
 		Padding = UDim.new(0, SpacingHelper:GetPadding(theme, props.scale, progressBarTheme.header.spacing)),
+		mirror = props.mirror,
 	}, React.createElement("frame", {
 		key = "ProgressBarHeader",
 		BackgroundTransparency = 1,
@@ -245,16 +250,20 @@ local ProgressBar = React.forwardRef(function(props, ref)
 		valign = "Center",
 		Wraps = false,
 		HorizontalFlex = Enum.UIFlexAlignment.SpaceBetween,
+		mirror = props.mirror,
 	}, props.label ~= nil and (React.createElement(Text, {
 		name = "ProgressBarLabel",
 		text = props.label,
 		TextColor3 = labelTypography.color,
 		typography = labelTypography,
+		mirror = props.mirror,
 	})), formattedValue ~= nil and (React.createElement(Text, {
 		name = "ProgressBarValue",
+		LayoutOrder = if dir.mirrored then -1 else nil,
 		text = formattedValue,
 		TextColor3 = valueTypography.color,
 		typography = valueTypography,
+		mirror = props.mirror,
 	})))), track))
 end)
 return {

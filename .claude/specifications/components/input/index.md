@@ -19,3 +19,10 @@ This specification defines behavior shared by components in `src/Components/Inpu
 - Outside a `Fieldset`, or in one without `disabled`, nothing changes.
 - `Button` and `Slider` still ignore `FieldsetContext`, including `disabled`.
 - This lets a single `Fieldset.Label` act as a click target for whichever control lives in the paired `Fieldset.Control`, without the control needing to know it's paired with a label.
+
+## Right-to-left
+
+- Every Input component except `HoverButton` takes `mirror?: boolean` (`MirrorElementProps`) and follows the direction convention in [shared-modules.md](../../../architecture/shared-modules.md#srccontextsdirectioncontextts): under `"ltr"` (or with no provider) nothing is written differently; under `"rtl"` the layout mirrors unless `mirror={false}`.
+- Each component passes its own `mirror` to every library component it renders (`Text`, `Padding`, `BoxShadow` including `FieldBoxShadow`, `Icon`, `Button`, `Input`, `Container`, `HStack`, `VStack`, `FlexItem`, `Scroller`), so `mirror={false}` keeps the whole control left-to-right. It never swaps padding or shadow offsets itself (those decorators already do, and would flip back), and never swaps an icon name itself: it passes the plain name and its `mirror` to `Icon`, which does the swap once.
+- Text direction (`TextDirection`) follows the provider's direction even with `mirror={false}`.
+- `HoverButton` has no horizontal values of its own and isn't changed.

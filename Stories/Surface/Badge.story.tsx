@@ -1,11 +1,16 @@
 import React from "@rbxts/react";
-import { Box, Container, createStory } from "@rbxts/react-clean-ui";
+import { Choose } from "@rbxts/ui-labs";
+import { Box, Container, createStory, Direction, DirectionProvider } from "@rbxts/react-clean-ui";
 import Badge from "./Badge";
 
 export = createStory((props) => (
-    <Container center>
-        <Box>
-            <Badge />
-        </Box>
-    </Container>
-));
+    <DirectionProvider direction={props.controls.Direction}>
+        <Container center>
+            <Box>
+                <Badge />
+            </Box>
+        </Container>
+    </DirectionProvider>
+), {
+    Direction: Choose<Direction>(["ltr", "rtl"]),
+});

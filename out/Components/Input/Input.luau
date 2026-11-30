@@ -5,6 +5,7 @@ local React = _react
 local useRef = _react.useRef
 local useState = _react.useState
 local CleanThemeContext = TS.import(script, script.Parent.Parent.Parent, "Contexts").CleanThemeContext
+local useDirection = TS.import(script, script.Parent.Parent.Parent, "Contexts", "direction.context").useDirection
 local _Helpers = TS.import(script, script.Parent.Parent.Parent, "Helpers")
 local CssHelper = _Helpers.CssHelper
 local TypographyHelper = _Helpers.TypographyHelper
@@ -38,6 +39,7 @@ local function Input(props)
 		_condition = _result == true
 	end
 	local disabled = _condition
+	local dir = useDirection(props.mirror)
 	local _labelActivated = fieldset
 	if _labelActivated ~= nil then
 		_labelActivated = _labelActivated.labelActivated
@@ -61,13 +63,22 @@ local function Input(props)
 	if not focusedRef.current and heldText.current == nil then
 		writtenText.current = displayText
 	end
+	local _condition_2 = props.PlaceholderText
+	if _condition_2 == nil then
+		_condition_2 = props.placeholder
+	end
+	local placeholderText = _condition_2
+	local directionText = if focused then value else displayText
+	local textDirection = dir.getTextDirection(if directionText ~= "" then directionText elseif type(placeholderText) == "string" then placeholderText else "")
+	local textXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
+	local resolvedTextXAlignment = if not dir.mirrored then textXAlignment elseif type(textXAlignment) == "string" then dir.flipSide(textXAlignment) elseif typeof(textXAlignment) == "EnumItem" then dir.flipTextXAlignment(textXAlignment) else textXAlignment:map(dir.flipTextXAlignment)
 	local inputTheme = theme.components.input
 	local stateStyle = resolveFieldStateStyle(inputTheme.states, resolveFieldState(disabled, focused, hovered))
-	local _condition_2 = stateStyle.borderThickness
-	if _condition_2 == nil then
-		_condition_2 = inputTheme.borderThickness
+	local _condition_3 = stateStyle.borderThickness
+	if _condition_3 == nil then
+		_condition_3 = inputTheme.borderThickness
 	end
-	local borderThickness = _condition_2
+	local borderThickness = _condition_3
 	local typography = TypographyHelper:getTypography(theme, props.scale, theme.components.input.typography)
 	local placeholderTypography = TypographyHelper:getTypography(theme, props.scale, theme.components.input.placeholder)
 	local backgroundImage = CssHelper:resolveBackgroundImage(theme.components.input.backgroundImage)
@@ -116,7 +127,9 @@ local function Input(props)
 	local _exp_1 = props.icon ~= nil and (React.createElement(Icon, {
 		name = "InputIcon",
 		icon = props.icon,
+		mirror = props.mirror,
 		color = theme.components.input.iconColor,
+		LayoutOrder = if dir.mirrored then 1 else nil,
 	}))
 	local _attributes_1 = {
 		key = "TextBox",
@@ -124,20 +137,17 @@ local function Input(props)
 		Size = UDim2.fromScale(1, 0),
 		BackgroundTransparency = 1,
 		AutomaticSize = Enum.AutomaticSize.Y,
-		TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left,
+		TextXAlignment = resolvedTextXAlignment,
+		TextDirection = textDirection,
 		FontFace = TypographyHelper:toFontFace(typography.fontFace or typography.font, typography.weight or Enum.FontWeight.Regular),
 		FontSize = typography.size,
+		PlaceholderText = placeholderText,
+		PlaceholderColor3 = props.PlaceholderColor3 or placeholderTypography.color,
+		TextScaled = props.TextScaled,
+		LineHeight = typography.lineHeight,
+		Text = displayText,
+		TextColor3 = props.TextColor3 or typography.color or theme.colors.intents.primary.default.textColor,
 	}
-	local _condition_3 = props.PlaceholderText
-	if _condition_3 == nil then
-		_condition_3 = props.placeholder
-	end
-	_attributes_1.PlaceholderText = _condition_3
-	_attributes_1.PlaceholderColor3 = props.PlaceholderColor3 or placeholderTypography.color
-	_attributes_1.TextScaled = props.TextScaled
-	_attributes_1.LineHeight = typography.lineHeight
-	_attributes_1.Text = displayText
-	_attributes_1.TextColor3 = props.TextColor3 or typography.color or theme.colors.intents.primary.default.textColor
 	local _condition_4 = props.TextTransparency
 	if _condition_4 == nil then
 		_condition_4 = typography.transparency
@@ -257,7 +267,10 @@ local function Input(props)
 	local content = (React.createElement(React.Fragment, nil, _exp, React.createElement(HStack, {
 		valign = "Center",
 		Wraps = false,
-	}, _exp_1, React.createElement(FlexItem, nil, React.createElement("textbox", _attributes_1, React.createElement(PreferredTextSizePin, {
+		mirror = props.mirror,
+	}, _exp_1, React.createElement(FlexItem, {
+		mirror = props.mirror,
+	}, React.createElement("textbox", _attributes_1, React.createElement(PreferredTextSizePin, {
 		size = typography.size,
 		scaled = props.TextScaled,
 	}))))))
@@ -310,6 +323,7 @@ local function Input(props)
 		value = stateStyle.backgroundGradient or inputTheme.backgroundGradient,
 	}), React.createElement(FieldBoxShadow, {
 		value = inputTheme.boxShadow,
+		mirror = props.mirror,
 	}), if inputTheme.innerShadow == nil then content else (React.createElement(React.Fragment, nil, React.createElement(FieldInnerShadow, {
 		value = inputTheme.innerShadow,
 		cornerRadius = inputTheme.cornerRadius,

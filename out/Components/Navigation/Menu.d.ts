@@ -1,10 +1,11 @@
 import React from "@rbxts/react";
 import { ButtonProps } from "../Input";
-interface MenuItemProps extends ButtonProps {
+import { MirrorElementProps } from "../../Interfaces";
+interface MenuItemProps extends ButtonProps, MirrorElementProps {
     title: string;
 }
 export declare function MenuItem(props: MenuItemProps): React.JSX.Element;
-interface MenuProps {
+interface MenuProps extends MirrorElementProps {
     title: string;
     collapsed?: boolean;
     name?: string;

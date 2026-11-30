@@ -3,6 +3,7 @@ local TS = _G[script]
 local React = TS.import(script, TS.getModule(script, "@rbxts", "react"))
 local useTween = TS.import(script, TS.getModule(script, "@rbxts", "react-ripple").src).useTween
 local CleanThemeContext = TS.import(script, script.Parent.Parent.Parent, "Contexts").CleanThemeContext
+local useDirection = TS.import(script, script.Parent.Parent.Parent, "Contexts", "direction.context").useDirection
 local DefaultIconSet = TS.import(script, script.Parent.Parent.Parent, "Theme").DefaultIconSet
 local Icon
 local function SpinningIcon(props)
@@ -37,21 +38,35 @@ local function SpinningIcon(props)
 		icon = props.icon,
 		scale = props.scale,
 		Rotation = rotation,
+		mirror = props.mirror,
 	}))
 end
 function Icon(props)
 	local theme = React.useContext(CleanThemeContext)
+	local dir = useDirection(props.mirror)
+	local iconName = if props.icon == nil then nil else dir.flipIcon(props.icon)
+	local flipped = iconName ~= props.icon
 	local _result
-	if props.icon == nil then
+	if iconName == nil then
 		_result = nil
 	else
-		local _condition = theme.icons[props.icon]
+		local _condition = theme.icons[iconName]
 		if _condition == nil then
-			_condition = DefaultIconSet[props.icon]
+			_condition = DefaultIconSet[iconName]
 		end
 		_result = _condition
 	end
 	local iconId = _result
+	local _result_1
+	if not flipped or props.Rotation == nil then
+		_result_1 = props.Rotation
+	else
+		local _rotation = props.Rotation
+		_result_1 = if type(_rotation) == "number" then 0 - props.Rotation else props.Rotation:map(function(value)
+			return 0 - value
+		end)
+	end
+	local rotation = _result_1
 	local size = theme.iconSize[props.scale or theme.default.scale]
 	if props.spinning then
 		local _attributes = table.clone(props)
@@ -65,7 +80,7 @@ function Icon(props)
 	end
 	_attributes.key = _condition
 	_attributes.AnchorPoint = props.AnchorPoint
-	_attributes.Rotation = props.Rotation
+	_attributes.Rotation = rotation
 	_attributes.Size = props.Size or UDim2.fromOffset(size, size)
 	_attributes.Position = props.Position
 	_attributes.LayoutOrder = props.LayoutOrder

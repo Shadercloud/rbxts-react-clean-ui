@@ -86,6 +86,10 @@ A story should demonstrate:
 
 A Loom scene can be a single uncontrolled menu with a handful of items and a placeholder.
 
+## Right-to-left
+
+`RadialMenu` does **not** mirror under `direction="rtl"` and has no `mirror` prop. It is a spatial control like a clock face or a gamepad wheel: item 1 is at 12 o'clock and items continue clockwise, and the angle under the pointer or thumbstick decides the selection. Mirroring it would put items at different screen angles depending on language, which breaks muscle memory and any directional bindings, so the layout, wedge angles and hit-testing are identical under both directions. Only its text follows the direction, through `Text` itself (Arabic/Hebrew labels get right-to-left text direction).
+
 ## Implementation notes
 
 - **Wedge rendering (`RadialMenuWedge`).** This uses `Pie`'s half-circle technique: a full disc (`UICorner` 0.5) whose `UIGradient` transparency hides one half, clipped to the right half of the menu. Opaque at gradient rotation 0 is the right half (clockwise 0 to 180 degrees from 12 o'clock), so `Rotation = sweep - 180` leaves exactly clockwise `[0, sweep]` inside the right-half clip. The wedge's start angle comes from rotating a full-size parent `Frame`. Because Roblox `ClipsDescendants` stops working once an ancestor is rotated, the half-clip has to be a `CanvasGroup`. A rotated `CanvasGroup` still clips its content, the same trick `RoactRadial` uses. Don't replace it with a clipping `Frame`.

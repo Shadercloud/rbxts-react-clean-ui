@@ -13,6 +13,7 @@
   - `interactive?: boolean` (default `false`) — the pointer may move from the trigger onto the popup. See Interactive, pinned and long-press tooltips.
   - `pinOnPress?: boolean` (default `false`) — a press (left click or tap) on the trigger pins the popup open.
   - `longPress?: boolean` (default `false`) — on touch, holding a finger on the trigger shows the popup for as long as the finger stays down.
+- `mirror?: boolean` (`MirrorElementProps`, default on) — see Right-to-left.
 - Because `TooltipProps` extends `BoxProps`, callers may also pass `spacing`, `'border-thickness'`, `'border-color'`, shadow, size, position, background, and z-index props, which style the popup surface itself (not the wrapped child). See Popup size for the size props.
 - `Tooltip` clones `children`, attaching a `ref` and adding `MouseEnter`/`MouseLeave`/`InputBegan` handlers (`InputBegan` does nothing unless `pinOnPress` or `longPress` is set). The child's own handlers still run first. The child may be a native element (`<frame>`, `<imagebutton>`, ...) or a component that forwards `ref` and `Event` to an instance (e.g. `HoverButton`, whose top-level `Event` runs after its state sets' handlers).
 
@@ -73,6 +74,17 @@ All of this is opt-in. With `interactive`, `pinOnPress` and `longPress` unset, a
 - After the side is chosen, the popup is clamped on both axes to stay inside the safe area. In practice this shifts along the cross axis; the main axis only moves when neither side fits (the popup may then overlap the target). A popup larger than the safe area aligns to its top/left edge.
 - The pointer keeps pointing at the target's centre: it moves along the popup edge by the opposite of the shift, clamped so it stays on the content's straight edge, clear of the rounded corners (corner radius plus the pointer's half-diagonal from each end). If the content is too small for that, the pointer stays centred.
 
+### Right-to-left
+
+Under `direction="rtl"`, unless `mirror={false}` (the popup is portalled but keeps the `DirectionContext` of the `Tooltip`):
+
+- `placement="Left"` prefers the right side and `placement="Right"` the left side. `Top`, `Bottom` and `Center` are unchanged. The flip to the opposite side when the preferred one doesn't fit works on the swapped side as usual (an rtl `"Left"` that doesn't fit on the right goes to the left).
+- `Auto`'s final tie-break order is Top, Bottom, Left, Right (the start side, left, before right).
+- A popup wider than the safe area aligns to the safe area's right edge instead of its left edge. Everything else about the shift is the same, so a popup that fits is clamped exactly as under `"ltr"`.
+- The theme `boxShadow`'s X offset is mirrored (by `BoxShadow`), and the shadow padding left/right follows it, so the shadow isn't clipped and the pointer stays centred.
+- All results are physical: the canvas group's `AnchorPoint`/`Position` and the pointer's `AnchorPoint`/`Position`/gradient `Rotation` are the ones of the resolved physical side, exactly as for that side under `"ltr"`. For example an rtl `placement="Left"` tooltip with room on both sides has `AnchorPoint (0, 0.5)` and its pointer on the left edge, like an ltr `"Right"` one.
+- Under `"ltr"` the layout is identical to before.
+
 ## Content
 
 - String `content` renders inside a `Text` colored with the resolved intent's text color; any other `content` renders as-is (arbitrary React content).
@@ -131,3 +143,6 @@ A story should demonstrate every placement (including `Center` and `Auto`) and a
 - `maxWidth` on `Content` alone doesn't wrap string content: a `UISizeConstraint` `MaxSize` doesn't stop `AutomaticSize` growth from children. The `TooltipText` gets its own `maxWidth` (`MaxSize.X - padding.left - padding.right`, from the same resolved padding as `Content`'s `UIPadding`), and a `TextLabel`'s own wrapped text does respect `MaxSize`. A fixed `width` needs no help: the text wrapped inside it in Studio.
 - No `SizeConstraint` instance is rendered when none of the four min/max props is set, so unsized tooltips have the same instance tree as before.
 - The portal content is wrapped in `TextWrapDefaultContext.Provider value={true}` (outside `OverlayScaleFrame`). React context crosses portals, so a tooltip on a `Table.Cell`'s custom content would otherwise inherit the cell's no-wrap default, and its string content would stop wrapping and ignore `maxWidth`. See the notes in `layout/table.md`.
+- Right-to-left is resolved inside the pure `computeTooltipLayout` through `TooltipLayoutInput.direction` (the layout direction, `dir.layoutDirection`): `mirrorTooltipPlacement` swaps `Left`/`Right` before side resolution, `Auto` uses `AUTO_ORDER_RTL`, and `getShift`'s `alignEnd` aligns an oversize popup to the right edge on the X axis. The returned anchor/position/padding/pointer are physical, so `TooltipPopup` writes them unchanged. Omitting `direction` is `"ltr"`, so existing `Tooltip.placement.test.ts` cases are unaffected and rtl is Lune-testable.
+- The `ShadowPadding` `Padding` gets `mirror={false}`: its `resolvedPadding` is the layout's physical padding (pointer side included), already computed for the physical side. Letting `Padding` swap left/right under rtl would put the pointer gap on the wrong edge. The content `Padding` and `BoxShadow` get `mirror` through the props spread and do mirror.
+- `BoxShadow` negates the shadow's X offset under rtl, so `shadowPadding` uses the negated X offset too (`shadowOffsetX`). Don't negate the `BoxShadow` value itself here, or it double-flips.

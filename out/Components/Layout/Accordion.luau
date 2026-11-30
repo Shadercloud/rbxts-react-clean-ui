@@ -80,11 +80,13 @@ local function AccordionHeaderVisual(props)
 	end
 	local _exp = React.createElement(Padding, {
 		resolvedPadding = SpacingHelper:GetResolvedPadding(theme, props.header, theme.components.accordion.header.spacing, theme.components.accordion.header.padding),
+		mirror = props.mirror,
 	})
 	local _exp_1 = props.header.icon ~= nil and React.createElement(Icon, {
 		name = "AccordionHeaderIcon",
 		icon = props.header.icon,
 		color = colors.textColor,
+		mirror = props.mirror,
 	})
 	local _result_1
 	if props.header.text ~= nil then
@@ -93,6 +95,7 @@ local function AccordionHeaderVisual(props)
 			text = props.header.text,
 			TextColor3 = colors.textColor,
 			typography = TypographyHelper:getTypography(theme, nil, colors.typography or theme.components.accordion.header.typography),
+			mirror = props.mirror,
 		})
 	else
 		local _children = props.header.children
@@ -101,18 +104,22 @@ local function AccordionHeaderVisual(props)
 			text = props.header.children,
 			TextColor3 = colors.textColor,
 			typography = TypographyHelper:getTypography(theme, nil, colors.typography or theme.components.accordion.header.typography),
+			mirror = props.mirror,
 		}) else props.header.children
 	end
 	return React.createElement(React.Fragment, nil, _exp, React.createElement(HStack, {
 		valign = "Center",
 		Wraps = false,
 		HorizontalFlex = Enum.UIFlexAlignment.Fill,
+		mirror = props.mirror,
 	}, _exp_1, React.createElement(Container, {
 		name = "AccordionHeaderTextContainer",
 		Size = UDim2.new(1, theme.components.accordion.header.indicatorSize, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
+		mirror = props.mirror,
 	}, _result_1), React.createElement(Container, {
 		name = "AccordionChevronContainer",
+		mirror = props.mirror,
 	}, React.createElement(Icon, {
 		name = "AccordionChevronIcon",
 		icon = "chevron-down",
@@ -120,6 +127,7 @@ local function AccordionHeaderVisual(props)
 		Size = UDim2.fromOffset(theme.components.accordion.header.indicatorSize, theme.components.accordion.header.indicatorSize),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Rotation = rotation,
+		mirror = props.mirror,
 	}))))
 end
 local function toValues(value)
@@ -262,8 +270,10 @@ local function RenderedAccordionItem(props)
 	return React.createElement(Container, {
 		name = `AccordionItem-{props.value}`,
 		width = "100%",
+		mirror = props.mirror,
 	}, React.createElement(VStack, {
 		spacing = "None",
+		mirror = props.mirror,
 	}, _condition, React.createElement(HoverButton, _attributes, props.first and (React.createElement("uicorner", {
 		key = "Corners",
 		TopLeftRadius = SizeHelper:toRadius(theme, theme.components.accordion.cornerRadius),
@@ -275,6 +285,7 @@ local function RenderedAccordionItem(props)
 		disabled = props.disabled,
 		duration = props.duration,
 		open = props.open,
+		mirror = props.mirror,
 	})), (mounted or props.keepMounted) and (React.createElement("frame", {
 		key = "ContentClip",
 		BackgroundTransparency = 1,
@@ -310,9 +321,11 @@ local function RenderedAccordionItem(props)
 		},
 	}, React.createElement(Padding, {
 		resolvedPadding = SpacingHelper:GetResolvedPadding(theme, props.contentProps, theme.components.accordion.content.spacing, theme.components.accordion.content.padding),
+		mirror = props.mirror,
 	}), if props.contentText ~= nil then React.createElement(Text, {
 		name = "AccordionContentText",
 		text = props.contentText,
+		mirror = props.mirror,
 	}) else props.content)))))
 end
 local Accordion = React.forwardRef(function(props, ref)
@@ -500,6 +513,7 @@ local Accordion = React.forwardRef(function(props, ref)
 	_attributes.height = if props.autoSize then nil else "100%"
 	_attributes.AutomaticSize = if props.autoSize then Enum.AutomaticSize.Y else nil
 	_attributes.ClipsDescendants = true
+	_attributes.mirror = props.mirror
 	local _exp = React.createElement(Corners, {
 		radius = theme.components.accordion.cornerRadius,
 	})
@@ -531,6 +545,7 @@ local Accordion = React.forwardRef(function(props, ref)
 			_condition_2 = false
 		end
 		_attributes_1.keepMounted = _condition_2
+		_attributes_1.mirror = props.mirror
 		_attributes_1.onActivate = function()
 			return activate(item)
 		end
@@ -542,6 +557,7 @@ local Accordion = React.forwardRef(function(props, ref)
 	-- ▲ ReadonlyArray.map ▲
 	return React.createElement(Container, _attributes, _exp, _exp_1, React.createElement(VStack, {
 		Padding = UDim.new(0, SpacingHelper:GetPadding(theme, props.scale, theme.components.accordion.spacing)),
+		mirror = props.mirror,
 	}, _newValue_2))
 end)
 Accordion.Item = AccordionItem

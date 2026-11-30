@@ -1,6 +1,6 @@
 import React from "@rbxts/react";
-import { PaddingProps, ScalableElementProps, SizeElementProps } from "../../Interfaces";
-export interface TableProps extends ScalableElementProps, SizeElementProps {
+import { MirrorElementProps, PaddingProps, ScalableElementProps, SizeElementProps } from "../../Interfaces";
+export interface TableProps extends ScalableElementProps, SizeElementProps, MirrorElementProps {
     children?: React.ReactNode;
     name?: string;
 }

@@ -1,6 +1,7 @@
 import React, { Binding } from "@rbxts/react";
-import { BackgroundElementProps, BorderElementProps, CssPadding, IconElementProps, IntentElementProps, ScalableElementProps } from "../../Interfaces/";
+import { BackgroundElementProps, BorderElementProps, CssPadding, IconElementProps, IntentElementProps, MirrorElementProps, ScalableElementProps } from "../../Interfaces/";
 import { CleanThemeContext } from "../../Contexts/";
+import { useDirection } from "../../Contexts/direction.context";
 import { Corners, Gradient, Padding } from "../Decorator";
 import { Text } from "../Typography";
 import { ColorHelper, CssHelper, SpacingHelper, TypographyHelper } from "../../Helpers";
@@ -15,7 +16,7 @@ export interface BadgeStateStyle {
     borderColor?: Color3;
 }
 
-export interface BadgeProps extends IntentElementProps, ScalableElementProps, IconElementProps, BackgroundElementProps, BorderElementProps {
+export interface BadgeProps extends IntentElementProps, ScalableElementProps, IconElementProps, BackgroundElementProps, BorderElementProps, MirrorElementProps {
     text: string;
     name?: string;
     LayoutOrder?: number;
@@ -44,6 +45,7 @@ export const Badge = React.forwardRef<ImageLabel, BadgeProps>(
     (props, ref) => {
         const theme = React.useContext(CleanThemeContext);
         const badgeTheme = theme.components.badge;
+        const dir = useDirection(props.mirror);
         const scale = props.scale ?? theme.default.scale;
 
         const clickable = props.onClick !== undefined;
@@ -103,25 +105,27 @@ export const Badge = React.forwardRef<ImageLabel, BadgeProps>(
 
         const content = (
             <>
-                <Padding resolvedPadding={padding} />
+                <Padding resolvedPadding={padding} mirror={props.mirror} />
 
-                <HStack valign="Center" Wraps={false} Padding={new UDim(0, gap)}>
+                <HStack valign="Center" Wraps={false} Padding={new UDim(0, gap)} mirror={props.mirror}>
                     {props.icon !== undefined &&
                         <Icon
                             name="BadgeIcon"
-                            LayoutOrder={1}
+                            LayoutOrder={dir.flipLayoutOrder(1)}
                             scale={scale}
                             icon={props.icon}
                             color={iconColor}
+                            mirror={props.mirror}
                         />
                     }
                     <Text
                         name="BadgeText"
-                        LayoutOrder={2}
+                        LayoutOrder={dir.flipLayoutOrder(2)}
                         text={props.text}
                         TextWrap={false}
                         typography={TypographyHelper.getTypography(theme, scale, badgeTheme.typography)}
                         TextColor3={textColor}
+                        mirror={props.mirror}
                     />
                 </HStack>
             </>

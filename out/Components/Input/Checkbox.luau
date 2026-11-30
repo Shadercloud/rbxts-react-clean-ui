@@ -3,6 +3,7 @@ local TS = _G[script]
 local React = TS.import(script, TS.getModule(script, "@rbxts", "react"))
 local Icon = TS.import(script, script.Parent.Parent, "Surface").Icon
 local CleanThemeContext = TS.import(script, script.Parent.Parent.Parent, "Contexts").CleanThemeContext
+local useDirection = TS.import(script, script.Parent.Parent.Parent, "Contexts", "direction.context").useDirection
 local _Layout = TS.import(script, script.Parent.Parent, "Layout")
 local FieldsetContext = _Layout.FieldsetContext
 local HStack = _Layout.HStack
@@ -28,6 +29,7 @@ local function Checkbox(props)
 		_condition = _result == true
 	end
 	local disabled = _condition
+	local dir = useDirection(props.mirror)
 	local controlled = props.checked ~= nil
 	local _condition_1 = props.defaultChecked
 	if _condition_1 == nil then
@@ -104,7 +106,7 @@ local function Checkbox(props)
 	_attributes.key = _result
 	_attributes.Size = UDim2.fromOffset(0, 0)
 	_attributes.AutomaticSize = Enum.AutomaticSize.XY
-	_attributes.LayoutOrder = if props.label ~= nil then 1 else nil
+	_attributes.LayoutOrder = if props.label ~= nil then dir.flipLayoutOrder(1) else nil
 	_attributes.Active = if disabled then false else nil
 	_attributes.Event = {
 		Activated = function()
@@ -161,9 +163,11 @@ local function Checkbox(props)
 	_attributes_1.Color = ColorHelper:getIntentColors(theme, if checked then props["intent-checked"] or "success" else props["intent-unchecked"] or "primary", state, theme.components.checkbox.intents).borderColor
 	local box = React.createElement("imagebutton", _attributes, _exp, _exp_1, React.createElement("uistroke", _attributes_1), React.createElement(Padding, {
 		resolvedPadding = SpacingHelper:GetResolvedPadding(theme, props, theme.components.checkbox.spacing, theme.components.checkbox.padding),
+		mirror = props.mirror,
 	}), React.createElement(Icon, {
 		name = "CheckboxIcon",
 		scale = props.scale,
+		mirror = props.mirror,
 		icon = if checked then props["icon-checked"] or "check" else props["icon-unchecked"],
 		ImageTransparency = if disabled then dim(0) else nil,
 		color = ColorHelper:getIntentColors(theme, if checked then props["intent-checked"] or "success" else props["intent-unchecked"] or "primary", state, theme.components.checkbox.intents).textColor,
@@ -185,6 +189,7 @@ local function Checkbox(props)
 	local _attributes_3 = {
 		valign = "Center",
 		Wraps = false,
+		mirror = props.mirror,
 	}
 	local _result_3 = labelTheme
 	if _result_3 ~= nil then
@@ -201,6 +206,7 @@ local function Checkbox(props)
 		name = "CheckboxLabelText",
 		text = props.label,
 		TextWrap = false,
+		mirror = props.mirror,
 	}
 	local _exp_4 = props.scale
 	local _result_4 = labelTheme
@@ -216,7 +222,7 @@ local function Checkbox(props)
 	_attributes_4.TextTransparency = if disabled then dim(0) else nil
 	return React.createElement("frame", _attributes_2, _exp_2, _exp_3, React.createElement("imagebutton", {
 		key = "CheckboxLabel",
-		LayoutOrder = 2,
+		LayoutOrder = dir.flipLayoutOrder(2),
 		Size = UDim2.fromOffset(0, 0),
 		AutomaticSize = Enum.AutomaticSize.XY,
 		BackgroundTransparency = 1,

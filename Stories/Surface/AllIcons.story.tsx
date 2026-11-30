@@ -1,9 +1,14 @@
 import React from "@rbxts/react";
-import { Container, createStory } from "@rbxts/react-clean-ui";
+import { Choose } from "@rbxts/ui-labs";
+import { Container, createStory, Direction, DirectionProvider } from "@rbxts/react-clean-ui";
 import AllIcons from "./AllIcons";
 
 export = createStory((props) => (
-    <Container center width="90%" height="300">
-        <AllIcons />
-    </Container>
-));
+    <DirectionProvider direction={props.controls.Direction}>
+        <Container center width="90%" height="300">
+            <AllIcons />
+        </Container>
+    </DirectionProvider>
+), {
+    Direction: Choose<Direction>(["ltr", "rtl"]),
+});

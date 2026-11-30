@@ -54,6 +54,7 @@ local Box = React.forwardRef(function(props, ref)
 	_attributes_1.name = `{name}BoxShadow`
 	return React.createElement(Container, _attributes, _exp, React.createElement(BoxShadow, _attributes_1), React.createElement(Padding, {
 		resolvedPadding = SpacingHelper:GetResolvedPadding(theme, props, theme.components.box.spacing, theme.components.box.padding),
+		mirror = props.mirror,
 	}), React.createElement(Corners, {
 		radius = theme.components.box.cornerRadius,
 	}), React.createElement(Gradient, {

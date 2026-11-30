@@ -143,6 +143,13 @@ const values: PieValue[] = [
 | `hover-darken` | Darkens (or lightens if negative) the hovered segment. |
 | `onChangeSelected` | Fired when the hovered segment changes. |
 | `onClick` | Fired when a segment is clicked. |
+| `mirror` | Mirrors the shadow offset and label padding under a right-to-left direction (on by default). The pie itself never mirrors. See [Right-to-left](#right-to-left). |
+
+## Right-to-left
+
+The pie itself doesn't mirror. Under a right-to-left direction the segments start at the same angle and go round the same way, labels sit at the same angles, and hovering works the same. Right-to-left readers read pies the same way, and mirroring would make the same data look different depending on the UI language.
+
+Only the decoration follows the direction: the shadow's horizontal offset is mirrored (and the space kept for it swaps sides, so the disc keeps its size), and label padding swaps sides. Label text gets right-to-left text direction from `Text`. Set `mirror={false}` to keep the shadow and padding as given. See [Right-to-Left Layouts](/right_to_left).
 
 ## Demo
 

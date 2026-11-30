@@ -14,6 +14,7 @@
 - Supplying `value` makes the accordion controlled. Without `value`, the accordion owns its state and initializes it from `defaultValue`.
 - `collapsible` defaults to `false` in single mode. When `false`, activating the open section does not close it. Multiple mode always permits individual sections to be collapsed.
 - The component exposes `Accordion.Item`, `Accordion.Header`, and `Accordion.Content` child components.
+- `mirror?: boolean` (`MirrorElementProps`) opts the accordion layout out of right-to-left mirroring; see [Right-to-left](#right-to-left).
 
 ## Composition
 
@@ -100,6 +101,14 @@ Custom story controls should be limited to `collapsible`, `multiple`, `autoSize`
 - The Loom scene uses a fixed-width `Container` with enough height to show one expanded section without clipping.
 - It demonstrates three items, with the first item initially expanded and one item disabled.
 
+## Right-to-left
+
+Under a `"rtl"` direction (`DirectionProvider`/`CleanUiProvider direction="rtl"`), unless `mirror={false}`:
+
+- Each header row is reversed: the header icon (if any) is on the right, then the text, and the chevron moves to the left edge (`AccordionHeaderIcon`, `AccordionHeaderTextContainer`, `AccordionChevronContainer` get `LayoutOrder` `0`, `-1`, `-2`, or `0`, `-1` without an icon, from the HStack reversal).
+- The chevron is `chevron-down` and rotates 0 to 180 on open; it is symmetric, so neither icon nor rotation changes. A directional header `icon` (e.g. `arrow-right`) is swapped by `Icon` itself.
+- Header and content padding swap sides (through `Padding`) and the header/content `Text` follows its own right-to-left alignment. Expansion, animation and dividers are unchanged.
+
 ## Implementation notes
 
 - The exported `AccordionProps` stays the original single-mode interface (plus `multiple?: false` and the new opt-in props) so `interface X extends AccordionProps` and existing `(value: string | undefined)` callbacks still compile; multiple mode is the separate exported `AccordionMultipleProps`, and the component takes `AccordionProps | AccordionMultipleProps`. Widening `onValueChange` to a `string | string[]` parameter would have broken existing typed callbacks.
@@ -108,3 +117,4 @@ Custom story controls should be limited to `collapsible`, `multiple`, `autoSize`
 - `keepMounted` hides closed content with `ContentClip.Visible={mounted}` in addition to the zero height: a zero-height clip alone still leaves the content gamepad-selectable. The `mounted` state still means "open or animating closed".
 - `autoSize` only drops the root's `height="100%"` and sets `AutomaticSize` Y; items were already `AutomaticSize` Y via `Container width="100%"`, so the root follows the tweened `ContentClip` heights and the animation still works.
 - The height goal is `toDesignPixels(Content.AbsoluteSize.Y, useUiScale())`, because `ContentClip`'s height is an offset in design pixels. Under a [UiScaleRoot](./uiscaleroot.md) the unconverted screen height would open the clip `scale` times too tall.
+- `mirror` is passed down as a prop (`RenderedAccordionItem` -> `AccordionHeaderVisual`) to every `HStack`, `VStack`, `Container`, `Padding`, `Icon` and `Text`, not read from a context. The marker sub-components take no `mirror`.

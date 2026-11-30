@@ -11,8 +11,12 @@ local Padding = _Decorator.Padding
 local _Group = TS.import(script, script.Parent, "Group")
 local Group = _Group.Group
 local GroupContext = _Group.GroupContext
+local useDirection = TS.import(script, script.Parent.Parent.Parent, "Contexts", "direction.context").useDirection
+local mirrorPositionProps = TS.import(script, script.Parent, "Layout.mirror").mirrorPositionProps
 local Container = React.forwardRef(function(props, ref)
 	local group = React.useContext(GroupContext)
+	local dir = useDirection(props.mirror)
+	local positionProps = mirrorPositionProps(props, dir)
 	local autoSize = SizeHelper:GetAutoSize(props)
 	local isAutoSizeActive = autoSize ~= Enum.AutomaticSize.None and autoSize ~= "None"
 	local centerViaLayout = props.center == true and props.Position == nil and props.AnchorPoint == nil and isAutoSizeActive
@@ -33,7 +37,7 @@ local Container = React.forwardRef(function(props, ref)
 	_attributes.Archivable = props.Archivable
 	_attributes.Tag = props.Tag
 	_attributes.Active = props.Active
-	_attributes.AnchorPoint = if centerViaLayout then Vector2.zero else SizeHelper:GetAnchor(props)
+	_attributes.AnchorPoint = if centerViaLayout then Vector2.zero else SizeHelper:GetAnchor(positionProps)
 	_attributes.AutomaticSize = autoSize
 	_attributes.BackgroundColor3 = props.BackgroundColor3
 	local _condition_2 = props.BackgroundTransparency
@@ -51,7 +55,7 @@ local Container = React.forwardRef(function(props, ref)
 	_attributes.NextSelectionLeft = props.NextSelectionLeft
 	_attributes.NextSelectionRight = props.NextSelectionRight
 	_attributes.NextSelectionUp = props.NextSelectionUp
-	_attributes.Position = if centerViaLayout then UDim2.fromOffset(0, 0) else SizeHelper:GetPosition(props)
+	_attributes.Position = if centerViaLayout then UDim2.fromOffset(0, 0) else SizeHelper:GetPosition(positionProps)
 	_attributes.Rotation = props.Rotation
 	_attributes.Selectable = props.Selectable
 	_attributes.SelectionGroup = props.SelectionGroup
@@ -100,6 +104,7 @@ local Container = React.forwardRef(function(props, ref)
 		BorderStrokePosition = if props.borderPosition == "outer" then Enum.BorderStrokePosition.Outer else Enum.BorderStrokePosition.Inner,
 	})), props.padding ~= nil and React.createElement(Padding, {
 		resolvedPadding = CssHelper:parseCssQuad(props.padding),
+		mirror = props.mirror,
 	}), React.createElement(Corners, {
 		radius = props.cornerRadius,
 	}), sizeConstraint ~= nil and (React.createElement("uisizeconstraint", {

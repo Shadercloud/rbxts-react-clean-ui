@@ -222,6 +222,12 @@ function NestedModalExample() {
 }
 ```
 
+## Right-to-left
+
+`Modal` has nothing of its own to mirror: the backdrop and the centred panel are symmetric. The panel is a [`Card`](/components/surface/card#right-to-left), which receives `mirror` and mirrors its padding, corners, and overlay header and footer. The modal is portalled into the overlay but keeps the direction of the component that opened it.
+
+Your content mirrors itself. A header row such as `Card.Header` > `HStack` > `Text` + close `Button` shows the title on the right and the close button on the left, because `HStack` reverses children that have no `LayoutOrder`. See [Right-to-Left Layouts](/right_to_left).
+
 ## Props
 
 ### Modal-specific props
@@ -237,6 +243,7 @@ function NestedModalExample() {
 | `initialFocus`         | `React.RefObject<GuiObject>`     | `undefined` | Element to select when the modal takes the selection. Defaults to the modal panel itself.                       |
 | `selectionMode`        | `"gamepad" \| "always"`          | `"gamepad"` | When the modal takes the selection. `"gamepad"` selects only for gamepad players and follows input switches; `"always"` selects on every open whatever the input (the behaviour before 2.0.0). |
 | `children`             | `React.ReactNode`                 | `undefined` | Modal content, composed from `Card.Header`, `Card.Body`, and `Card.Footer`.                                     |
+| `mirror` | `boolean` | `true` | Mirrors the modal's panel `Card` under a right-to-left direction. `false` keeps it left to right. See [Right-to-left](#right-to-left). |
 
 ### Shared props
 

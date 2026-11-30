@@ -1,9 +1,10 @@
 import React from "@rbxts/react";
-import { CssBoxShadow, CssShadow, ShadowElementProps } from "../../Interfaces/";
+import { CssBoxShadow, CssShadow, MirrorElementProps, ShadowElementProps } from "../../Interfaces/";
 import { CssHelper } from "../../Helpers/";
 import { CleanThemeContext } from "../../Contexts/";
+import { useDirection } from "../../Contexts/direction.context";
 
-interface BoxShadowProps extends ShadowElementProps {
+interface BoxShadowProps extends ShadowElementProps, MirrorElementProps {
     value?: CssShadow;
     completeShadow?: CssBoxShadow;
     color?: Color3;
@@ -13,6 +14,7 @@ interface BoxShadowProps extends ShadowElementProps {
 }
 
 export function BoxShadow(props: BoxShadowProps) {
+    const dir = useDirection(props.mirror);
     let shadowProps: React.InstanceProps<UIShadow>;
 
     if (props.completeShadow) {
@@ -40,6 +42,15 @@ export function BoxShadow(props: BoxShadowProps) {
             Color: props.color ?? shadowTheme.color,
             Transparency: props.transparency ?? shadowTheme.transparency
         }
+    }
+
+    if (dir.mirrored && typeIs(shadowProps.Offset, "UDim2")) {
+        const offset = shadowProps.Offset;
+
+        shadowProps = {
+            ...shadowProps,
+            Offset: new UDim2(0 - offset.X.Scale, 0 - offset.X.Offset, offset.Y.Scale, offset.Y.Offset),
+        };
     }
 
     return (

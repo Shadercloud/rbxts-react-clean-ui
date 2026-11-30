@@ -1,5 +1,37 @@
 # Changelog
 
+## 2.7.0
+
+### Additions
+
+- **Right-to-left layouts.** `CleanUiProvider` takes `direction?: "ltr" | "rtl"` (default `"ltr"`). Under `"rtl"` every component mirrors, and the docs page "Right-to-left" has a table of what each one does. In short:
+  - HStack and Row fill from the right. Grid starts at the top right, so a short last row hugs the right. Table puts column 1 on the right.
+  - Pagination, Tabs, Fieldset, Accordion, Button, Badge, Menu, Toast and Modal headers are mirrored.
+  - Wrapping rows wrap right to left, with lines still reading top to bottom.
+  - The Scroller bar, thumb and gutter are on the left, and the frame keeps the same width as under ltr.
+  - Text, Input, Textarea and Select align to the right. ProgressBar and Slider fill from the right, Switch is "on" at the left, and Checkbox puts its label on the left.
+  - Toasts are anchored at the top right. Tooltip opens on the mirrored side. Directional icons swap (chevron, arrow and similar left/right pairs). BarChart puts the first bar and the value axis on the right.
+  - Padding and BoxShadow swap left and right.
+- **Left and Right props read as start and end.** Under rtl, alignment props such as `align`, `HorizontalAlignment` and `TextXAlignment`, Container's `left` and `right`, and Padding's `left` and `right` are flipped. Consumers don't change any props.
+- **Text direction.** Under rtl, a label whose text contains an RTL letter (Arabic, Hebrew and similar) gets `TextDirection` `RightToLeft`, and every other label gets `Auto`, so a line that starts with a Latin name still reads correctly. No bidi control characters are inserted. Letter-spaced Text still draws Arabic and Hebrew lines whole.
+- **`DirectionProvider`** overrides the direction for a subtree, and providers nest. For example, a game can mirror its windows and keep its HUD left-to-right.
+- **`useDirection(mirror?)`** returns `direction`, `isRtl`, `mirrored` and helpers bound to the current direction, so your own native elements can follow it: `flipHorizontalAlignment`, `flipTextXAlignment`, `flipAnchorPoint`, `flipPosition`, `flipCorner`, `flipStartCorner`, `flipLayoutOrder`, `flipIcon`, `flipVerticalScrollBarPosition` and `getTextDirection`. The same functions are exported as `DirectionHelper` (pure, with the direction as the last argument). `TextHelper` gains `hasRightToLeftText` and `getTextDirection`. The `Direction` type is exported.
+- **`mirror={false}` opt-out** on every mirrored component keeps that component left-to-right for things that must never flip, such as maps, clocks and 3D previews. Text direction still follows the provider. To keep a whole subtree left-to-right, text included, wrap it in `<DirectionProvider direction="ltr">`.
+- **`LayoutOrder` on slot components:** `Pagination.Prev`, `Pagination.Next`, `Pagination.List`, `Tabs.Title`, `Fieldset.Label`, `Fieldset.Control` and `Column` take an optional `LayoutOrder`. `PaginationStepProps` is exported.
+
+### Notes
+
+- Under `"ltr"`, the default, every component draws exactly as in 2.6.1. Tests mount each component with no provider, with `CleanUiProvider`, under an explicit ltr provider, and under rtl with `mirror={false}`, and compare the instance properties.
+- **Not mirrored, on purpose:**
+  - RadialMenu, which is laid out by angle like a clock.
+  - Pie geometry, so the same data looks the same in every language.
+  - Gradients and background images.
+  - Draggable and Droppable, which follow the pointer.
+  - Explicit `Position` and `AnchorPoint` props.
+  - Explicit `LayoutOrder`s, which you flip with `flipLayoutOrder`.
+  - Wrapped columns in a VStack, which Roblox can't fill right to left.
+- Mirroring a row relies on `LayoutOrder`. A custom component inside an HStack or Row must pass `LayoutOrder` on to its root instance, or it can't be reordered.
+
 ## 2.6.1
 
 ### Fixes

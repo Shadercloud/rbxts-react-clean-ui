@@ -10,6 +10,9 @@ end
 for _k, _v in TS.import(script, script, "css.helper") or {} do
 	exports[_k] = _v
 end
+for _k, _v in TS.import(script, script, "direction.helper") or {} do
+	exports[_k] = _v
+end
 for _k, _v in TS.import(script, script, "element.helper") or {} do
 	exports[_k] = _v
 end

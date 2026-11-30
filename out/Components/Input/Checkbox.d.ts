@@ -1,6 +1,6 @@
 import React from "@rbxts/react";
-import { BackgroundElementProps, IconName, Intent, IntentElementProps, PaddingProps, ScalableElementProps, SpacedElementProps } from "../../Interfaces";
-interface CheckboxProps extends IntentElementProps, PaddingProps, BackgroundElementProps, SpacedElementProps, ScalableElementProps {
+import { BackgroundElementProps, IconName, Intent, IntentElementProps, MirrorElementProps, PaddingProps, ScalableElementProps, SpacedElementProps } from "../../Interfaces";
+interface CheckboxProps extends IntentElementProps, PaddingProps, BackgroundElementProps, SpacedElementProps, ScalableElementProps, MirrorElementProps {
     checked?: boolean;
     defaultChecked?: boolean;
     onChange?: (value: boolean) => void;

@@ -1,6 +1,6 @@
 import React, { Binding } from "@rbxts/react";
-import { SpacedElementProps } from "../../Interfaces";
-interface HStackProps extends SpacedElementProps {
+import { MirrorElementProps, SpacedElementProps } from "../../Interfaces";
+interface HStackProps extends SpacedElementProps, MirrorElementProps {
     children?: React.ReactNode;
     valign?: Enum.VerticalAlignment | "Center" | "Top" | "Bottom" | React.Binding<Enum.VerticalAlignment> | undefined;
     VerticalAlignment?: Enum.VerticalAlignment;

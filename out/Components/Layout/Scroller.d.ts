@@ -1,6 +1,6 @@
 import React from "@rbxts/react";
-import { PositionElementProps, SizeElementProps, SpacedElementProps } from "../../Interfaces";
-export interface ScrollerProps extends SizeElementProps, SpacedElementProps, PositionElementProps {
+import { MirrorElementProps, PositionElementProps, SizeElementProps, SpacedElementProps } from "../../Interfaces";
+export interface ScrollerProps extends SizeElementProps, SpacedElementProps, PositionElementProps, MirrorElementProps {
     children?: React.ReactNode;
     AutomaticSizeParent?: boolean;
     name?: string;

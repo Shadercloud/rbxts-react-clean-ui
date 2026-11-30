@@ -4,7 +4,7 @@
 
 ## Public API
 
-- `CardProps extends BoxProps, IntentElementProps`. `Card` forwards a ref to the underlying `Box`'s `ImageLabel`.
+- `CardProps extends BoxProps, IntentElementProps` (including `mirror?: boolean` from `BoxProps`, see Right to left). `Card` forwards a ref to the underlying `Box`'s `ImageLabel`.
 - Sub-parts: `Card.Header` (`CardHeaderProps extends IntentElementProps, PositionElementProps, ZIndexElementProps, SpacedElementProps`, plus `children`, `overlay?: boolean`, `padding?: CssPadding`, and `resolvedPadding?: ResolvedPadding`), `Card.Body` (`CardBodyProps extends BoxProps` — inherits the full padding prop set through `BoxProps`), `Card.Footer` (`CardFooterProps extends IntentElementProps, BoxProps`, plus `overlay?: boolean`, `padding?: CssPadding`, and `resolvedPadding?: ResolvedPadding`). None of these sub-part prop interfaces are exported. `Card.Header`/`Card.Footer` deliberately don't extend the full `PaddingProps` — they already use `top`/`left`/`right`/`bottom` (via `PositionElementProps`) for overlay positioning, so only `spacing`, `padding`, and `resolvedPadding` are exposed as padding tier-4 overrides on those two sub-parts; there is no per-side (`top`/`bottom`/`left`/`right`) padding override on the header/footer, only the whole-quad `padding`.
 - `Card.Header`/`Card.Footer`/`Card.Body` are ordinary composed children in the common case — a consumer places them directly as JSX children and they render in place. However, `Card` *does* walk its direct `children` (via `React.Children.forEach`/`React.isValidElement`, matching `child.type === CardHeader`/`=== CardFooter`) to find at most one `Card.Header` and one `Card.Footer` that resolve to "overlay" mode (see below) so it can pull that element out of the normal flow — this is the same extraction technique `Accordion` uses for its items, applied narrowly (only overlay-requesting header/footer are ever pulled out; everything else, including a non-overlay `Card.Header`/`Card.Footer`, stays exactly where the consumer placed it).
 
@@ -51,6 +51,17 @@ Pulling an overlay `Card.Header`/`Card.Footer` out of the `VStack` also removes 
 - Header and footer clearance are computed and applied independently — either, both, or neither can be nonzero depending on which overlay sub-parts are present and how far they overlap.
 - **Footer-absent bottom floor**: when there's no `Card.Footer` at all (`overlayFooter === undefined`), `footerClearance` has nothing to measure and is always `0` — in that case `Card` instead floors the `Box`'s bottom padding at `theme.components.box.padding`'s explicit bottom inset, via `SpacingHelper.GetExplicitPadding(theme.components.box.padding, theme.default.spacing)` (a tier-3-only lookup with **no** fallback to the global `theme.spacing` scale). This exists so a theme that gives `Box` a real `padding` for a decorative background image (e.g. `wooden`'s wood-frame 9-slice art, `padding: "35px 40px 40px 40px"`) still keeps its content clear of that border even without a footer to reserve the space via overlap. Themes that never set an explicit `theme.components.box.padding` resolve this floor to `0`, so they're unaffected. Critically, this floor is skipped entirely whenever a `Card.Footer` **is** present — `footerClearance`'s real measured overlap is used as-is in that case, unchanged from before, so a themed footer's own reserved space is never padded further on top of it.
 
+## Right to left
+
+Under a `"rtl"` direction with the card's `mirror` not `false`:
+
+- `Card.Header`/`Card.Footer` swap their per-corner radii left/right: the radius resolved for `topLeft` goes on `TopRightRadius` and so on. Shipped themes are symmetric, so this is only visible with an asymmetric `header.cornerRadius`/`footer.cornerRadius`.
+- An overlay header/footer placed by the theme's `position` is mirrored: `left`/`right` are read as start/end, so its `Position` X becomes `(1 - scale, -offset)` and `AnchorPoint` X `1 - x` (`center: "x"` stays centred). Placement from instance `Position`/`AnchorPoint`/`left`/`right` props is explicit and not mirrored.
+- Padding on the `Box`, header, body and footer mirrors through `Padding` (see [Box](box.md#right-to-left)).
+- The sub-parts have no `mirror` prop of their own: the header and footer take the card's `mirror` from `CardContext` (a `mirror` passed to `Card.Footer` is ignored); `Card.Body` uses its own `mirror` (it accepts `BoxProps`) falling back to the card's, for its `FlexItem`, `Container` and padding.
+- `mirror={false}` on the card keeps the whole card left-to-right, including the body's `FlexItem`, the header/footer `Container`s and the inner `VStack`; only `TextDirection` still follows the provider.
+- Under `"ltr"` or with no provider, nothing changes.
+
 ## Theme
 
 Card defaults live under `theme.components.card`:
@@ -76,3 +87,5 @@ A story should demonstrate a card with header, body, and footer using the card-l
 - Keep `header.cornerRadius`/`footer.cornerRadius` unset in `DefaultTheme`. `createTheme`/`extendTheme` deep-merge against it, so a value there would pin every derived theme's header/footer corners and stop them following that theme's `card.cornerRadius`.
 - Parse the theme `position.width` with `CssHelper.parseCssSize`, not `SizeHelper.toUDim` (which `top`/`left`/`right`/`bottom` use). Only `parseCssSize` understands the `"<percent>% - <px>px"` `CssCalcSize` shape.
 - The overlay header/footer clearances are differences of screen-pixel rects, converted with `toDesignPixels(..., useUiScale())` at render before they become `resolvedPadding`. The rects themselves stay in state in screen pixels, so a [UiScaleRoot](../layout/uiscaleroot.md) scale change re-renders with the right clearance.
+- The header/footer `uicorner` reads `radii[dir.flipCorner("TopLeft")]` etc.; under `"ltr"` `flipCorner` is the identity, so each property gets the same `UDim` as before.
+- `resolveOverlayPosition` takes the sub-part's `dir` and flips only the theme-derived `Position`/`AnchorPoint` (`resolveCssPositionOffset` stays direction-free). The instance-prop branch is left alone on purpose: those come from `SizeHelper.GetPosition`/`GetAnchor`, shared by every positioned component.

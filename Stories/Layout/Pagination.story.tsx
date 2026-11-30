@@ -1,5 +1,6 @@
 import React from "@rbxts/react";
-import { Container, Box, createStory, Pagination as PaginationComponent, Text, VStack } from "@rbxts/react-clean-ui";
+import { Choose } from "@rbxts/ui-labs";
+import { Container, Box, createStory, Direction, DirectionProvider, Pagination as PaginationComponent, Text, VStack } from "@rbxts/react-clean-ui";
 import Pagination from "./Pagination";
 
 const TOTAL_PAGES = 12;
@@ -32,4 +33,13 @@ function PaginationExamples() {
 	);
 }
 
-export = createStory(() => <PaginationExamples />);
+export = createStory(
+	(props) => (
+		<DirectionProvider direction={props.controls.Direction}>
+			<PaginationExamples />
+		</DirectionProvider>
+	),
+	{
+		Direction: Choose<Direction>(["ltr", "rtl"]),
+	},
+);

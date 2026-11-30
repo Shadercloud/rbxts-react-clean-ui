@@ -1,4 +1,5 @@
 export * from './breakpoint.context';
+export * from './direction.context';
 export * from './draggable.context';
 export * from './droppable.context';
 export * from './modal.context';

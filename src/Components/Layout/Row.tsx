@@ -1,10 +1,12 @@
 import React from "@rbxts/react";
 import { Column } from "./Column";
-import { BreakPointElementProps, SpacedElementProps } from "../../Interfaces/";
+import { BreakPointElementProps, MirrorElementProps, SpacedElementProps } from "../../Interfaces/";
 import { CleanThemeContext, RowContext, useUiScale } from "../../Contexts";
+import { useDirection } from "../../Contexts/direction.context";
 import { BreakpointHelper, SpacingHelper, toDesignPixels } from "../../Helpers/";
+import { useMirroredChildOrder } from "./Layout.mirror";
 
-interface RowProps extends SpacedElementProps, BreakPointElementProps {
+interface RowProps extends SpacedElementProps, BreakPointElementProps, MirrorElementProps {
     name?: string;
 }
 
@@ -14,6 +16,8 @@ export const Row = React.forwardRef<Frame, RowProps>(
 
         const theme = React.useContext(CleanThemeContext);
         const uiScale = useUiScale();
+        const dir = useDirection(props.mirror);
+        const [children, layoutRef] = useMirroredChildOrder(props.children, dir, true);
 
         const [screenWidth, setScreenWidth] = React.useState<number>(0);
         const width = toDesignPixels(screenWidth, uiScale);
@@ -41,10 +45,12 @@ export const Row = React.forwardRef<Frame, RowProps>(
             >
                 <uilistlayout
                     key="RowLayout"
+                    ref={layoutRef}
                     FillDirection={Enum.FillDirection.Horizontal}
                     SortOrder={Enum.SortOrder.LayoutOrder}
                     Padding={padding}
                     Wraps={true}
+                    HorizontalAlignment={dir.mirrored ? dir.flipHorizontalAlignment(Enum.HorizontalAlignment.Left) : undefined}
                 />
 
                 <RowContext.Provider
@@ -59,7 +65,7 @@ export const Row = React.forwardRef<Frame, RowProps>(
                         breakpoint: BreakpointHelper.getBreakpoint(width, breakpoints),
                     }}
                 >
-                    {props.children}
+                    {children}
                 </RowContext.Provider>
             </frame >
         );

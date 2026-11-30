@@ -13,6 +13,7 @@
 - Padding resolves per the shared [padding resolution](../index.md#padding-resolution) with no component tiers (`theme.components.button` has no `spacing`/`padding`): `padding` (a CSS quad, e.g. `"4 12"`) overrides the per-side value derived from `spacing`, which otherwise resolves against `theme.spacing` at `spacing ?? theme.default.spacing` (`"None"` = 0). The result is applied to the root's `UIPadding` and also passed to `Group.Element`, so a grouped button reports its padded size. Without `padding`, rendering is unchanged.
 - When neither `icon` nor `text` nor `children` is supplied, the button renders with no content.
 - When both `icon`/`text` and `children` are supplied, the automatic icon/label row renders first, followed by `children`.
+- `mirror?: boolean` (`MirrorElementProps`, mirrored by default): `mirror={false}` keeps this component's layout left-to-right under a `"rtl"` direction. See [Right-to-left](#right-to-left) and the shared rules in [Input](./index.md#right-to-left).
 
 ## Sizing
 
@@ -67,6 +68,15 @@ Button defaults live under `theme.components.button`:
 - Stroke `Thickness` resolves as the merged intent/state `borderThickness` (optional `IntentScheme` field) `?? styleOverride.borderThickness ?? theme.components.button.borderThickness`. No shipped theme sets the intent field on `primary`, so thicknesses are unchanged.
 - `intent="secondary"`: see [Components](../index.md) for the fallback to `primary`. Defaults: Default theme = neutral grey (`#E4E7EC` fill, `#C5CAD3` border, `#1D2433` text; hover `#D5D9E0`/`#B8BEC9`). `WoodenTheme` = vertical gradient `#7A4A20` → `#5C3A18` (hover `#8A5A28` → `#6B4520`) on a white, opaque background, image cleared (`image: ""`), text `#D3CBA3`, 3px `#3D2712` stroke. Dark and Sandstone have their own muted secondary entries.
 
+## Right-to-left
+
+Under `"rtl"` (and `mirror !== false`):
+
+- The icon goes after the text: the icon's `LayoutOrder` is `-1` and the text's `-2` (instead of `1`/`2`), so the row reads text then icon from left to right.
+- A directional `icon` is swapped for its partner (`arrow-right` becomes `arrow-left`, `chevron-left` becomes `chevron-right`, ...); other icons are unchanged.
+- When the content row isn't centred (no `fill`/`width`), its `HorizontalAlignment` is `Right`, so a button wider than its content (a grouped button) keeps the content at its start edge. Under `"ltr"` it stays unset as before. `Center` (with `fill`/`width`) is unchanged.
+- Text alignment and `TextDirection` come from `Text`; padding and shadow from `Padding`/`BoxShadow`. All three receive the button's `mirror`.
+
 ## Story
 
 Also show `intent="secondary"` next to `primary`.
@@ -88,3 +98,4 @@ Worth demonstrating: a row of `fill` buttons sharing the width equally, a fixed-
 - `disabled` maps to `HoverButton`'s `disableHover`, which resets the hover flag and ignores `MouseEnter`/`MouseLeave` while set; that reproduces the old "never show a stale hover after re-enabling" effect.
 - The `Activated` wrapper passed in `Event` only checks `disabled`. It must not also skip pointer inputs for `pressOn="down"`: `HoverButton` already swallows the native pointer `Activated` in that mode, and its `InputBegan` press-down path calls the merged `Activated` with the pointer input, which a pointer check would drop.
 - The `Stroke` is always rendered by `ButtonSurface` (even at thickness `0`) and `HoverButton`'s own border props are left unset, so there is exactly one `UIStroke` named `Stroke`, as before.
+- RTL: the content row passes `HorizontalAlignment` `Center` (with `fill`/`width`) or nothing, plus the button's `mirror`, and lets `HStack` flip it: the unset value becomes `Right` under rtl and stays unset under `"ltr"`. Don't set `Right` here when mirrored, `HStack` would flip it back to `Left`. `Button.Text` takes `mirror` (`ButtonTextProps` includes `MirrorElementProps`) and forwards it to `Text`. `Button.Icon` has no `mirror`: the root decides the icon name.

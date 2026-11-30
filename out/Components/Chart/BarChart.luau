@@ -3,6 +3,7 @@ local TS = _G[script]
 local React = TS.import(script, TS.getModule(script, "@rbxts", "react"))
 local useTween = TS.import(script, TS.getModule(script, "@rbxts", "react-ripple").src).useTween
 local CleanThemeContext = TS.import(script, script.Parent.Parent.Parent, "Contexts").CleanThemeContext
+local useDirection = TS.import(script, script.Parent.Parent.Parent, "Contexts", "direction.context").useDirection
 local _Helpers = TS.import(script, script.Parent.Parent.Parent, "Helpers")
 local SizeHelper = _Helpers.SizeHelper
 local SpacingHelper = _Helpers.SpacingHelper
@@ -36,6 +37,7 @@ local function niceStep(max, targetTicks)
 end
 local function BarChart(props)
 	local theme = React.useContext(CleanThemeContext)
+	local dir = useDirection(props.mirror)
 	local barTheme = theme.components.charts.bar
 	local xAxis = if props.data.xAxis == false then nil else props.data.xAxis
 	local yAxis = if props.data.yAxis == false then nil else props.data.yAxis
@@ -409,7 +411,9 @@ local function BarChart(props)
 			animationTween:setGoal(1)
 		end
 	end, { animationTween, barTheme.tweenTime })
-	local _attributes = {}
+	local _attributes = {
+		mirror = props.mirror,
+	}
 	local _condition_6 = props.name
 	if _condition_6 == nil then
 		_condition_6 = "BarChart"
@@ -417,13 +421,15 @@ local function BarChart(props)
 	_attributes.name = _condition_6
 	_attributes.Size = UDim2.fromScale(1, 1)
 	local _exp_3 = showYAxis and React.createElement(Container, {
+		mirror = props.mirror,
 		name = "YAxisContainer",
 		Size = UDim2.new(0, yAxisSize, 1, -xAxisSize),
+		LayoutOrder = if dir.mirrored then 1 else nil,
 	}, React.createElement("frame", {
 		key = "YAxisLine",
 		Size = UDim2.new(0, getLineThickness(yLine, barTheme.axis), 1, 0),
-		Position = UDim2.new(1, -yAxisSpacing, 0, 0),
-		AnchorPoint = Vector2.new(1, 0),
+		Position = dir.flipPosition(UDim2.new(1, -yAxisSpacing, 0, 0)),
+		AnchorPoint = dir.flipAnchorPoint(Vector2.new(1, 0)),
 		BorderSizePixel = 0,
 		BackgroundColor3 = getLineColor(yLine, barTheme.axis),
 		BackgroundTransparency = getLineTransparency(yLine, barTheme.axis),
@@ -453,8 +459,8 @@ local function BarChart(props)
 				_condition_9 = barTheme.yAxis.tickThickness
 			end
 			_attributes_1.Size = UDim2.new(0, _condition_8, 0, _condition_9)
-			_attributes_1.Position = UDim2.new(0, -yAxisSpacing, 0, 0)
-			_attributes_1.AnchorPoint = Vector2.new(1, 0)
+			_attributes_1.Position = dir.flipPosition(UDim2.new(0, -yAxisSpacing, 0, 0))
+			_attributes_1.AnchorPoint = dir.flipAnchorPoint(Vector2.new(1, 0))
 			_attributes_1.BorderSizePixel = 0
 			local _result_15 = yAxis
 			if _result_15 ~= nil then
@@ -482,11 +488,12 @@ local function BarChart(props)
 				BackgroundColor3 = getLineColor(gridStyle or {}, barTheme.gridLines),
 				BackgroundTransparency = getLineTransparency(gridStyle or {}, barTheme.gridLines),
 			}, React.createElement("frame", _attributes_1), React.createElement(Text, {
+				mirror = props.mirror,
 				name = "GridLineLabel",
 				text = `{value}`,
 				TextWrap = false,
-				AnchorPoint = Vector2.new(1, 0.5),
-				Position = UDim2.new(0, -15 - yAxisSpacing, 0, 0),
+				AnchorPoint = dir.flipAnchorPoint(Vector2.new(1, 0.5)),
+				Position = dir.flipPosition(UDim2.new(0, -15 - yAxisSpacing, 0, 0)),
 			}))
 		end
 		for _k, _v in gridValues do
@@ -596,6 +603,7 @@ local function BarChart(props)
 					end
 					local isTopSegment = _result_16
 					local segment = React.createElement(Container, {
+						mirror = props.mirror,
 						key = `Segment-{datasetIndex}`,
 						name = `Segment-{datasetIndex}`,
 						Size = animationProgress:map(function(progress)
@@ -619,6 +627,7 @@ local function BarChart(props)
 						BottomRightRadius = UDim.new(0, 0),
 					}))
 					return if combinedTooltips then segment else React.createElement(Tooltip, {
+						mirror = props.mirror,
 						content = `{tooltipLabel}: {value}`,
 						placement = "Center",
 					}, segment)
@@ -628,12 +637,15 @@ local function BarChart(props)
 				end
 				-- ▲ ReadonlyArray.map ▲
 				_result_13 = React.createElement(Container, {
+					mirror = props.mirror,
 					name = "StackedBar",
 					Size = UDim2.fromScale(1, 1),
 				}, _newValue_3, combinedTooltips and React.createElement(Tooltip, {
+					mirror = props.mirror,
 					content = getCombinedTooltip(index),
 					placement = "Center",
 				}, React.createElement(Container, {
+					mirror = props.mirror,
 					name = "CombinedTooltipTarget",
 					Size = animationProgress:map(function(progress)
 						return UDim2.fromScale(1, (positiveExtents[index + 1] - negativeExtents[index + 1]) / chartRange * progress)
@@ -747,6 +759,7 @@ local function BarChart(props)
 					-- ▲ ReadonlyArray.some ▲
 					local isTallest = not _result_17
 					local visibleSection = React.createElement(Container, {
+						mirror = props.mirror,
 						key = `Segment-{datasetIndex}`,
 						name = `Segment-{datasetIndex}`,
 						Size = animationProgress:map(function(progress)
@@ -771,6 +784,7 @@ local function BarChart(props)
 						BottomRightRadius = UDim.new(0, 0),
 					}))
 					return if combinedTooltips then visibleSection else React.createElement(Tooltip, {
+						mirror = props.mirror,
 						content = `{tooltipLabel}: {value}`,
 						placement = "Center",
 					}, visibleSection)
@@ -780,12 +794,15 @@ local function BarChart(props)
 				end
 				-- ▲ ReadonlyArray.map ▲
 				_result_13 = React.createElement(Container, {
+					mirror = props.mirror,
 					name = "UnstackedBar",
 					Size = UDim2.fromScale(1, 1),
 				}, _newValue_3, combinedTooltips and React.createElement(Tooltip, {
+					mirror = props.mirror,
 					content = getCombinedTooltip(index),
 					placement = "Center",
 				}, React.createElement(Container, {
+					mirror = props.mirror,
 					name = "CombinedTooltipTarget",
 					Size = animationProgress:map(function(progress)
 						return UDim2.fromScale(1, (positiveExtents[index + 1] - negativeExtents[index + 1]) / chartRange * progress)
@@ -797,9 +814,11 @@ local function BarChart(props)
 				})))
 			end
 			return React.createElement(Container, {
+				mirror = props.mirror,
 				key = `BarGroup-{index}`,
 				name = `BarGroup-{index}`,
 				Size = UDim2.fromScale(0, 1),
+				LayoutOrder = if dir.mirrored then dir.flipLayoutOrder(index) else nil,
 			}, _result_13)
 		end
 		for _k, _v in _exp_4 do
@@ -807,15 +826,18 @@ local function BarChart(props)
 		end
 		-- ▲ ReadonlyArray.map ▲
 		_condition_8 = React.createElement(Container, {
+			mirror = props.mirror,
 			name = "BarsContainer",
 			Size = UDim2.fromScale(1, 1),
 		}, React.createElement(HStack, {
+			mirror = props.mirror,
 			HorizontalFlex = Enum.UIFlexAlignment.Fill,
 			valign = "Bottom",
 			Padding = barSpacing,
 		}, _newValue_2))
 	end
 	local _exp_4 = React.createElement(Container, {
+		mirror = props.mirror,
 		name = "ChartArea",
 		Size = UDim2.new(1, 0, 1, -xAxisSize),
 	}, _condition_7, _condition_8)
@@ -875,13 +897,17 @@ local function BarChart(props)
 			end
 			_attributes_1.BackgroundTransparency = _condition_13
 			return React.createElement(Container, {
+				mirror = props.mirror,
 				key = `XAxisTick-{index}`,
 				name = `XAxisTick-{index}`,
 				Size = UDim2.fromScale(0, 1),
+				LayoutOrder = if dir.mirrored then dir.flipLayoutOrder(index) else nil,
 			}, React.createElement("frame", _attributes_1), React.createElement(Container, {
+				mirror = props.mirror,
 				name = "XAxisLabel",
 				center = true,
 			}, React.createElement(Text, {
+				mirror = props.mirror,
 				name = "XAxisLabelText",
 				text = label,
 				TextWrapped = false,
@@ -892,23 +918,29 @@ local function BarChart(props)
 		end
 		-- ▲ ReadonlyArray.map ▲
 		_condition_9 = React.createElement(Container, {
+			mirror = props.mirror,
 			name = "XAxisContainer",
 			Size = UDim2.new(1, 0, 0, xAxisSize),
 		}, _exp_5, React.createElement(Container, {
+			mirror = props.mirror,
 			name = "XAxisLabels",
 			Size = UDim2.fromScale(1, 1),
 		}, React.createElement(HStack, {
+			mirror = props.mirror,
 			HorizontalFlex = Enum.UIFlexAlignment.Fill,
 			Padding = barSpacing,
 		}, _newValue_2)))
 	end
 	return React.createElement(Container, _attributes, React.createElement(HStack, {
+		mirror = props.mirror,
 		HorizontalFlex = Enum.UIFlexAlignment.Fill,
 		spacing = "None",
 	}, _exp_3, React.createElement(Container, {
+		mirror = props.mirror,
 		name = "PlotArea",
 		Size = UDim2.new(1, -yAxisSize, 1, 0),
 	}, React.createElement(VStack, {
+		mirror = props.mirror,
 		spacing = "None",
 	}, _exp_4, _condition_9))))
 end

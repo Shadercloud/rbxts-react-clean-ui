@@ -253,6 +253,17 @@ Pair it with `onRelease` to know when the press ends, for example for a hold-to-
 
 Because gamepad presses have no release, don't rely on `onRelease` for gamepad hold actions. For a gamepad hold-to-sprint, bind the action separately (for example with `ContextActionService:BindAction`), which reports both the start and the end of the press.
 
+## Right-to-left
+
+Under a right-to-left direction (`CleanUiProvider direction="rtl"`), the button mirrors itself:
+
+* The icon is on the right of the label, at the start of the line.
+* A directional `icon` is swapped for its partner: `arrow-right` becomes `arrow-left`, and `chevron-left` becomes `chevron-right`. Other icons are unchanged.
+* When the content isn't centred (no `width` or `fill`), it starts at the right edge, so a grouped button wider than its content keeps the content on the right.
+* Padding, the shadow offset, and the label's alignment mirror too.
+
+Set `mirror={false}` to keep the button left to right. An Arabic or Hebrew label still gets right-to-left text direction. See [Right-to-Left Layouts](/right_to_left).
+
 ## Props
 
 ### Button-specific props
@@ -273,6 +284,7 @@ Because gamepad presses have no release, don't rely on `onRelease` for gamepad h
 | `LayoutOrder`  | `number`                             | `undefined` | Native Roblox layout order.                                        |
 | `padding`      | `CssPadding`                         | `undefined` | Overrides the spacing-derived internal padding, per side (for example `8`, `"4 12"`, or `"4px 12px 4px 12px"`). |
 | `styleOverride`| `ButtonStyleOverride`                | `undefined` | Overrides theme values (colors, corners, border, etc.) for this instance only. |
+| `mirror` | `boolean` | `true` | Mirrors the button under a right-to-left direction. `false` keeps it left to right. See [Right-to-left](#right-to-left). |
 | `Event`        | `React.InstanceEvent<ImageButton>`   | `undefined` | Native Roblox event handlers, including `Activated`.               |
 
 ### Shared props

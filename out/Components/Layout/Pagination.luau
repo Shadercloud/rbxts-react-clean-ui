@@ -2,6 +2,7 @@
 local TS = _G[script]
 local React = TS.import(script, TS.getModule(script, "@rbxts", "react"))
 local CleanThemeContext = TS.import(script, script.Parent.Parent.Parent, "Contexts").CleanThemeContext
+local useDirection = TS.import(script, script.Parent.Parent.Parent, "Contexts", "direction.context").useDirection
 local _Helpers = TS.import(script, script.Parent.Parent.Parent, "Helpers")
 local ColorHelper = _Helpers.ColorHelper
 local CssHelper = _Helpers.CssHelper
@@ -126,6 +127,8 @@ end
 local function PaginationItemVisual(props)
 	local theme = React.useContext(CleanThemeContext)
 	local hover = React.useContext(HoverButtonContext)
+	local _binding = usePagination()
+	local mirror = _binding.mirror
 	local _result
 	if props.disabled then
 		_result = "disabled"
@@ -159,6 +162,7 @@ local function PaginationItemVisual(props)
 	})
 	local _exp_2 = React.createElement(Padding, {
 		resolvedPadding = SpacingHelper:GetResolvedPadding(theme, props, theme.components.pagination.item.spacing, theme.components.pagination.item.padding),
+		mirror = mirror,
 	})
 	local _attributes = {}
 	local _condition = colors.boxShadow
@@ -166,17 +170,21 @@ local function PaginationItemVisual(props)
 		_condition = theme.components.pagination.item.boxShadow
 	end
 	_attributes.value = _condition
+	_attributes.mirror = mirror
 	return React.createElement(React.Fragment, nil, _exp, _exp_1, _exp_2, React.createElement(BoxShadow, _attributes), if props.text ~= nil then (React.createElement(Text, {
 		name = "PaginationItemText",
 		text = props.text,
 		TextColor3 = colors.textColor,
 		typography = TypographyHelper:getTypography(theme, nil, colors.typography or theme.components.pagination.item.typography),
+		mirror = mirror,
 	})) else (React.createElement(Container, {
 		name = "PaginationIconContainer",
+		mirror = mirror,
 	}, React.createElement(Icon, {
 		name = "PaginationIcon",
 		icon = props.icon,
 		color = colors.textColor,
+		mirror = mirror,
 	}))))
 end
 local function getButtonState(theme)
@@ -266,7 +274,7 @@ local function PaginationItem(props)
 		end,
 	}, React.createElement(PaginationItemVisual, _attributes))
 end
-local function PaginationPrev()
+local function PaginationPrev(props)
 	local _binding = usePagination()
 	local page = _binding.page
 	local setPage = _binding.setPage
@@ -274,6 +282,7 @@ local function PaginationPrev()
 	return React.createElement(PaginationButton, {
 		name = "PaginationPrev",
 		disabled = not canGoPrev,
+		layoutOrder = props.LayoutOrder,
 		onActivate = function()
 			return setPage(page - 1)
 		end,
@@ -282,7 +291,7 @@ local function PaginationPrev()
 		disabled = not canGoPrev,
 	}))
 end
-local function PaginationNext()
+local function PaginationNext(props)
 	local _binding = usePagination()
 	local page = _binding.page
 	local setPage = _binding.setPage
@@ -290,6 +299,7 @@ local function PaginationNext()
 	return React.createElement(PaginationButton, {
 		name = "PaginationNext",
 		disabled = not canGoNext,
+		layoutOrder = props.LayoutOrder,
 		onActivate = function()
 			return setPage(page + 1)
 		end,
@@ -300,16 +310,21 @@ local function PaginationNext()
 end
 local function PaginationEllipsis(props)
 	local theme = React.useContext(CleanThemeContext)
+	local _binding = usePagination()
+	local mirror = _binding.mirror
 	return React.createElement(Text, {
 		name = "PaginationEllipsis",
 		text = "…",
 		LayoutOrder = props.layoutOrder,
 		typography = TypographyHelper:getTypography(theme, nil, theme.components.pagination.item.typography),
+		mirror = mirror,
 	})
 end
 local function PaginationList(props)
 	local _binding = usePagination()
 	local items = _binding.items
+	local mirror = _binding.mirror
+	local dir = useDirection(mirror)
 	local _condition = props.children
 	if _condition == nil then
 		-- ▼ ReadonlyArray.map ▼
@@ -317,11 +332,11 @@ local function PaginationList(props)
 		local _callback = function(item, index)
 			return if item == "ellipsis" then (React.createElement(PaginationEllipsis, {
 				key = `ellipsis-{index}`,
-				layoutOrder = index,
+				layoutOrder = dir.flipLayoutOrder(index),
 			})) else (React.createElement(PaginationItem, {
 				key = item,
 				value = item,
-				layoutOrder = index,
+				layoutOrder = dir.flipLayoutOrder(index),
 			}))
 		end
 		for _k, _v in items do
@@ -332,21 +347,26 @@ local function PaginationList(props)
 	end
 	return React.createElement(Container, {
 		name = "PaginationList",
+		LayoutOrder = props.LayoutOrder,
+		mirror = mirror,
 	}, React.createElement(HStack, {
 		Wraps = false,
 		valign = "Center",
+		mirror = mirror,
 	}, _condition))
 end
 local function PaginationDefaultLayout()
 	local theme = React.useContext(CleanThemeContext)
 	local _binding = usePagination()
 	local totalPages = _binding.totalPages
+	local mirror = _binding.mirror
 	local paginationTheme = theme.components.pagination
 	return React.createElement(HStack, {
 		Wraps = false,
 		valign = "Center",
 		spacing = "None",
 		Padding = UDim.new(0, SpacingHelper:GetPadding(theme, nil, paginationTheme.spacing)),
+		mirror = mirror,
 	}, React.createElement(PaginationPrev), totalPages ~= nil and React.createElement(PaginationList), React.createElement(PaginationNext))
 end
 local Pagination = React.forwardRef(function(props, _ref)
@@ -381,8 +401,9 @@ local Pagination = React.forwardRef(function(props, _ref)
 			setPage = setPage,
 			canGoPrev = currentPage > 1,
 			canGoNext = canGoNext,
+			mirror = props.mirror,
 		}
-	end, { currentPage, pageCount, unbounded, canGoNext, items, props.onPageChange })
+	end, { currentPage, pageCount, unbounded, canGoNext, items, props.onPageChange, props.mirror })
 	local paginationTheme = theme.components.pagination
 	return React.createElement(PaginationContext.Provider, {
 		value = contextValue,
@@ -391,6 +412,7 @@ local Pagination = React.forwardRef(function(props, _ref)
 		BackgroundColor3 = paginationTheme.backgroundColor,
 		BackgroundTransparency = paginationTheme.backgroundTransparency,
 		BorderSizePixel = 0,
+		mirror = props.mirror,
 	}, React.createElement("uistroke", {
 		key = "PaginationBorder",
 		Thickness = paginationTheme.borderThickness,
@@ -400,6 +422,7 @@ local Pagination = React.forwardRef(function(props, _ref)
 		radius = paginationTheme.cornerRadius,
 	}), React.createElement(Padding, {
 		resolvedPadding = SpacingHelper:GetResolvedPadding(theme, {}, paginationTheme.spacing, paginationTheme.padding),
+		mirror = props.mirror,
 	}), if props.children ~= nil then props.children else React.createElement(PaginationDefaultLayout)))
 end)
 Pagination.Prev = PaginationPrev

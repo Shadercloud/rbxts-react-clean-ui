@@ -11,24 +11,31 @@ local Scroller = _Layout.Scroller
 local VStack = _Layout.VStack
 local Text = TS.import(script, script.Parent.Parent, "Typography").Text
 local NavigationContext = TS.import(script, script.Parent.Parent.Parent, "Contexts").NavigationContext
+local useDirection = TS.import(script, script.Parent.Parent.Parent, "Contexts", "direction.context").useDirection
 local function MenuItem(props)
 	local context = React.useContext(NavigationContext)
 	local _attributes = table.clone(props)
 	setmetatable(_attributes, nil)
-	local _condition = props.name
+	local _condition = props.mirror
 	if _condition == nil then
-		_condition = "MenuItem"
+		_condition = context.mirror
 	end
-	_attributes.name = _condition
-	_attributes.text = if not context.collapsed then props.title else nil
-	local _condition_1 = props.group
+	_attributes.mirror = _condition
+	local _condition_1 = props.name
 	if _condition_1 == nil then
-		_condition_1 = true
+		_condition_1 = "MenuItem"
 	end
-	_attributes.group = _condition_1
+	_attributes.name = _condition_1
+	_attributes.text = if not context.collapsed then props.title else nil
+	local _condition_2 = props.group
+	if _condition_2 == nil then
+		_condition_2 = true
+	end
+	_attributes.group = _condition_2
 	return React.createElement(Button, _attributes)
 end
 local Menu = React.forwardRef(function(props, ref)
+	local dir = useDirection(props.mirror)
 	local _condition = props.collapsed
 	if _condition == nil then
 		_condition = false
@@ -41,21 +48,27 @@ local Menu = React.forwardRef(function(props, ref)
 	end
 	_attributes.name = _condition_1
 	_attributes.ref = ref
+	_attributes.mirror = props.mirror
 	return React.createElement(NavigationContext.Provider, {
 		value = {
 			collapsed = collapsed,
+			mirror = props.mirror,
 		},
 	}, React.createElement(Container, _attributes, React.createElement(Group, nil, React.createElement(VStack, {
 		spacing = "sm",
+		mirror = props.mirror,
 	}, React.createElement(Container, {
 		name = "MenuHeader",
 		group = true,
+		mirror = props.mirror,
 	}, React.createElement(HStack, {
 		valign = "Center",
+		mirror = props.mirror,
 	}, React.createElement(Button, {
 		name = "MenuToggleButton",
 		icon = "bars",
-		LayoutOrder = 1,
+		LayoutOrder = dir.flipLayoutOrder(1),
+		mirror = props.mirror,
 		Event = {
 			Activated = function()
 				setCollapsed(not collapsed)
@@ -65,14 +78,18 @@ local Menu = React.forwardRef(function(props, ref)
 		name = "MenuTitle",
 		text = props.title,
 		variant = "heading",
-		LayoutOrder = 2,
+		LayoutOrder = dir.flipLayoutOrder(2),
+		mirror = props.mirror,
 	}))), React.createElement(FlexItem, {
 		mode = "Fill",
+		mirror = props.mirror,
 	}, React.createElement(Scroller, {
 		height = "100%",
+		mirror = props.mirror,
 	}, React.createElement(VStack, {
 		spacing = "sm",
 		HorizontalFlex = Enum.UIFlexAlignment.None,
+		mirror = props.mirror,
 	}, props.children)))))))
 end)
 Menu.Item = MenuItem

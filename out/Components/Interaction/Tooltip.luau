@@ -10,6 +10,7 @@ local DragStateContext = _Contexts.DragStateContext
 local OverlayConsumer = _Contexts.OverlayConsumer
 local useUiScale = _Contexts.useUiScale
 local TextWrapDefaultContext = TS.import(script, script.Parent.Parent.Parent, "Contexts", "textwrap.context").TextWrapDefaultContext
+local useDirection = TS.import(script, script.Parent.Parent.Parent, "Contexts", "direction.context").useDirection
 local Text = TS.import(script, script.Parent.Parent, "Typography").Text
 local ReactRoblox = TS.import(script, TS.getModule(script, "@rbxts", "react-roblox"))
 local _Decorator = TS.import(script, script.Parent.Parent, "Decorator")
@@ -55,6 +56,7 @@ end
 local function TooltipPopup(props)
 	local theme = React.useContext(CleanThemeContext)
 	local uiScale = useUiScale()
+	local dir = useDirection(props.mirror)
 	local contentRef = React.useRef()
 	local contentSize, setContentSize = React.useState()
 	local frame, setFrame = React.useState(function()
@@ -111,8 +113,9 @@ local function TooltipPopup(props)
 	if shadow ~= nil then
 		shadowPadding.top += shadow.blurRadius.Offset + shadow.spread.Y.Offset - shadow.offset.Y.Offset
 		shadowPadding.bottom += shadow.blurRadius.Offset + shadow.spread.Y.Offset + shadow.offset.Y.Offset
-		shadowPadding.left += shadow.blurRadius.Offset + shadow.spread.X.Offset - shadow.offset.X.Offset
-		shadowPadding.right += shadow.blurRadius.Offset + shadow.spread.X.Offset + shadow.offset.X.Offset
+		local shadowOffsetX = if dir.mirrored then 0 - shadow.offset.X.Offset else shadow.offset.X.Offset
+		shadowPadding.left += shadow.blurRadius.Offset + shadow.spread.X.Offset - shadowOffsetX
+		shadowPadding.right += shadow.blurRadius.Offset + shadow.spread.X.Offset + shadowOffsetX
 	end
 	local _result = contentSize
 	if _result ~= nil then
@@ -157,6 +160,7 @@ local function TooltipPopup(props)
 		pointerSize = theme.components.tooltip.pointerSize,
 		shadow = shadowPadding,
 		cornerRadius = cornerRadius.Offset + cornerRadius.Scale * math.min(contentWidth, contentHeight),
+		direction = dir.layoutDirection,
 	})
 	local resolvedPadding = layout.padding
 	local pointer = layout.pointer
@@ -205,6 +209,7 @@ local function TooltipPopup(props)
 	}
 	local _exp = React.createElement(Padding, {
 		resolvedPadding = resolvedPadding,
+		mirror = false,
 	})
 	local _attributes_1 = table.clone(props)
 	setmetatable(_attributes_1, nil)
@@ -255,6 +260,7 @@ local function TooltipPopup(props)
 		text = props.content,
 		TextColor3 = intent.textColor,
 		maxWidth = textMaxWidth,
+		mirror = props.mirror,
 	}) else props.content))), pointer ~= nil and React.createElement("frame", {
 		key = "Pointer",
 		Size = UDim2.fromOffset(pointerSize, pointerSize),

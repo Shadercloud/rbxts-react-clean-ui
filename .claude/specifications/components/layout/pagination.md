@@ -8,6 +8,8 @@
 - It exposes `Pagination.Prev`, `Pagination.Next`, `Pagination.Item`, `Pagination.Ellipsis`, and `Pagination.List`.
 - `Pagination.Item` requires `value: number`, accepts the shared padding props, and accepts an optional `layoutOrder?: number` forwarded to the underlying button's `LayoutOrder`.
 - `Pagination.List` optionally accepts explicit children. `Prev` and `Next` accept no props. `Ellipsis` accepts an optional `layoutOrder?: number`, forwarded the same way.
+- `mirror?: boolean` (`MirrorElementProps`) opts the pagination out of right-to-left mirroring; see [Right-to-left](#right-to-left).
+- `Pagination.Prev`, `Pagination.Next` and `Pagination.List` accept `LayoutOrder?: number`, forwarded to their root. The default layout sets it under `"rtl"`; consumers normally leave it unset.
 
 ## Composition
 
@@ -37,7 +39,17 @@
 
 - Page and hover-state changes are instantaneous.
 
+## Right-to-left
+
+Under a `"rtl"` direction (`DirectionProvider`/`CleanUiProvider direction="rtl"`), unless `mirror={false}`:
+
+- The whole control is mirrored: `PaginationPrev` is on the right, `PaginationNext` on the left (default layout `LayoutOrder` `0` for Prev, `-1` for List, `-2` for Next, or `-1` for Next with no list), and pages read right to left (page items/ellipses get `LayoutOrder = -index`, so page 1 is rightmost).
+- The arrows swap: Prev shows `chevron-right` and Next `chevron-left` (`Icon` swaps directional icons itself). What each button does is unchanged (Prev still goes to `page - 1`).
+- Item padding and shadows mirror through `Padding`/`BoxShadow`. `mirror` reaches every subpart through the pagination context.
+- A custom `Pagination.List` with `children` gets the HStack reversal only for children without their own order; `Pagination.Item`/`Ellipsis` take their order from `layoutOrder`, which the caller should flip with `dir.flipLayoutOrder`.
+
 ## Implementation notes
 
 - The item `Stroke` is rendered inside `PaginationItemVisual`, not `PaginationButton`: the stroke colour depends on hover/selected state, which is only readable via `HoverButtonContext` below `HoverButton`. Its state resolution must stay in sync with the `default`/`hover`/`focus` prop sets passed to `HoverButton` in `PaginationButton`.
 - Custom subpart content cannot bypass `PaginationItemVisual` (Item/Prev/Next always render it), so every item button gets the stroke.
+- Icons are not flipped in `PaginationItemVisual`: `Icon` already swaps `chevron-left`/`chevron-right` under `"rtl"`, so flipping here too would swap them back. Pass `mirror` instead.

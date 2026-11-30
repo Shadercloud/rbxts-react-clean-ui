@@ -480,6 +480,17 @@ See the `Container` documentation for the full set of native `ImageLabel` proper
 
 `Size` and `AutomaticSize` are fixed internally (`UDim2.fromScale(1, 0)` with `AutomaticSize.Y` — full available width, height fit to content) and are not honored if passed in. Use [`width`](#width) to change the width.
 
+## Right-to-left
+
+Under a right-to-left direction:
+
+* The caret is on the left of the selected text, and the selected text is right-aligned. A themed caret cap keeps the theme's margin between the caret and the text.
+* In the dropdown, each option's default text, each group label, and the "no results" text are aligned to the right edge. Custom option `children` are left to you.
+* The search field mirrors like an [`Input`](/components/form/input): its icon and text move to the right.
+* Paddings and shadows mirror. The dropdown itself isn't moved: it sits directly under the select at the same width, so both edges already line up.
+
+Set `mirror={false}` on the `Select` to keep it and its dropdown left to right. See [Right-to-Left Layouts](/right_to_left).
+
 ## Select Properties
 
 ### Select-specific properties
@@ -498,6 +509,7 @@ See the `Container` documentation for the full set of native `ImageLabel` proper
 | `searchPlaceholder` | `string`              | `"Search"`    | Placeholder text for the search textbox. Only used when `searchable` is `true`. |
 | `disabled`   | `boolean`                   | `false`       | Prevents the dropdown from opening and applies the theme's `states.disabled` look. A disabled `Fieldset` has the same effect. |
 | `children`   | `React.ReactNode`           | —             | The `Select.Option` and `Select.OptGroup` components displayed in the dropdown. |
+| `mirror`     | `boolean`                   | `true`        | Mirrors the select and its dropdown under a right-to-left direction. `false` keeps them left to right. See [Right-to-left](#right-to-left). |
 
 ### Shared and native properties
 

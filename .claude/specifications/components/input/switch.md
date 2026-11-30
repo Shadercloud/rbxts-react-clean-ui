@@ -14,6 +14,7 @@
 
 - `checked` used to only seed internal state on mount. It now makes the switch controlled; use `defaultChecked` for the old seed-only behaviour.
 - `onChange` used to fire once right after mount with the initial value. It no longer does.
+- `mirror?: boolean` (`MirrorElementProps`, mirrored by default): `mirror={false}` keeps this component's layout left-to-right under a `"rtl"` direction. See [Right-to-left](#right-to-left) and the shared rules in [Input](./index.md#right-to-left).
 
 ## Behavior
 
@@ -34,6 +35,10 @@
 - `track.intents`: optional per-`Intent` colour overrides (`default`/`disabled` states) for the on-state track, resolved the same three-tier way as every other component's `intents` map (see [Components](../index.md#theming)).
 - `thumb.inset`: the gap between the thumb's edge and the track's edge on all four sides. Thumb diameter is `height - 2 * inset` and its off/on X offsets are derived from `inset` and `width`, so it never overlaps the track border.
 - `thumb.cornerRadius`, `thumb.backgroundColor`, `thumb.backgroundTransparency`, `thumb.borderColor`, `thumb.borderThickness`, `thumb.boxShadow?`: the thumb's fixed appearance (not intent- or state-driven).
+
+## Right-to-left
+
+Under `"rtl"` (and `mirror !== false`) the thumb moves the other way: off sits at the right edge, on at the left. The thumb's `AnchorPoint` is `(1, 0.5)` and its `Position` X is the left-to-right value mirrored to `(1 - scale, -offset)`, at every point of the animation. The thumb shadow mirrors through `BoxShadow`, which receives `mirror`.
 
 ## Story
 

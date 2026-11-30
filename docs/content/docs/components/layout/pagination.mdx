@@ -161,6 +161,14 @@ Each page's cursor is stored as it's fetched, so the previous button can return 
 
 Without `totalPages`, `page` has no upper bound: it is floored and kept at `1` or above, and so are the pages passed to `onPageChange`. `Pagination.List` renders empty in this mode, so custom compositions typically pair `Pagination.Prev` and `Pagination.Next` with their own status label. `hasNextPage` is ignored when `totalPages` is given.
 
+## Right-to-left
+
+Under a right-to-left direction, the whole control is mirrored: `Pagination.Prev` is on the right, `Pagination.Next` on the left, and pages read from right to left, so page 1 is rightmost. The arrows swap too: Prev shows `chevron-right` and Next `chevron-left`. What each button does is unchanged: Prev still goes to the previous page.
+
+Item padding and shadows mirror. `mirror` on `Pagination` reaches every subcomponent, so `mirror={false}` keeps the whole control left to right.
+
+A custom `Pagination.List` with `children` reverses only the children without their own `LayoutOrder`, the same as [`HStack`](/right_to_left#rows-hstack-and-row). See [Right-to-Left Layouts](/right_to_left).
+
 ## Pagination
 
 | Prop | Type | Default | Description |
@@ -171,6 +179,7 @@ Without `totalPages`, `page` has no upper bound: it is floored and kept at `1` o
 | `siblingCount` | `number` | `1` | Number of pages shown on each side of the current page in the calculated window. Values are floored and cannot be lower than zero. |
 | `onPageChange` | `(page: number) => void` | — | Called with the next clamped page when an enabled item or navigation button is activated. |
 | `children` | `React.ReactNode` | Standard layout | Replaces the standard previous/list/next composition with custom content, rendered directly with no layout container applied. |
+| `mirror` | `boolean` | `true` | Mirrors the whole control under a right-to-left direction. `false` keeps it left to right. See [Right-to-left](#right-to-left). |
 
 When `totalPages` is zero, the calculated list is empty, both navigation buttons are disabled, and page-change callbacks are not issued.
 

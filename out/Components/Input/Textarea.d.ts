@@ -1,6 +1,6 @@
 import React from "@rbxts/react";
-import { CssPixelSize, ScalableElementProps, SizeElementProps, SpacedElementProps } from "../../Interfaces";
-export interface TextareaProps extends ScalableElementProps, SpacedElementProps, Omit<SizeElementProps, "Size" | "AutomaticSize" | "height">, Omit<React.InstanceProps<TextBox>, "Size" | "AutomaticSize"> {
+import { CssPixelSize, MirrorElementProps, ScalableElementProps, SizeElementProps, SpacedElementProps } from "../../Interfaces";
+export interface TextareaProps extends ScalableElementProps, SpacedElementProps, MirrorElementProps, Omit<SizeElementProps, "Size" | "AutomaticSize" | "height">, Omit<React.InstanceProps<TextBox>, "Size" | "AutomaticSize"> {
     value: string;
     placeholder?: string;
     onChange?: (value: string) => void;

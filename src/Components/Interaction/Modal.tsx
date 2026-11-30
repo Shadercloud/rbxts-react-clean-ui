@@ -5,12 +5,12 @@ import { CleanThemeContext, OverlayConsumer } from "../../Contexts";
 import { ModalCloseContext, useModalStack } from "../../Contexts/modal.context";
 import { TextWrapDefaultContext } from "../../Contexts/textwrap.context";
 import { GamepadSelectionMode, SizeHelper, useGamepadSelection } from "../../Helpers";
-import { IntentElementProps } from "../../Interfaces";
+import { IntentElementProps, MirrorElementProps } from "../../Interfaces";
 import { Draggable } from "../Layout";
 import { OverlayScaleFrame } from "../Layout/UiScaleRoot.frame";
 import { BoxProps, Card } from "../Surface";
 
-export interface ModalProps extends BoxProps, IntentElementProps {
+export interface ModalProps extends BoxProps, IntentElementProps, MirrorElementProps {
     open?: boolean;
     defaultOpen?: boolean;
     onOpenChange?: (open: boolean) => void;

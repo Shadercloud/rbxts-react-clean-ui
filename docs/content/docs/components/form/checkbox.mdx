@@ -264,6 +264,12 @@ A checkbox inside a [`Fieldset`](/components/form/fieldset#disabled-state) with 
 </Fieldset>
 ```
 
+## Right-to-left
+
+Under a right-to-left direction, a checkbox with a `label` shows the label on the left of the box, so the box comes first in reading order. Without a label nothing changes. The label text and the box's padding mirror too. The check icon isn't flipped, because it isn't directional.
+
+Set `mirror={false}` to keep the checkbox left to right. See [Right-to-Left Layouts](/right_to_left).
+
 ## Props
 
 ### Checkbox-specific props
@@ -280,6 +286,7 @@ A checkbox inside a [`Fieldset`](/components/form/fieldset#disabled-state) with 
 | `intent-checked`   | `Intent`                   | `"success"` | Intent used for the checked border and icon colours.   |
 | `intent-unchecked` | `Intent`                   | `"primary"` | Intent used for the unchecked border and icon colours. |
 | `disabled`         | `boolean`                  | `false`     | Blocks toggling (box, `label`, and `Fieldset.Label`), uses the `disabled` intent state and fades the checkbox by `disabledTransparency`. A disabled `Fieldset` has the same effect. |
+| `mirror` | `boolean` | `true` | Mirrors the checkbox under a right-to-left direction. `false` keeps it left to right. See [Right-to-left](#right-to-left). |
 
 ### Shared props
 

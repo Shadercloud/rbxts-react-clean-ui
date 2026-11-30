@@ -4,7 +4,7 @@
 
 ## Public API
 
-- `BoxProps` composes `SpacedElementProps`, `ShadowElementProps`, `BackgroundElementProps`, `ZIndexElementProps`, `SizeElementProps`, `PositionElementProps`, and `React.InstanceProps<ImageLabel>`, plus four Box-specific fields: `'border-thickness'?: number`, `'border-color'?: Color3`, `'background-image'?: CssBackgroundImage`, and `'background-gradient'?: CssBackgroundGradient`.
+- `BoxProps` composes `SpacedElementProps`, `ShadowElementProps`, `BackgroundElementProps`, `ZIndexElementProps`, `SizeElementProps`, `PositionElementProps`, and `React.InstanceProps<ImageLabel>`, plus `MirrorElementProps` (`mirror?: boolean`) and four Box-specific fields: `'border-thickness'?: number`, `'border-color'?: Color3`, `'background-image'?: CssBackgroundImage`, and `'background-gradient'?: CssBackgroundGradient`.
 - `Box` forwards a ref to the underlying `ImageLabel` — `Box` is a thin wrapper around [`Container`](../layout/container.md), which always renders an `ImageLabel` as its root instance (rather than conditionally choosing between `Frame`/`ImageLabel`), so every ref that terminates at `Box`'s own instance is typed `ImageLabel`, not `Frame`. This is a breaking type change for any existing `React.useRef<Frame>()`/`InstanceProps<Frame>` typed against a `Box` ref.
 
 ## Behavior
@@ -18,6 +18,11 @@
 - A `Corners` decorator applies `theme.components.box.cornerRadius`.
 - `props['background-image']`, falling back to `theme.components.box.backgroundImage`, is passed straight through as `Container`'s own `backgroundImage` prop, so `Container` (an `ImageLabel`) renders it directly as its own `Image`/`ImageColor3`/`ImageTransparency`/`ScaleType`/`SliceCenter`, composited underneath `BackgroundColor3` in the same way a plain background color renders — there is no separate image layer/child instance for it (unlike `BoxShadow`/`Corners`/`Padding`, which remain ordinary decorator children). It still visually composites with the solid `BackgroundColor3` fill, border stroke, corner radius, and shadow rather than replacing any of them, and sits below `children` in draw order.
 - `props['background-gradient']`, falling back to `theme.components.box.backgroundGradient`, is passed straight through as `Container`'s own `backgroundGradient` prop. Unlike `backgroundImage`, `Container` renders this via the `Gradient` decorator (a `<uigradient>` child instance, same "return nothing when empty" pattern as `BoxShadow`/`Corners`), which composites on top of `BackgroundColor3` following ordinary Roblox `UIGradient` layering.
+
+## Right to left
+
+- `Box` has nothing horizontal of its own; under a `"rtl"` direction its decorators mirror: `Padding` swaps left/right and `BoxShadow` negates its X offset (see [Padding](../decorator/padding.md), [BoxShadow](../decorator/boxshadow.md)). `mirror` is passed to both (to `BoxShadow` through the props spread), so `mirror={false}` keeps the box unmirrored.
+- Not mirrored: `Corners` (one uniform radius), `Gradient` rotation/offset and the background image (CSS doesn't mirror these either), and position props (`Position`/`AnchorPoint`/`left`/`right`), which are explicit placement.
 
 ## Theme
 

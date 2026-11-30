@@ -151,6 +151,12 @@ By default, breakpoint widths come from the active theme's `theme.breakpoints`, 
 </Grid>
 ```
 
+## Right-to-left
+
+Under a right-to-left direction, cells fill from the top right: the first child is in the top-right cell and a short last row hugs the right edge. Rows still go from top to bottom. Column widths, gaps, and row heights are unchanged.
+
+Set `mirror={false}` to keep the grid filling from the top left. See [Right-to-Left Layouts](/right_to_left).
+
 ## Props
 
 ### Grid-specific props
@@ -162,6 +168,7 @@ By default, breakpoint widths come from the active theme's `theme.breakpoints`, 
 | `width` | `ResponsiveCssSize` | Fills parent (`Scale(1, 1)`) | `Grid`'s own outer width — a number (pixels), a percentage string, `"Auto"`, or a per-breakpoint object, the same CSS-style width every other component accepts. Height is never user-settable. |
 | `children` | `React.ReactNode` | `undefined` | Arbitrary nodes placed into cells in order, one child per cell. |
 | `name` | `string` | `"Grid"` | Sets the underlying frame's `Name`. |
+| `mirror` | `boolean` | `true` | Mirrors the grid under a right-to-left direction. `false` keeps it left to right. See [Right-to-left](#right-to-left). |
 
 ### Shared props
 

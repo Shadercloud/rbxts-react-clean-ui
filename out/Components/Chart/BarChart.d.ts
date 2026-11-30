@@ -1,4 +1,5 @@
 import React from "@rbxts/react";
+import { MirrorElementProps } from "../../Interfaces";
 export interface BarChartLineStyle {
     color?: Color3;
     transparency?: number;
@@ -41,7 +42,7 @@ export interface BarChartData {
     xAxis?: BarChartXAxis | false;
     yAxis?: BarChartYAxis | false;
 }
-export interface BarChartProps {
+export interface BarChartProps extends MirrorElementProps {
     data: BarChartData;
     name?: string;
 }

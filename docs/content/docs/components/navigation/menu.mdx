@@ -230,6 +230,12 @@ Menus can be positioned independently within the same interface.
 
 Each menu manages its collapsed state independently.
 
+## Right-to-left
+
+Under a right-to-left direction, the header's toggle button is on the right and the title to its left. Each `Menu.Item` is a [`Button`](/components/form/button#right-to-left), so its icon is on the right of its label and its content starts at the right edge. Collapsing, group sizing, and scrolling are unchanged.
+
+`mirror` on `Menu` covers the header; each `Menu.Item` reads its own `mirror`. See [Right-to-Left Layouts](/right_to_left).
+
 ## Menu Props
 
 | Prop        | Type              | Default     | Description                                                        |
@@ -237,6 +243,7 @@ Each menu manages its collapsed state independently.
 | `title`     | `string`          | Required    | The title displayed in the menu header while the menu is expanded. |
 | `collapsed` | `boolean`         | `false`     | Determines whether the menu is initially collapsed.                |
 | `children`  | `React.ReactNode` | `undefined` | The menu content, normally a collection of `Menu.Item` components. |
+| `mirror` | `boolean` | `true` | Mirrors the menu header under a right-to-left direction. `false` keeps it left to right. See [Right-to-left](#right-to-left). |
 
 ## Menu.Item Props
 
@@ -249,6 +256,7 @@ Each menu manages its collapsed state independently.
 | `Event`  | `React.InstanceEvent<ImageButton>` | `undefined`   | Roblox events attached to the underlying button.                                           |
 | `name`   | `string`                           | `"MenuItem"`  | Name of the underlying button instance.                                                    |
 | `group`  | `boolean`                          | `true`        | Whether the item takes part in the menu's shared sizing group.                             |
+| `mirror` | `boolean`                          | `true`        | Mirrors the item like a [`Button`](/components/form/button#right-to-left). `false` keeps it left to right. |
 
 Any other `Button` prop left unset uses `Button`'s own default, so an item that only sets `title`, `icon` and `Event` looks the same as before.
 

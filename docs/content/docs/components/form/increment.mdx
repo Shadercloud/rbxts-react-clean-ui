@@ -117,6 +117,10 @@ By default the increment fills the full width available to it. Set `width` to gi
 
 `width="Auto"` doesn't make the increment fit its content: it collapses to zero width. Pass a pixel or percentage value instead.
 
+## Right-to-left
+
+Under a right-to-left direction, the row is reversed: the plus button is on the left, the field in the middle, and the minus button on the right. The field's text stays centred. `mirror` is passed on to both buttons and the field, so `mirror={false}` keeps the whole control left to right. See [Right-to-Left Layouts](/right_to_left).
+
 ## Props
 
 ### Increment-specific props
@@ -130,6 +134,7 @@ By default the increment fills the full width available to it. Set `width` to gi
 | `max`        | `number`                   | `undefined` | Inclusive upper bound, enforced by the plus button and on blur of the field.           |
 | `controlled` | `boolean`                  | `false`     | Reads the rendered value directly from `value`, instead of managing it internally.    |
 | `width`      | `ResponsiveCssSize`        | Full width  | Sets the root's width (px, `"50%"`, or a breakpoint table). `"Auto"` collapses it to zero width. |
+| `mirror` | `boolean` | `true` | Mirrors the increment under a right-to-left direction. `false` keeps it left to right. See [Right-to-left](#right-to-left). |
 
 ### Shared props
 

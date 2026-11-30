@@ -268,6 +268,16 @@ Only the topmost tooltip reacts to the pointer. When the pointer is over an open
 - Tapping outside a pinned tooltip does not close it. Press the target or the tooltip to unpin.
 - `pinOnPress` with `placement="Center"` is unreliable. Use a side placement for pinned tooltips.
 
+## Right-to-left
+
+Under a right-to-left direction, `placement` is read as start and end: `"Left"` prefers the right side and `"Right"` the left side. `"Top"`, `"Bottom"`, and `"Center"` are unchanged. A tooltip that doesn't fit on its preferred side still flips to the opposite side, so a right-to-left `"Left"` tooltip with no room on the right goes to the left.
+
+* `"Auto"` breaks ties in the order top, bottom, left, right.
+* A popup wider than the safe area lines up with the safe area's right edge instead of its left edge.
+* The theme's shadow offset is mirrored, and the pointer always sits on the side the tooltip ended up on.
+
+The popup is portalled into the overlay but keeps the direction of the `Tooltip`. Set `mirror={false}` to use `"Left"` and `"Right"` as given. See [Right-to-Left Layouts](/right_to_left).
+
 ## Props
 
 | Prop        | Type                                                          | Default     | Description                                          |
@@ -282,6 +292,7 @@ Only the topmost tooltip reacts to the pointer. When the pointer is over an open
 | `pinOnPress` | `boolean`                                                     | `false`     | A click or tap on the target pins the tooltip open; pressing again (or pressing the tooltip) unpins it. Ignored when `open` is set. |
 | `longPress` | `boolean`                                                      | `false`     | On touch, holding a finger on the target shows the tooltip while held. Ignored when `open` is set. |
 | `children`  | `React.ReactElement`                                           | Required    | The element that triggers the tooltip when hovered. Can be a component or a native element. |
+| `mirror`    | `boolean`                                                      | `true`      | Swaps `"Left"` and `"Right"` placement under a right-to-left direction. `false` keeps them as given. See [Right-to-left](#right-to-left). |
 
 `Tooltip` also accepts the [`Box`](/components/surface/box) props, which style the popup rather than the wrapped element: border, shadow, background, z-index and the size props described under [Size](#size).
 

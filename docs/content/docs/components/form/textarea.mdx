@@ -224,6 +224,16 @@ A hand-built multi-line field usually puts a `TextBox` with `AutomaticSize.Y` in
 
 Use `height` instead of `rows` for a fixed pixel height.
 
+## Right-to-left
+
+Under a right-to-left direction:
+
+* The text is right-aligned and the padding insets are mirrored.
+* The character counter is left-aligned.
+* The scrollbar is on the left, as in [`Scroller`](/components/layout/scroller#right-to-left).
+
+The `TextBox`'s `TextDirection` is `RightToLeft` while the text, or the placeholder while the field is empty, contains a right-to-left letter, and `Auto` otherwise. This follows the provider's direction even with `mirror={false}`. See [Right-to-Left Layouts](/right_to_left).
+
 ## Props
 
 ### Textarea-specific props
@@ -247,6 +257,7 @@ Use `height` instead of `rows` for a fixed pixel height.
 | `minHeight`   | `CssPixelSize`                 | `undefined`     | Lower clamp for the field height.                                                                 |
 | `maxHeight`   | `CssPixelSize`                 | `undefined`     | Upper clamp for the field height.                                                                 |
 | `ref`         | `React.Ref<TextBox>`           | `undefined`     | Receives the inner `TextBox`, so `ref.current?.CaptureFocus()` works.                             |
+| `mirror` | `boolean` | `true` | Mirrors the textarea under a right-to-left direction. `false` keeps it left to right. See [Right-to-left](#right-to-left). |
 
 ### Shared props
 

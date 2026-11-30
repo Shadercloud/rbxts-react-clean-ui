@@ -1,8 +1,8 @@
 import React from "@rbxts/react";
-import { BorderElementProps, CssPadding, CssRadius, PositionElementProps, SizeElementProps, ZIndexElementProps } from "../../Interfaces/";
+import { BorderElementProps, CssPadding, CssRadius, MirrorElementProps, PositionElementProps, SizeElementProps, ZIndexElementProps } from "../../Interfaces/";
 import { CssBackgroundImage } from "../../Theme";
 import { CssBackgroundGradient } from "../../Interfaces/";
-export interface ContainerProps extends SizeElementProps, PositionElementProps, ZIndexElementProps, BorderElementProps, React.InstanceProps<ImageLabel> {
+export interface ContainerProps extends SizeElementProps, PositionElementProps, ZIndexElementProps, BorderElementProps, MirrorElementProps, React.InstanceProps<ImageLabel> {
     group?: boolean;
     backgroundImage?: Partial<CssBackgroundImage>;
     backgroundGradient?: Partial<CssBackgroundGradient>;

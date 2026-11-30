@@ -17,6 +17,7 @@
 - Internally, the icon and the `TextBox` sit in a single non-wrapping `HStack` (`Wraps={false}`, matching the convention used by `Button`/`Increment`/`Accordion` for icon+content rows) with the `TextBox` wrapped in a `FlexItem` so it fills the remaining width; when `icon` is omitted, the `HStack` renders with only the `FlexItem`+`TextBox` child, unchanged from the pre-`icon` layout.
 
 - Under `CleanUiProvider ignorePreferredTextSize`, the `TextBox` gets a `UITextSizeConstraint` named `PinTextSize` pinned to the resolved input typography size times `useUiScale()` (text and placeholder share it), unless `TextScaled` is set or that product is over `100`. See [Player text size](../index.md#player-text-size-preferredtextsize). A caller's `RichText` size markup is overridden while pinned.
+- `mirror?: boolean` (`MirrorElementProps`, mirrored by default): `mirror={false}` keeps this component's layout left-to-right under a `"rtl"` direction. See [Right-to-left](#right-to-left) and the shared rules in [Input](./index.md#right-to-left).
 
 ## Controlled vs. uncontrolled
 
@@ -77,6 +78,16 @@ input: {
 
 `backgroundColor` is white because `UIGradient` multiplies the fill. A theme extending `WoodenTheme` also needs `backgroundImage: { image: "" }` to drop Wooden's sliced image.
 
+## Right-to-left
+
+Under `"rtl"` (and `mirror !== false`):
+
+- `TextXAlignment` is mirrored: the default `Left` becomes `Right`, and an explicit `TextXAlignment` prop is read as start/end (`Left` and `Right` swap, `Center` stays). This applies to enum, string and binding values.
+- The `icon` moves to the right of the field (the icon's `LayoutOrder` is `1`; the field stays at `0`), and a directional icon is swapped for its partner.
+- Padding and the box shadow mirror through `Padding`/`BoxShadow`, which receive `mirror`.
+
+`TextBox.TextDirection` follows the direction, not `mirror`: under `"rtl"` it is `RightToLeft` when the current text (or, while the text is empty, a string placeholder) contains a right-to-left letter, otherwise `Auto`. Under `"ltr"` it isn't set. The caret and selection are drawn by the engine and follow `TextDirection`/`TextXAlignment`; there is no custom caret.
+
 ## Implementation notes
 
 - Focus guard: while focused, `Text` renders `heldText` (the `Text` prop of the last committed render, captured in `Focused`), so React sees no change and never writes. Writing `props.value` every commit lost keystrokes: React could commit a render computed before the next keystroke, writing `"2"` back over `"24"`. Don't go back to `Text={props.controlled ? props.value : value}` unguarded.
@@ -94,3 +105,5 @@ input: {
 - Everything that used to read `props.disabled` reads the local `disabled` (`props.disabled || FieldsetContext.disabled`), including the `labelActivated` guard, the release-focus effect and `resolveFieldState`. Reading the prop directly anywhere would let a disabled `Fieldset` half-enable the field.
 - Multi-line input was considered and skipped: scrolling at a fixed height needs a `ScrollingFrame` around a `TextBox` plus caret-follow scrolling (`CursorPosition` → text bounds), which the current `HStack`/`FlexItem` row doesn't support cleanly. That lives in [Textarea](./textarea.md) instead. The native `MultiLine` prop still passes through.
 - `FieldInnerShadow` keeps its measured height in screen pixels in state and divides by `useUiScale()` at render, because `size` (the fade band) is in design pixels. Under a [UiScaleRoot](../layout/uiscaleroot.md) the band would otherwise shrink by the scale.
+- RTL: `TextDirection` is computed from the `value` state (updated on every `Text` change) while focused, and from the displayed text otherwise, because `displayText` is frozen at the held text while focused. A `PlaceholderText` binding is ignored for direction. A caller's own `TextDirection` prop is still not forwarded, as before.
+- RTL: the icon's `LayoutOrder` is only written when mirrored (`1`). Under `"ltr"` both children stay at the default `0`, as before.

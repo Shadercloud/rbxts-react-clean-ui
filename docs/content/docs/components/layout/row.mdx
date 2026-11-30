@@ -160,6 +160,18 @@ If four columns use this configuration:
 </Container>
 ```
 
+## Right-to-left
+
+Under a right-to-left direction, columns are placed from the right: the first `Column` is rightmost, and a row whose spans don't add up to 12 hugs the right edge. Wrapped lines also start from the right, and still stack from top to bottom. Column widths, spans, and breakpoints are unchanged.
+
+Only columns without an explicit `LayoutOrder` are reversed. A `Column` with its own `LayoutOrder` keeps it, so don't mix ordered and unordered columns in one row.
+
+| Prop     | Type      | Default | Description |
+| -------- | --------- | ------- | ----------- |
+| `mirror` | `boolean` | `true`  | `Row` only. Reverses the columns under a right-to-left direction. `false` keeps them left to right. |
+
+See [Right-to-Left Layouts](/right_to_left).
+
 ## Setting Breakpoints
 
 By default the theme has sizes for the different breakpoints under `/src/Theme/themes/default.theme.ts` you can see this section:

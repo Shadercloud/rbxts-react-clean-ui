@@ -1,0 +1,447 @@
+---
+title: Right-to-Left Layouts
+description: Mirror your interface for Arabic, Hebrew, and other right-to-left languages with one provider prop.
+icon: ArrowRightLeft
+---
+
+Arabic, Hebrew, Persian, and Urdu are read from right to left, and players who read them expect the whole interface to follow: titles on the right, icons at the start of the line, sliders that fill from the right, and close buttons on the left. Set `direction="rtl"` on `CleanUiProvider` and the library's components mirror their own layout. Your component props stay the same in both directions.
+
+<Demo preview="Scenes/RightToLeft.loom.tsx" previewHeight={720}>
+```tsx
+import React from "@rbxts/react";
+import { Box, Button, Card, Checkbox, Container, DirectionProvider, Grid, HStack, Input, Pagination, ProgressBar, Slider, Switch, Tabs, Text, VStack } from "@rbxts/react-clean-ui";
+
+export function SettingsWindow(props: { labels: SettingsLabels }) {
+    const labels = props.labels;
+    const [page, setPage] = React.useState(2);
+
+    return (
+        <Card width="100%">
+            <Card.Header>
+                <HStack valign="Center" HorizontalFlex={Enum.UIFlexAlignment.SpaceBetween}>
+                    <Text variant="heading" text={labels.title} />
+                    <Button icon="close" scale="xs" />
+                </HStack>
+            </Card.Header>
+            <Card.Body>
+                <VStack spacing="sm">
+                    <Container width="100%" LayoutOrder={1}>
+                        <Tabs defaultValue="general">
+                            <Tabs.List>
+                                <Tabs.Title value="general" icon="cog" text={labels.general} />
+                                <Tabs.Title value="audio" icon="volume-up" text={labels.audio} />
+                                <Tabs.Title value="profile" icon="user" text={labels.profile} />
+                            </Tabs.List>
+                        </Tabs>
+                    </Container>
+                    <Container width="100%" LayoutOrder={2}>
+                        <HStack valign="Center" HorizontalFlex={Enum.UIFlexAlignment.SpaceBetween}>
+                            <Checkbox label={labels.sound} defaultChecked={true} />
+                            <Container>
+                                <HStack valign="Center">
+                                    <Text text={labels.music} />
+                                    <Switch defaultChecked={true} />
+                                </HStack>
+                            </Container>
+                        </HStack>
+                    </Container>
+                    <Container width="100%" LayoutOrder={3}>
+                        <Input icon="user" placeholder={labels.name} value="" />
+                    </Container>
+                    <Container width="100%" LayoutOrder={4}>
+                        <ProgressBar value={60} label={labels.download} showValue />
+                    </Container>
+                    <Container width="100%" LayoutOrder={5}>
+                        <Slider max-value={100} value={30} width="100%" />
+                    </Container>
+                    <Container width="100%" LayoutOrder={6}>
+                        <Grid cols={3} gap="sm">
+                            <Box><Text text="1" /></Box>
+                            <Box><Text text="2" /></Box>
+                            <Box><Text text="3" /></Box>
+                            <Box><Text text="4" /></Box>
+                        </Grid>
+                    </Container>
+                    <Container width="100%" LayoutOrder={7}>
+                        <Pagination page={page} totalPages={5} siblingCount={1} onPageChange={setPage} />
+                    </Container>
+                </VStack>
+            </Card.Body>
+            <Card.Footer>
+                <HStack>
+                    <Button icon="check" text={labels.save} intent="primary" />
+                    <Button icon="times" text={labels.cancel} />
+                </HStack>
+            </Card.Footer>
+        </Card>
+    );
+}
+
+// The same window, once in each direction
+<HStack HorizontalFlex={Enum.UIFlexAlignment.SpaceEvenly}>
+    <Container width="48%">
+        <DirectionProvider direction="ltr">
+            <SettingsWindow labels={ENGLISH} />
+        </DirectionProvider>
+    </Container>
+    <Container width="48%">
+        <DirectionProvider direction="rtl">
+            <SettingsWindow labels={ARABIC} />
+        </DirectionProvider>
+    </Container>
+</HStack>
+```
+</Demo>
+
+The preview renders in the browser, so a few things differ from Roblox. The preview renderer doesn't support `UIGridLayout.StartCorner`, so the right-to-left grid may show its cells starting from the left; in Roblox they start at the top right. How the Arabic text is shaped depends on your browser's fonts.
+
+## Import
+
+```tsx
+import { CleanUiProvider, DirectionProvider, useDirection, DirectionHelper, TextHelper } from "@rbxts/react-clean-ui";
+import type { Direction } from "@rbxts/react-clean-ui";
+```
+
+`Direction` is the type `"ltr" | "rtl"`.
+
+## Setting the direction
+
+Pass `direction` to `CleanUiProvider`. It defaults to `"ltr"`, which changes nothing: with `"ltr"`, or with no provider at all, every component renders exactly as it did before right-to-left support was added.
+
+```tsx
+import React from "@rbxts/react";
+import { CleanUiProvider, DefaultTheme } from "@rbxts/react-clean-ui";
+
+const RTL_LOCALES = new Set(["ar", "he", "fa", "ur"]);
+
+export function App(props: { locale: string; children?: React.ReactNode }) {
+    const direction = RTL_LOCALES.has(props.locale) ? "rtl" : "ltr";
+
+    return (
+        <CleanUiProvider theme={DefaultTheme} direction={direction}>
+            {props.children}
+        </CleanUiProvider>
+    );
+}
+```
+
+The direction is an ordinary prop, so you can switch it at runtime, for example when the player changes language. Pair it with a font that covers the language, as shown in [Changing font per language](/non_english_text#changing-font-per-language).
+
+Popups follow the direction of the component that opened them. A [`Tooltip`](/components/interaction/tooltip), a [`Select`](/components/form/select) dropdown, or a [`Modal`](/components/interaction/modal) is portalled into the overlay, but it keeps the direction of the provider above the component that opened it. The `ToastContainer` rendered by `CleanUiProvider` uses the provider's `direction`.
+
+### Nesting DirectionProvider
+
+`DirectionProvider` sets the direction for part of the tree. The nearest provider wins, so you can mirror your menus and windows while keeping a HUD, or any other region, left to right:
+
+```tsx
+import React from "@rbxts/react";
+import { CleanUiProvider, DefaultTheme, DirectionProvider } from "@rbxts/react-clean-ui";
+
+<CleanUiProvider theme={DefaultTheme} direction="rtl">
+    <MainMenu />
+    <InventoryWindow />
+
+    <DirectionProvider direction="ltr">
+        <CombatHud />
+    </DirectionProvider>
+</CleanUiProvider>
+```
+
+| Prop        | Type              | Default     | Description                                  |
+| ----------- | ----------------- | ----------- | -------------------------------------------- |
+| `direction` | `Direction`       | required    | `"ltr"` or `"rtl"` for everything inside it. |
+| `children`  | `React.ReactNode` | `undefined` | The subtree that uses this direction.        |
+
+`DirectionProvider` renders no instance, so wrapping part of the tree doesn't change its layout. Everything inside an `"ltr"` provider is left to right, including text direction; see [Opting out](#opting-out-with-mirrorfalse) for the difference from `mirror={false}`.
+
+## Keep your props as they are
+
+You don't write separate props for right-to-left. Where a prop names a horizontal side, components read **Left** as the start of the line and **Right** as its end, and swap them under `"rtl"`:
+
+* `Text`'s `align` and `TextXAlignment`, and `Input`'s `TextXAlignment`: `align="Left"` right-aligns the text under `"rtl"`, and `"Right"` left-aligns it. `"Center"` stays centred.
+* `left` and `right` on [`Container`](/components/layout/container) and the components built on it: `left={8}` places the container 8px from the right edge.
+* Padding: the left value of `padding` (or any per-side padding prop) is applied on the right, and the right value on the left.
+* Box shadows: a shadow offset to the right falls to the left.
+* Horizontal alignment of rows and stacks: `HorizontalAlignment` on `HStack` and `VStack`, and `align` on [`FlexItem`](/components/layout/flexitem). `<FlexItem align="Right">` puts a close button at the left edge under `"rtl"`.
+* [`Tooltip`](/components/interaction/tooltip)'s `placement`: `"Left"` prefers the right side and `"Right"` the left side.
+* [`Table`](/components/layout/table) cell `align`.
+* Theme placement: a `Card` header or footer `position`, the toast `position`, and per-corner radii swap left and right.
+
+```tsx
+// The same props in both directions
+<Text text={t("welcome")} align="Left" />
+<Container left={16} top={16} />
+<Box padding="8 24 8 8" />
+```
+
+Some values are physical and are used exactly as given in both directions. These are explicit placement or layout choices, so the library doesn't second-guess them:
+
+* `Position` and `AnchorPoint`, and `center`
+* An explicit `LayoutOrder`
+* Gradient `rotation` and `offset`, and background images
+* Anything on your own native elements; see [Your own elements](#your-own-elements)
+
+To make one of these follow the direction, flip it yourself with [`useDirection()`](#your-own-elements), for example `LayoutOrder={dir.flipLayoutOrder(2)}` or `Position={dir.flipPosition(position)}`.
+
+## Rows: HStack and Row
+
+`HStack` and [`Row`](/components/layout/row) reverse themselves under `"rtl"`:
+
+* The horizontal alignment is read as start and end. With no `HorizontalAlignment` the row hugs the right edge; an explicit `Left` becomes `Right`, `Right` becomes `Left`, and `Center` stays centred.
+* Each child with **no** `LayoutOrder` prop gets `LayoutOrder = -i`, where `i` is its position among those children. The first child is rightmost.
+* A child with an explicit `LayoutOrder` keeps it. An explicit order is physical, so flip it yourself with `dir.flipLayoutOrder` if it should follow the direction.
+* With `Wraps`, each line fills from the right, and lines still stack from top to bottom.
+
+```tsx
+// Under rtl: the title is on the right, the button on the left
+<HStack valign="Center">
+    <Text text={t("inventory")} variant="title" />
+    <Button icon="times" />
+</HStack>
+```
+
+A few things to keep in mind:
+
+* Don't mix children with and without `LayoutOrder` in one row. The unordered children get `0`, `-1`, `-2`, ..., which can land between your explicit orders.
+* Only element children are reordered: library components and native `GuiObject` elements such as `frame`, `textlabel`, and `imagebutton`. A `Fragment` is left as it is and isn't counted, so the children inside a `<>...</>` aren't reversed. Arrays, such as the result of `.map()`, are reversed normally.
+* `VStack` and [`FlexItem`](/components/layout/flexitem) flip their horizontal alignment the same way. A `VStack` doesn't change the order of its children, which run top to bottom in both directions.
+* `mirror={false}` on the row keeps its alignment and child order exactly as written.
+
+
+Under `"rtl"`, each text label gets a [`TextDirection`](https://create.roblox.com/docs/reference/engine/enums/TextDirection):
+
+* `RightToLeft` when the text contains a right-to-left letter (Hebrew, Arabic, Syriac, Thaana, N'Ko, and the other right-to-left scripts).
+* `Auto` otherwise, for example for Latin text or a label of digits only. Arabic-Indic digits on their own don't count as right-to-left.
+
+Under `"ltr"`, `TextDirection` isn't set, so labels keep Roblox's default (`Auto`). [`Input`](/components/form/input) and [`Textarea`](/components/form/textarea) check their current text, or the placeholder while the field is empty, and update as the player types.
+
+The library never inserts bidirectional control characters into your text. The string you pass is the string Roblox draws. Bidirectional control characters you add yourself are not counted as right-to-left letters.
+
+Text direction follows the provider's `direction`, not `mirror`. A component with `mirror={false}` keeps its left-to-right alignment, but Arabic or Hebrew text in it still gets `RightToLeft`. To make text left to right as well, wrap the region in `<DirectionProvider direction="ltr">`.
+
+Letter-spaced `Text` keeps its character order in both directions. Text containing a right-to-left letter is never split into letters, so it gets no letter spacing; see [Letter spacing](/non_english_text#letter-spacing).
+
+## Opting out with mirror={false}
+
+Every component that mirrors takes a `mirror` prop. It is on by default. `mirror={false}` keeps that one component's layout left to right:
+
+<Demo preview="Scenes/RightToLeftOptOut.loom.tsx" previewHeight={480}>
+```tsx
+import React from "@rbxts/react";
+import { Button, Card, Container, DirectionProvider, HStack, ProgressBar, Text, VStack } from "@rbxts/react-clean-ui";
+
+export function MapWindow() {
+    return (
+        <DirectionProvider direction="rtl">
+            <Card width="100%">
+                <Card.Header>
+                    <HStack valign="Center" HorizontalFlex={Enum.UIFlexAlignment.SpaceBetween}>
+                        <Text variant="heading" text="الخريطة" />
+                        <Button icon="close" scale="xs" />
+                    </HStack>
+                </Card.Header>
+                <Card.Body>
+                    <VStack spacing="sm">
+                        <Container width="100%" height="120" BackgroundColor3={Color3.fromHex("#7FA88A")} BackgroundTransparency={0} LayoutOrder={1}>
+                            {/* A compass is tied to the world: keep it at the top left */}
+                            <Container left="8" top="8" mirror={false}>
+                                <Text text="N ↑   E →" weight="bold" mirror={false} />
+                            </Container>
+                            {/* An ordinary label: mirrors to the bottom right */}
+                            <Container left="8" bottom="8">
+                                <Text text="أنت هنا" />
+                            </Container>
+                        </Container>
+                        <Container width="100%" LayoutOrder={2}>
+                            <ProgressBar value={60} label="التنزيل" showValue />
+                        </Container>
+                        <Container width="100%" LayoutOrder={3}>
+                            <ProgressBar value={60} label="الاستكشاف" showValue mirror={false} />
+                        </Container>
+                        <Container width="100%" LayoutOrder={4}>
+                            {/* A whole HUD strip kept left to right, text included */}
+                            <DirectionProvider direction="ltr">
+                                <HStack valign="Center">
+                                    <Text text="HP" weight="bold" />
+                                    <ProgressBar value={75} intent="danger" width="120" />
+                                    <Text text="75 / 100" />
+                                    <Button icon="arrow-right" text="Next" scale="xs" />
+                                </HStack>
+                            </DirectionProvider>
+                        </Container>
+                    </VStack>
+                </Card.Body>
+            </Card>
+        </DirectionProvider>
+    );
+}
+```
+</Demo>
+
+Use it for content whose left and right come from the world or from a fixed convention rather than from reading direction:
+
+* Maps, minimaps, and compasses: east is on the right in every language.
+* Clocks, dials, and timelines tied to a real-world direction.
+* 3D previews and `ViewportFrame` scenes, where flipping the UI around the model would no longer match the camera.
+* Charts or diagrams that must look identical for every player.
+
+`mirror={false}` applies to that component and to the parts it draws itself. A `Button` with `mirror={false}` keeps its icon, text, padding, and shadow left to right. It doesn't reach components you pass in as children, because each component reads its own `mirror`. To keep a whole region left to right, layout and text alike, use `<DirectionProvider direction="ltr">` instead.
+
+[`RadialMenu`](/components/navigation/radialmenu) never mirrors and has no `mirror` prop. It is a spatial control like a clock face or a gamepad wheel: item 1 is at the top and items continue clockwise in every language, so players' muscle memory and thumbstick directions stay the same. Only its labels follow the text direction.
+
+## Your own elements
+
+The library mirrors its own components. Native elements you render yourself (`frame`, `textlabel`, `imagelabel`, ...) are not changed. Use `useDirection()` to mirror them the same way:
+
+```tsx
+import React from "@rbxts/react";
+import { useDirection } from "@rbxts/react-clean-ui";
+
+function HealthBar(props: { fraction: number; label: string }) {
+    const dir = useDirection();
+
+    return (
+        <frame Size={new UDim2(1, 0, 0, 24)} BackgroundColor3={Color3.fromHex("#333333")}>
+            <frame
+                AnchorPoint={dir.flipAnchorPoint(new Vector2(0, 0))}
+                Position={dir.flipPosition(UDim2.fromScale(0, 0))}
+                Size={UDim2.fromScale(props.fraction, 1)}
+                BackgroundColor3={Color3.fromHex("#2E9D63")}
+            />
+            <textlabel
+                Text={props.label}
+                TextXAlignment={dir.flipTextXAlignment(Enum.TextXAlignment.Left)}
+                TextDirection={dir.getTextDirection(props.label)}
+                Size={UDim2.fromScale(1, 1)}
+                BackgroundTransparency={1}
+            />
+        </frame>
+    );
+}
+```
+
+Pass each helper the value you would use for left to right. Under `"ltr"` every helper returns its input unchanged, so the element is exactly as before. Under `"rtl"` the fill above is anchored at the right edge and grows to the left.
+
+`useDirection(mirror?)` returns:
+
+| Field / helper                          | Description                                                                                                       |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `direction`                             | The provider's direction, `"ltr"` or `"rtl"`.                                                                     |
+| `isRtl`                                 | `true` when `direction` is `"rtl"`, whatever `mirror` is.                                                         |
+| `mirrored`                              | `true` when the layout flips: `isRtl` and `mirror !== false`.                                                     |
+| `layoutDirection`                       | `"rtl"` when `mirrored`, otherwise `"ltr"`. All the `flip*` helpers use this.                                     |
+| `flipSide(side)`                        | Swaps `"Left"` and `"Right"`; `"Center"` stays.                                                                   |
+| `flipHorizontalAlignment(alignment)`    | Swaps `Enum.HorizontalAlignment.Left` and `Right`.                                                                |
+| `flipTextXAlignment(alignment)`         | Swaps `Enum.TextXAlignment.Left` and `Right`.                                                                     |
+| `flipAnchorX(x)` / `flipAnchorPoint(v)` | Maps anchor X to `1 - x`; Y is unchanged.                                                                         |
+| `flipPositionX(scale, offset)` / `flipPosition(position)` | Maps position X to `(1 - scale, -offset)`; Y is unchanged. Flip the anchor point together with the position, or the element ends up offset by its own width. |
+| `flipCorner(corner)`                    | Swaps left and right corners (`"TopLeft"` and `"TopRight"`, ...).                                                 |
+| `flipStartCorner(corner)`               | Does the same for an `Enum.StartCorner`, for a `UIGridLayout`.                                                    |
+| `flipLayoutOrder(order)`                | Negates the order, which reverses a horizontal `UIListLayout`. Give every child its own order.                     |
+| `flipIcon(name)`                        | Swaps a directional icon for its partner, such as `arrow-right` for `arrow-left`. Other names come back unchanged. |
+| `flipVerticalScrollBarPosition(position)` | Swaps `Right` and `Left`, and maps `undefined` (Roblox's default, right) to `Left`.                             |
+| `getTextDirection(text)`                | The `TextDirection` described in [Text direction](#text-direction): `undefined` under `"ltr"`. Follows `direction`, not `mirror`. |
+
+Pass your component's own `mirror` prop to `useDirection(props.mirror)` to give it the same opt-out as the library's components. `useDirection()` returns the same object on every render for a given direction, so it is safe in dependency arrays.
+
+### Rows of your own
+
+A native `uilistlayout` only fills from left to right. To reverse a row of your own, flip its alignment and give every child its own flipped `LayoutOrder`. Children left at `0` keep their order:
+
+```tsx
+const dir = useDirection();
+
+<frame AutomaticSize={Enum.AutomaticSize.XY} BackgroundTransparency={1}>
+    <uilistlayout
+        FillDirection={Enum.FillDirection.Horizontal}
+        SortOrder={Enum.SortOrder.LayoutOrder}
+        HorizontalAlignment={dir.flipHorizontalAlignment(Enum.HorizontalAlignment.Left)}
+    />
+    <imagelabel LayoutOrder={dir.flipLayoutOrder(1)} />
+    <textlabel LayoutOrder={dir.flipLayoutOrder(2)} Text={label} TextDirection={dir.getTextDirection(label)} />
+</frame>
+```
+
+An `HStack` does this for you when you leave `LayoutOrder` unset.
+
+### Icons
+
+[`Icon`](/components/surface/icon), and every component that draws one, already swaps directional icons. Only use `flipIcon` when you resolve an icon name for your own image. The swapped pairs are `chevron`, `chevron-circle`, `angle`, `angle-double`, `arrow`, `arrow-circle`, `arrow-circle-o`, `long-arrow`, `caret`, `caret-square-o`, and `hand-o`, each `-left`/`-right`. Up and down icons, `rotate-*`, `undo`, `refresh`, media controls, `align-*`, `quote-*`, and `toggle-*` aren't swapped, because their meaning doesn't change with reading direction.
+
+### Outside components
+
+`DirectionHelper` has the same helpers as static functions that take the direction as their last argument, for code that can't call a hook. `DirectionHelper.resolveLayoutDirection(direction, mirror?)` applies the `mirror` rule, and `getDirectionValue(direction, mirror?)` builds the same object `useDirection` returns. `DirectionContext` holds the raw direction.
+
+`TextHelper` has the text checks:
+
+* `TextHelper.hasRightToLeftText(text)`: `true` when the text contains a right-to-left letter. Bidirectional control characters and Arabic-Indic digits on their own don't count, and invalid UTF-8 returns `false`.
+* `TextHelper.getTextDirection(text, direction)`: `undefined` under `"ltr"`; under `"rtl"`, `Enum.TextDirection.RightToLeft` for text with a right-to-left letter and `Enum.TextDirection.Auto` otherwise.
+
+```tsx
+import { DirectionHelper, TextHelper } from "@rbxts/react-clean-ui";
+
+DirectionHelper.flipAnchorX(0, "rtl"); // 1
+DirectionHelper.flipIcon("chevron-right", "rtl"); // "chevron-left"
+TextHelper.hasRightToLeftText("مرحبا"); // true
+TextHelper.hasRightToLeftText("١٢٣"); // false
+```
+
+## What mirrors
+
+Under `"rtl"`, unless the component has `mirror={false}`:
+
+| Component | What changes |
+| --- | --- |
+| [`Container`](/components/layout/container), [`FadeGroup`](/components/layout/fadegroup) | `left`/`right` swap. With no `Position`, `AnchorPoint`, `center`, `left`, or `right`, it sits at the top right instead of the top left. Padding swaps. |
+| [`FlexItem`](/components/layout/flexitem) | `align` swaps left and right; with no `align`, its children hug the right edge. Positions as `Container`. |
+| `HStack`, [`Row`](/components/layout/row) | Alignment swaps (unset means the right edge), and children without a `LayoutOrder` are reversed. |
+| `VStack` | Alignment swaps; with none set, children that don't fill the width hug the right edge. |
+| [`Grid`](/components/layout/grid) | Cells fill from the top right. |
+| [`Scroller`](/components/layout/scroller) | The scrollbar, track, and gutter are on the left. |
+| [`Table`](/components/layout/table) | Column 1 is rightmost, and cell alignment swaps. |
+| [`Tabs`](/components/layout/tabs) | The first title is rightmost; a title's icon is on the right of its text. |
+| [`Accordion`](/components/layout/accordion) | The header icon and text are on the right, and the chevron on the left. |
+| [`Pagination`](/components/layout/pagination) | Previous is on the right, Next on the left, and pages read right to left. |
+| [`Fieldset`](/components/form/fieldset) | The label is on the right and the control to its left. |
+| [`Box`](/components/surface/box), [`Card`](/components/surface/card) | Padding and shadow offsets swap. Card header and footer corner radii and themed overlay positions swap. |
+| [`Badge`](/components/surface/badge) | The icon is on the right of the text. |
+| [`Icon`](/components/surface/icon) | Directional icons swap (`arrow-right` becomes `arrow-left`), and a swapped icon's `Rotation` is negated. |
+| [`ProgressBar`](/components/surface/progressbar) | Fills from the right; the label and value swap sides; the stripe sweeps the other way. |
+| [`Text`](/components/typography/text) | `align` swaps; `TextDirection` is set. |
+| [`Button`](/components/form/button) | The icon is on the right of the text, directional icons swap, and content starts at the right edge. |
+| [`Checkbox`](/components/form/checkbox) | The label is on the left of the box. |
+| [`Increment`](/components/form/increment) | Plus on the left, minus on the right. |
+| [`Input`](/components/form/input) | Text is right-aligned and the icon is on the right. |
+| [`Select`](/components/form/select) | The caret is on the left; selected text and options are right-aligned. |
+| [`Slider`](/components/form/slider) | The minimum is at the right edge; dragging left increases the value. |
+| [`Switch`](/components/form/switch) | Off is at the right, on at the left. |
+| [`Textarea`](/components/form/textarea) | Text is right-aligned, the counter left-aligned, and the scrollbar on the left. |
+| [`Tooltip`](/components/interaction/tooltip) | `"Left"`/`"Right"` placement swap. |
+| [`Toast`](/components/interaction/toast) | The container starts at the top right; the dismiss button is on the left; the status bar depletes towards the right. |
+| [`Modal`](/components/interaction/modal) | Its panel `Card` and your content mirror. The backdrop and centred panel are symmetric. |
+| [`Menu`](/components/navigation/menu) | The toggle button is on the right; items mirror like `Button`. |
+| [`BarChart`](/components/chart/bar) | The first category is rightmost, and the y-axis is on the right. |
+| [`Pie`](/components/chart/pie) | Only the shadow offset and label padding. |
+
+## What doesn't mirror
+
+Some things stay the same in both directions on purpose:
+
+* **[`Pie`](/components/chart/pie) geometry.** Segments start at the same angle and sweep the same way, labels sit at the same angles, and hover hit-testing is unchanged. Right-to-left readers read clockwise pies the same way, and mirroring would make the same data look different depending on the UI language.
+* **Chart directions and numbers.** [`BarChart`](/components/chart/bar) bars still grow upwards and keep their stacking order. Numbers aren't localised into Arabic-Indic digits.
+* **[`RadialMenu`](/components/navigation/radialmenu).** It has no `mirror` prop, for the reasons in [Opting out](#opting-out-with-mirrorfalse).
+* **Gradients and background images.** `Gradient` has no `mirror` prop: `rotation` and `offset` are used as given, because gradients are decorative surface fills that shouldn't change with language. To choose a rotation per direction, read it from `useDirection()`:
+
+    ```tsx
+    const dir = useDirection();
+
+    <Box background-gradient={{ colors: [Color3.fromHex("#4F46E5"), Color3.fromHex("#EC4899")], rotation: dir.mirrored ? 180 : 0 }} />
+    ```
+
+* **Uniform corners.** A single corner radius is the same in every direction.
+* **[`Draggable` and `Droppable`](/components/layout/dragdrop).** They have no `mirror` prop. A drag follows the pointer and drop targets are hit-tested where they are on screen, so a mirrored layout is handled without any change.
+* **`VStack` wrapped columns.** With `Wraps`, a `VStack`'s columns still go from left to right, because Roblox has no right-to-left fill for a vertical list.
+* **Explicit placement.** `Position`, `AnchorPoint`, `center`, and an explicit `LayoutOrder` are used as given.
+* **Vertical values.** Top and bottom, `VerticalAlignment`, and vertical order never change.
+* **The ProgressBar stripe image.** The stripe sweeps the other way, but its slant isn't flipped.
+* **Components with nothing horizontal.** `HoverButton`, [`GamepadSelectionGuard`](/components/interaction/gamepadselectionguard), `UiScaleRoot`, and `BreakpointProvider` take no `mirror` prop. Gamepad navigation is worked out by Roblox from on-screen positions, so it follows a mirrored layout on its own.
