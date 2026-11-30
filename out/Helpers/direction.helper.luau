@@ -116,7 +116,26 @@ do
 		if direction ~= "rtl" then
 			return position
 		end
-		return if position == Enum.VerticalScrollBarPosition.Left then Enum.VerticalScrollBarPosition.Right else Enum.VerticalScrollBarPosition.Left
+		local _exp = position
+		local _result = Enum.VerticalScrollBarPosition
+		if _result ~= nil then
+			_result = _result.Left
+		end
+		local _result_1
+		if _exp == _result then
+			local _result_2 = Enum.VerticalScrollBarPosition
+			if _result_2 ~= nil then
+				_result_2 = _result_2.Right
+			end
+			_result_1 = _result_2
+		else
+			local _result_2 = Enum.VerticalScrollBarPosition
+			if _result_2 ~= nil then
+				_result_2 = _result_2.Left
+			end
+			_result_1 = _result_2
+		end
+		return _result_1
 	end
 end
 return {

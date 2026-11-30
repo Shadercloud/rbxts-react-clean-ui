@@ -4,12 +4,31 @@ import { Test, Assert, Decorators, Runtime, Tag, DisplayName } from "@rbxts/luni
 const { Skip } = Decorators;
 import { HStack } from "../../../Components/Layout/HStack";
 import { Container } from "../../../Components/Layout/Container";
-import { STUDIO_SKIP_MESSAGE, assertAlignedLeft, assertAlignedRight, findDescendant, withMounted } from "../../Helpers/layout";
+import { VStack } from "../../../Components/Layout/VStack";
+import { FlexItem } from "../../../Components/Layout/FlexItem";
+import { Button } from "../../../Components/Input/Button";
+import { Text } from "../../../Components/Typography/Text";
+import { Tabs } from "../../../Components/Layout/Tabs";
+import { Row } from "../../../Components/Layout/Row";
+import { Column } from "../../../Components/Layout/Column";
+import { Checkbox } from "../../../Components/Input/Checkbox";
+import { Slider } from "../../../Components/Input/Slider";
+import type { Direction } from "../../../Interfaces/semantics";
+import {
+	STUDIO_SKIP_MESSAGE,
+	assertAlignedLeft,
+	assertAlignedRight,
+	findDescendant,
+	settleFrames,
+	withMounted,
+} from "../../Helpers/layout";
 import {
 	assertLtrUnchanged,
+	assertNear,
 	assertOrderedLeftToRight,
 	assertOrderedRightToLeft,
 	guiNamed,
+	inProviders,
 	withDirection,
 } from "../../Helpers/direction";
 
@@ -55,6 +74,160 @@ function wrapping() {
 			</HStack>
 		</frame>
 	);
+}
+
+function oneComponentPerLine() {
+	return (
+		<frame key="Area" BackgroundTransparency={1} Size={UDim2.fromOffset(WIDTH, 400)}>
+			<frame key="Narrow" BackgroundTransparency={1} Size={UDim2.fromOffset(120, 200)}>
+				<HStack valign="Center">
+					<FlexItem name="TitleItem">
+						<Text name="Title" text="A settings window title" />
+					</FlexItem>
+					<Button name="Close" icon="times" />
+				</HStack>
+			</frame>
+			<frame key="Buttons" BackgroundTransparency={1} Position={UDim2.fromOffset(200, 0)} Size={UDim2.fromOffset(120, 200)}>
+				<HStack>
+					<Button name="Save" text="Save changes" icon="check" />
+					<Button name="Cancel" text="Cancel changes" icon="times" />
+					<Button name="Next" text="Next page please" icon="arrow-right" />
+				</HStack>
+			</frame>
+		</frame>
+	);
+}
+
+function sharedParent() {
+	return (
+		<frame key="Column" BackgroundTransparency={1} Size={UDim2.fromOffset(300, 400)}>
+			<VStack>
+				<HStack>
+					<Button name="Save" text="Save" icon="check" />
+					<Button name="Cancel" text="Cancel" icon="times" />
+					<Button name="Next" text="Next" icon="arrow-right" />
+				</HStack>
+				<Container name="Sibling" Size={UDim2.fromOffset(60, 20)} />
+			</VStack>
+		</frame>
+	);
+}
+
+function storyColumn(title = "Settings", headerWraps = true) {
+	return (
+		<frame key="Column" BackgroundTransparency={1} Size={UDim2.fromOffset(380, 700)}>
+			<VStack>
+				<HStack valign="Center" Wraps={headerWraps}>
+					<FlexItem name="TitleItem">
+						<Text name="Title" text={title} />
+					</FlexItem>
+					<Button name="Close" icon="times" />
+				</HStack>
+				<Tabs defaultValue="general">
+					<Tabs.List>
+						<Tabs.Title value="general" text="General" icon="cog" />
+						<Tabs.Title value="data" text="Data" icon="table" />
+					</Tabs.List>
+					<Tabs.Body>
+						<Tabs.Content value="general">
+							<Text name="TabText" text="General settings" />
+						</Tabs.Content>
+					</Tabs.Body>
+				</Tabs>
+				<HStack valign="Center">
+					<Button name="Save" text="Save" icon="check" intent="success" />
+					<Button name="Cancel" text="Cancel" icon="times" />
+					<Button name="Next" text="Next" icon="arrow-right" intent="info" />
+				</HStack>
+				<Row>
+					<Column name="LeftColumn" span={6}>
+						<frame key="LeftContent" BackgroundTransparency={1} Size={new UDim2(1, 0, 0, 20)} />
+					</Column>
+					<Column name="RightColumn" span={6}>
+						<frame key="RightContent" BackgroundTransparency={1} Size={new UDim2(1, 0, 0, 20)} />
+					</Column>
+				</Row>
+				<Checkbox name="Notify" defaultChecked />
+				<Slider name="Volume" min-value={0} max-value={100} value={30} />
+			</VStack>
+		</frame>
+	);
+}
+
+function columnRects(direction: Direction, headerWraps: boolean): Map<string, string> {
+	const rects = new Map<string, string>();
+
+	withMounted(380, 700, inProviders(storyColumn(undefined, headerWraps), direction), (mounted) => {
+		guiNamed(mounted.host, "Volume");
+		settleFrames(12);
+
+		const column = guiNamed(mounted.host, "Column");
+		const origin = column.AbsolutePosition;
+		const seen = new Map<string, number>();
+
+		for (const child of column.GetChildren()) {
+			if (!child.IsA("GuiObject")) continue;
+
+			const index = seen.get(child.Name) ?? 0;
+			seen.set(child.Name, index + 1);
+
+			const position = child.AbsolutePosition.sub(origin);
+			rects.set(
+				`${child.Name}#${index}`,
+				string.format("%.1f,%.1f %.1fx%.1f", position.X, position.Y, child.AbsoluteSize.X, child.AbsoluteSize.Y),
+			);
+		}
+	});
+
+	return rects;
+}
+
+function assertSharedParentMatchesLtr(headerWraps: boolean) {
+	const ltr = columnRects("ltr", headerWraps);
+	const rtl = columnRects("rtl", headerWraps);
+	const differences: string[] = [];
+
+	for (const [name, expected] of ltr) {
+		const actual = rtl.get(name);
+		if (actual !== expected) differences.push(`${name}: ltr ${expected}, rtl ${actual ?? "missing"}`);
+	}
+
+	for (const [name, actual] of rtl) {
+		if (!ltr.has(name)) differences.push(`${name}: only under rtl at ${actual}`);
+	}
+
+	Assert.true(ltr.size() >= 8, `expected every child of the shared parent to be measured, got ${ltr.size()}`);
+	Assert.true(differences.size() === 0, `shared parent differs under rtl:\n  ${differences.join("\n  ")}`);
+}
+
+function instancesUnder(root: Instance): Set<Instance> {
+	const found = new Set<Instance>();
+	for (const descendant of root.GetDescendants()) found.add(descendant);
+	return found;
+}
+
+function assertSameInstances(before: Set<Instance>, root: Instance, label: string) {
+	const after = instancesUnder(root);
+	const lost: string[] = [];
+
+	for (const instance of before) {
+		if (!after.has(instance)) lost.push(instance.Name);
+	}
+
+	Assert.true(lost.size() === 0, `${label}: instances were recreated (${lost.join(", ")})`);
+	Assert.equal(after.size(), before.size(), `${label}: descendant count`);
+}
+
+function lineTops(direction: Direction, names: string[], build = oneComponentPerLine): number[] {
+	let tops: number[] = [];
+
+	withMounted(WIDTH, 400, withDirection(direction, build()), (mounted) => {
+		const found = items(mounted.host, names);
+		settleFrames(10);
+		tops = found.map((gui) => gui.AbsolutePosition.Y);
+	});
+
+	return tops;
 }
 
 function items(root: Instance, names: string[]): GuiObject[] {
@@ -228,6 +401,114 @@ class HStackRightToLeft {
 			assertAlignedRight(cells[0], stackFrame, 1, "A starts the top line at the right edge");
 			assertOrderedRightToLeft(cells.filter((cell) => cell.AbsolutePosition.Y === top), "top line");
 			Assert.true(cells[7].AbsolutePosition.Y > top, "H (the last child) wraps below");
+		});
+	}
+
+	@Skip(!Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	@DisplayName("Under rtl Button and Text children that wrap one per line keep their top to bottom order")
+	@Test
+	public componentLinesKeepOrder() {
+		const names = ["TitleItem", "Close", "Save", "Cancel", "Next"];
+		const ltr = lineTops("ltr", names);
+		const rtl = lineTops("rtl", names);
+
+		Assert.true(ltr[0] < ltr[1], "ltr title line above the close button");
+		Assert.true(ltr[2] < ltr[3] && ltr[3] < ltr[4], "ltr buttons one per line");
+		names.forEach((name, index) => assertNear(rtl[index], ltr[index], 1, `${name} line under rtl`));
+	}
+
+	@Skip(!Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	@DisplayName("Under rtl an HStack placed straight in a VStack keeps its children top to bottom instead of reversing them")
+	@Test
+	public sharedParentKeepsOrder() {
+		const names = ["Save", "Cancel", "Next"];
+		const ltr = lineTops("ltr", names, sharedParent);
+		const rtl = lineTops("rtl", names, sharedParent);
+
+		Assert.true(ltr[0] < ltr[1] && ltr[1] < ltr[2], "ltr Save, Cancel, Next top to bottom");
+		Assert.true(rtl[0] < rtl[1] && rtl[1] < rtl[2], `rtl Save, Cancel, Next top to bottom (got ${rtl.join(", ")})`);
+	}
+
+	@Skip(!Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	@DisplayName("Under rtl every child of a VStack that holds HStacks and a Row lands exactly where it does under ltr")
+	@Test
+	public sharedParentMatchesLtr() {
+		assertSharedParentMatchesLtr(true);
+	}
+
+	@Skip(!Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	@DisplayName("A non-wrapping header HStack straight in a VStack also leaves the whole column as it is under ltr")
+	@Test
+	public sharedParentNoWrapMatchesLtr() {
+		assertSharedParentMatchesLtr(false);
+	}
+
+	@Skip(!Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	@DisplayName("Re-rendering under rtl never recreates an instance, whether the stack shares its parent or owns it")
+	@Test
+	public rtlKeepsInstances() {
+		const tree = (title: string) => (
+			<frame key="Trees" BackgroundTransparency={1} Size={UDim2.fromOffset(WIDTH, 900)}>
+				<uilistlayout key="TreesLayout" SortOrder={Enum.SortOrder.Name} />
+				<frame key="A" BackgroundTransparency={1} Size={UDim2.fromOffset(WIDTH, 700)}>
+					{storyColumn(title)}
+				</frame>
+				<frame key="B" BackgroundTransparency={1} Size={UDim2.fromOffset(WIDTH, 100)}>
+					{stack()}
+				</frame>
+				<frame key="C" BackgroundTransparency={1} Size={UDim2.fromOffset(WIDTH, 200)}>
+					{wrapping()}
+				</frame>
+			</frame>
+		);
+
+		withMounted(WIDTH, 900, inProviders(tree("Settings"), "rtl"), (mounted) => {
+			guiNamed(mounted.host, "Volume");
+			settleFrames(6);
+
+			const before = instancesUnder(mounted.host);
+
+			for (const title of ["Settings again", "A much longer settings title", "Settings"]) {
+				mounted.update(inProviders(tree(title), "rtl"));
+				settleFrames(4);
+				assertSameInstances(before, mounted.host, `after re-rendering with "${title}"`);
+			}
+		});
+	}
+
+	@Skip(!Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	@DisplayName("Switching owned single-line and wrapping stacks rtl and back keeps every child instance and its ltr spot")
+	@Test
+	public directionSwitchKeepsInstances() {
+		const tree = () => (
+			<frame key="Trees" BackgroundTransparency={1} Size={UDim2.fromOffset(WIDTH, 600)}>
+				<uilistlayout key="TreesLayout" SortOrder={Enum.SortOrder.Name} />
+				<frame key="B" BackgroundTransparency={1} Size={UDim2.fromOffset(WIDTH, 100)}>
+					{stack()}
+				</frame>
+				<frame key="C" BackgroundTransparency={1} Size={UDim2.fromOffset(WIDTH, 200)}>
+					{wrapping()}
+				</frame>
+			</frame>
+		);
+
+		const names = ["First", "Second", "Third", "A", "B", "C", "D", "E", "F", "G", "H"];
+
+		withMounted(WIDTH, 600, withDirection("ltr", tree()), (mounted) => {
+			guiNamed(mounted.host, "H");
+			settleFrames(4);
+			const before = instancesUnder(mounted.host);
+			const positions = items(mounted.host, names).map((gui) => gui.AbsolutePosition);
+
+			for (const direction of ["rtl", "ltr", "rtl", "ltr"] as Direction[]) {
+				mounted.update(withDirection(direction, tree()));
+				settleFrames(4);
+				assertSameInstances(before, mounted.host, `after switching to ${direction}`);
+			}
+
+			items(mounted.host, names).forEach((gui, index) => {
+				Assert.true(gui.AbsolutePosition === positions[index], `${gui.Name} back at its ltr position (was ${positions[index]}, got ${gui.AbsolutePosition})`);
+			});
 		});
 	}
 }

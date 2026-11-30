@@ -170,7 +170,7 @@ Or anchored to another edge.
 
 ## Right-to-left
 
-Under a right-to-left direction, `left` and `right` are read as start and end and swap, so `left="20px"` places the container 20px from the right edge. A container with none of `Position`, `AnchorPoint`, `center`, `left`, or `right` sits at the top right instead of the top left. Inside a list layout this has no effect.
+Under a right-to-left direction, `left` and `right` are read as start and end and swap, so `left="20px"` places the container 20px from the right edge. A container with neither `left` nor `right` keeps its default position at the top left, the same as left-to-right, so it never moves out of a parent that sizes to its content.
 
 * `Position`, `AnchorPoint`, and `center` are explicit placement and are never flipped. `top` and `bottom` never change.
 * `padding`'s left and right sides swap.

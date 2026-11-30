@@ -9,5 +9,11 @@ declare class HStackRightToLeft {
     mirrorOffReverts(): void;
     nestedLtrRestores(): void;
     wrapsFromRight(): void;
+    componentLinesKeepOrder(): void;
+    sharedParentKeepsOrder(): void;
+    sharedParentMatchesLtr(): void;
+    sharedParentNoWrapMatchesLtr(): void;
+    rtlKeepsInstances(): void;
+    directionSwitchKeepsInstances(): void;
 }
 export = HStackRightToLeft;

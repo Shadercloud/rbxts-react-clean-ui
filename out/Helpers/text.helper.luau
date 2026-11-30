@@ -30,6 +30,14 @@ local function isRightToLeftCodepoint(codepoint)
 	end
 	return false
 end
+local function isAscii(text)
+	for _, codepoint in utf8.codes(text) do
+		if codepoint >= 0x80 then
+			return false
+		end
+	end
+	return true
+end
 local function lowercaseCodepoint(codepoint)
 	if codepoint < 0x80 then
 		return if codepoint >= 0x41 and codepoint <= 0x5a then codepoint + 32 else codepoint
@@ -92,20 +100,24 @@ do
 		return type(_arg0) == "number"
 	end
 	function TextHelper:lowercase(text)
-		local length = utf8Length(text)
-		if not (type(length) == "number") or length == #text then
+		local _arg0 = utf8Length(text)
+		local _condition = not (type(_arg0) == "number")
+		if not _condition then
+			_condition = isAscii(text)
+		end
+		if _condition then
 			return string.lower(text)
 		end
 		local characters = {}
 		for _, codepoint in utf8.codes(text) do
-			local _arg0 = utf8.char(lowercaseCodepoint(codepoint))
-			table.insert(characters, _arg0)
+			local _arg0_1 = utf8.char(lowercaseCodepoint(codepoint))
+			table.insert(characters, _arg0_1)
 		end
 		return table.concat(characters, "")
 	end
 	function TextHelper:isComplexScript(text)
-		local length = utf8Length(text)
-		if not (type(length) == "number") or length == #text then
+		local _arg0 = utf8Length(text)
+		if not (type(_arg0) == "number") then
 			return false
 		end
 		for _, codepoint in utf8.codes(text) do
@@ -116,8 +128,8 @@ do
 		return false
 	end
 	function TextHelper:hasRightToLeftText(text)
-		local length = utf8Length(text)
-		if not (type(length) == "number") or length == #text then
+		local _arg0 = utf8Length(text)
+		if not (type(_arg0) == "number") then
 			return false
 		end
 		for _, codepoint in utf8.codes(text) do
@@ -134,18 +146,18 @@ do
 		return if TextHelper:hasRightToLeftText(text) then Enum.TextDirection.RightToLeft else Enum.TextDirection.Auto
 	end
 	function TextHelper:splitGraphemes(text)
-		local length = utf8Length(text)
-		if not (type(length) == "number") then
+		local _arg0 = utf8Length(text)
+		if not (type(_arg0) == "number") then
 			return nil
 		end
 		local characters = {}
-		if length == #text then
+		if isAscii(text) then
 			for index = 0, #text - 1 do
 				local _text = text
-				local _arg0 = index + 1
+				local _arg0_1 = index + 1
 				local _arg1 = index + 1
-				local _arg0_1 = string.sub(_text, _arg0, _arg1)
-				table.insert(characters, _arg0_1)
+				local _arg0_2 = string.sub(_text, _arg0_1, _arg1)
+				table.insert(characters, _arg0_2)
 			end
 			return characters
 		end
@@ -153,8 +165,8 @@ do
 			return nil
 		end
 		for first, last in utf8.graphemes(text) do
-			local _arg0 = string.sub(text, first, last)
-			table.insert(characters, _arg0)
+			local _arg0_1 = string.sub(text, first, last)
+			table.insert(characters, _arg0_1)
 		end
 		return characters
 	end

@@ -192,12 +192,23 @@ do
 			if _result ~= nil then
 				_result = _result.Name
 			end
-			Assert:equal(_result, "FlexItem")
+			Assert:equal(_result, "TextClip")
 			local _result_1 = textBox.Parent
 			if _result_1 ~= nil then
 				_result_1 = _result_1.Parent
+				if _result_1 ~= nil then
+					_result_1 = _result_1.Name
+				end
 			end
-			Assert:equal(_result_1, root)
+			Assert:equal(_result_1, "FlexItem")
+			local _result_2 = textBox.Parent
+			if _result_2 ~= nil then
+				_result_2 = _result_2.Parent
+				if _result_2 ~= nil then
+					_result_2 = _result_2.Parent
+				end
+			end
+			Assert:equal(_result_2, root)
 			assertFieldLook(root, DefaultTheme.components.input.borderColor, DefaultTheme.components.input.borderThickness, 1, "unset theme")
 		end)
 	end

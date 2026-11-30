@@ -21,7 +21,7 @@ export const preview = {
                                 <Button name="CloseButton" icon="close" scale="xs" />
                             </HStack>
                         </Card.Header>
-                        <Card.Body>
+                        <Card.Body width="100%">
                             <VStack spacing="sm">
                                 <Container
                                     name="Map"
@@ -38,10 +38,10 @@ export const preview = {
                                     </Container>
                                 </Container>
                                 <Container name="DownloadRow" width="100%" LayoutOrder={2}>
-                                    <ProgressBar value={60} label="التنزيل" showValue />
+                                    <ProgressBar value={60} label="التنزيل" showValue width="100%" />
                                 </Container>
                                 <Container name="MapProgressRow" width="100%" LayoutOrder={3}>
-                                    <ProgressBar value={60} label="الاستكشاف" showValue mirror={false} />
+                                    <ProgressBar value={60} label="الاستكشاف" showValue mirror={false} width="100%" />
                                 </Container>
                                 <Container name="HudStrip" width="100%" LayoutOrder={4}>
                                     <DirectionProvider direction="ltr">

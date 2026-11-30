@@ -32,7 +32,7 @@ Not themeable. Neither transparency nor colour has a sensible theme-wide default
 
 Under a `"rtl"` direction (`DirectionProvider`/`CleanUiProvider direction="rtl"`), unless `mirror={false}`:
 
-- Positioning follows [Container](./container.md#right-to-left): `left`/`right` swap and the default position is the top right, unless `Position`, `AnchorPoint` or `center` is set. Under `"ltr"` nothing changes.
+- Positioning follows [Container](./container.md#right-to-left): `left`/`right` swap unless `Position`, `AnchorPoint` or `center` is set, and a group with neither `left` nor `right` keeps the default top-left placement. Under `"ltr"` nothing changes.
 
 ## Implementation notes
 

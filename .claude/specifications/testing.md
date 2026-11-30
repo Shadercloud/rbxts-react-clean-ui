@@ -69,6 +69,12 @@ Implementation notes for src/Tests — test files carry no comments, so non-obvi
 - The cell-size `@Each` row `[5, "sm", 8, 0.2, -7]` expects the offset floored from -6.4 to -7. Flooring stops per-cell pixel rounding from summing wider than the container and wrapping early (`Grid.tsx` `cellWidthOffset`).
 - With `width` unset, the Grid must still fill its parent. Before `width` existed, the root frame was hardcoded to `UDim2.fromScale(1, 1)`.
 
+## `Grid.settle.test.tsx`
+
+- Measure passes and locks are counted from the host's `DescendantAdded` (`GridMeasureLayout` / `GridLayout` instances), connected on an empty mount before the real fixture is rendered, so the first pass is counted too. The loop waits until no layout instance has appeared for `QUIET_FRAMES`; a grid that keeps re-measuring hits `SETTLE_BUDGET_FRAMES` instead.
+- `settlesInCard` mirrors the Card in `Scenes/RightToLeft.loom.tsx` under every shipped theme. In Roblox it settles in one pass with the old code too; the Loom-only loop came from Loom laying out the content-sized `Card.Body` differently.
+- `settlesWhenLockMovesWidth` makes the feedback deterministic in Roblox: it resizes the host to `MEASURE_WIDTH` whenever a `GridMeasureLayout` appears and to `LOCKED_WIDTH` whenever a `GridLayout` appears. Before the fix it re-measured every few frames (69 passes in 300 frames).
+
 ## Gradient (`Gradient.test.tsx`, `css.helper.test.ts`, `color.helper.test.ts`)
 
 - These are regression tests for the colourless-gradient crash and the out-of-order-stops crash. `Gradient` used to cast its partial `value` to a full `CssBackgroundGradient`, so `{ rotation: 45 }` or `{ colors: [] }` reached `buildColorSequence` and threw. `ColorSequence` also throws on non-ascending keypoint times.

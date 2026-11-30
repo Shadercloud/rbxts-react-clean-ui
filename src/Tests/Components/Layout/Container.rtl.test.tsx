@@ -3,7 +3,7 @@ import { Test, Assert, Decorators, Runtime, Tag, DisplayName } from "@rbxts/luni
 
 const { Skip } = Decorators;
 import { Container } from "../../../Components/Layout/Container";
-import { STUDIO_SKIP_MESSAGE, assertAlignedLeft, assertAlignedRight, findDescendant, rect, withMounted } from "../../Helpers/layout";
+import { STUDIO_SKIP_MESSAGE, assertAlignedLeft, findDescendant, rect, settleFrames, withMounted } from "../../Helpers/layout";
 import { assertLtrUnchanged, assertNear, guiNamed, withDirection } from "../../Helpers/direction";
 
 const WIDTH = 400;
@@ -35,6 +35,42 @@ function boxed(mirror?: boolean, placement: Placement = {}) {
 			/>
 		</frame>
 	);
+}
+
+function autoSizedParent() {
+	return (
+		<frame key="Area" BackgroundTransparency={1} Size={UDim2.fromOffset(WIDTH, HEIGHT)}>
+			<frame key="Outer" BackgroundTransparency={1} Position={UDim2.fromOffset(40, 10)} AutomaticSize={Enum.AutomaticSize.X} Size={UDim2.fromOffset(0, 80)}>
+				<Container name="Inner" Size={UDim2.fromOffset(120, 40)} />
+			</frame>
+		</frame>
+	);
+}
+
+function centredWrapper() {
+	return (
+		<frame key="Area" BackgroundTransparency={1} Size={UDim2.fromOffset(WIDTH, HEIGHT)}>
+			<Container name="Outer" center>
+				<Container name="Inner" width={150}>
+					<Container name="Leaf" Size={UDim2.fromOffset(90, 30)} />
+				</Container>
+			</Container>
+		</frame>
+	);
+}
+
+function geometry(direction: "ltr" | "rtl", build: () => React.ReactElement): Vector3[] {
+	let result: Vector3[] = [];
+
+	withMounted(WIDTH, HEIGHT, withDirection(direction, build()), (mounted) => {
+		const names = ["Outer", "Inner", "Leaf"].filter((name) => mounted.host.FindFirstChild(name, true) !== undefined);
+		const items = names.map((name) => guiNamed(mounted.host, name));
+
+		settleFrames(5);
+		result = items.map((item) => new Vector3(item.AbsolutePosition.X, item.AbsolutePosition.Y, item.AbsoluteSize.X));
+	});
+
+	return result;
 }
 
 function box(host: Instance): ImageLabel {
@@ -88,12 +124,35 @@ class ContainerRightToLeft {
 	}
 
 	@Skip(!Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
-	@DisplayName("Under rtl a container with no horizontal placement sits at the top right")
+	@DisplayName("Under rtl a container with no horizontal placement keeps the default top-left position")
 	@Test
-	public defaultTopRight() {
+	public defaultUnflipped() {
 		withMounted(WIDTH, HEIGHT, withDirection("rtl", boxed()), (mounted) => {
-			assertAlignedRight(box(mounted.host), guiNamed(mounted.host, "Area"), 1, "default placement");
+			const container = box(mounted.host);
+
+			Assert.equal(container.AnchorPoint, new Vector2(0, 0));
+			Assert.equal(container.Position, new UDim2(0, 0, 0, 4));
+			assertAlignedLeft(container, guiNamed(mounted.host, "Area"), 1, "default placement");
 		});
+	}
+
+	@Skip(!Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	@DisplayName("Under rtl unpositioned containers in an AutomaticSize X parent or a centred content-sized wrapper land exactly where ltr puts them")
+	@Test
+	public contentSizedParentsMatchLtr() {
+		for (const build of [autoSizedParent, centredWrapper]) {
+			const ltr = geometry("ltr", build);
+			const rtl = geometry("rtl", build);
+
+			ltr.forEach((expected, index) => {
+				const actual = rtl[index];
+				const label = `${build === autoSizedParent ? "AutomaticSize X parent" : "centred wrapper"} item ${index}`;
+
+				assertNear(actual.X, expected.X, 1, `${label} AbsolutePosition.X`);
+				assertNear(actual.Y, expected.Y, 1, `${label} AbsolutePosition.Y`);
+				assertNear(actual.Z, expected.Z, 1, `${label} AbsoluteSize.X`);
+			});
+		}
 	}
 
 	@Skip(!Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)

@@ -14,7 +14,6 @@ local FadeGroup = TS.import(script, script.Parent.Parent.Parent.Parent, "Compone
 local _layout = TS.import(script, script.Parent.Parent.Parent, "Helpers", "layout")
 local STUDIO_SKIP_MESSAGE = _layout.STUDIO_SKIP_MESSAGE
 local assertAlignedLeft = _layout.assertAlignedLeft
-local assertAlignedRight = _layout.assertAlignedRight
 local withMounted = _layout.withMounted
 local _direction = TS.import(script, script.Parent.Parent.Parent, "Helpers", "direction")
 local assertLtrUnchanged = _direction.assertLtrUnchanged
@@ -72,7 +71,9 @@ do
 			Assert:equal(group.Position.X, UDim.new(1, -8))
 		end)
 		withMounted(WIDTH, HEIGHT, withDirection("rtl", faded()), function(mounted)
-			assertAlignedRight(guiNamed(mounted.host, "FadeGroup"), guiNamed(mounted.host, "Area"), 1, "default placement")
+			local group = guiNamed(mounted.host, "FadeGroup")
+			Assert:equal(group.AnchorPoint, Vector2.new(0, 0))
+			assertAlignedLeft(group, guiNamed(mounted.host, "Area"), 1, "default placement")
 		end)
 	end
 	function FadeGroupRightToLeft:mirrorOffReverts()
@@ -104,7 +105,7 @@ do
 		FadeGroupRightToLeft.ltrUnchanged = _descriptor_2.value
 	end
 	local _decorator_2 = Skip(not Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
-	local _decorator_3 = DisplayName("Under rtl left 8 is read as start and the default placement is the top right")
+	local _decorator_3 = DisplayName("Under rtl left 8 is read as start while the default placement stays at the top left")
 	local _descriptor_3 = Test(FadeGroupRightToLeft, "mirrorsPlacement", {
 		value = FadeGroupRightToLeft.mirrorsPlacement,
 	})

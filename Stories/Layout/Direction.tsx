@@ -45,6 +45,7 @@ interface WindowStrings {
     score: string;
     players: string[];
     line: string;
+    unclipped: string;
 }
 
 const STRINGS: { [language in Language]: WindowStrings } = {
@@ -67,6 +68,7 @@ const STRINGS: { [language in Language]: WindowStrings } = {
         score: "النقاط",
         players: ["أحمد", "ليلى", "سامي"],
         line: "سطر",
+        unclipped: "ClipsDescendants={false}: المظهر القديم بدون قص",
     },
     latin: {
         title: "Settings",
@@ -87,10 +89,14 @@ const STRINGS: { [language in Language]: WindowStrings } = {
         score: "Score",
         players: ["Ahmed", "Layla", "Sami"],
         line: "Line",
+        unclipped: "ClipsDescendants={false}: old, unclipped look",
     },
 };
 
 const SCORES = [120, 95, 80];
+
+const LONG_LATIN = "https://www.roblox.com/games/123456789/a-very-long-experience-name";
+const LONG_ARABIC = "هذا نص عربي طويل جدا يتجاوز عرض الحقل لاختبار القص وتتبع المؤشر";
 
 interface WindowProps {
     strings: WindowStrings;
@@ -106,12 +112,14 @@ function DirectionWindow(props: WindowProps) {
     return (
         <Box width={380}>
             <VStack>
-                <HStack valign="Center">
-                    <FlexItem>
-                        <Text text={strings.title} variant="heading" />
-                    </FlexItem>
-                    <Button icon="times" />
-                </HStack>
+                <Container name="Header" width="100%" AutomaticSize="Y">
+                    <HStack valign="Center" Wraps={false}>
+                        <FlexItem>
+                            <Text text={strings.title} variant="heading" />
+                        </FlexItem>
+                        <Button icon="times" />
+                    </HStack>
+                </Container>
                 <Tabs value={props.tab} onValueChange={props.onTabChange}>
                     <Tabs.List>
                         <Tabs.Title value="general" text={strings.general} icon="cog" />
@@ -121,11 +129,13 @@ function DirectionWindow(props: WindowProps) {
                     <Tabs.Body>
                         <Tabs.Content value="general">
                             <VStack>
-                                <HStack>
-                                    <Button text={strings.save} icon="check" intent="success" />
-                                    <Button text={strings.cancel} icon="times" />
-                                    <Button text={strings.next} icon="arrow-right" intent="info" />
-                                </HStack>
+                                <Container name="Actions" width="100%" AutomaticSize="Y">
+                                    <HStack valign="Center">
+                                        <Button text={strings.save} icon="check" intent="success" />
+                                        <Button text={strings.cancel} icon="times" />
+                                        <Button text={strings.next} icon="arrow-right" intent="info" />
+                                    </HStack>
+                                </Container>
                                 <Fieldset checkbox>
                                     <Fieldset.Control>
                                         <Checkbox defaultChecked />
@@ -143,6 +153,10 @@ function DirectionWindow(props: WindowProps) {
                                     </Fieldset.Label>
                                 </Fieldset>
                                 <Input value="" placeholder={strings.search} icon="search" />
+                                <Input value={LONG_LATIN} />
+                                <Input value={LONG_ARABIC} />
+                                <Text text={strings.unclipped} variant="caption" />
+                                <Input value={LONG_LATIN} ClipsDescendants={false} />
                                 <Select>
                                     {strings.quality.map((quality) => (
                                         <Select.Option text={quality} />

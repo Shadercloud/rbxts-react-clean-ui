@@ -78,6 +78,41 @@ local Grid = React.forwardRef(function(props, ref)
 	local measureKey = `{width}:{cols}:{gap}:{childCount}:{uiScale}`
 	local locked = lock ~= nil and lock.key == measureKey
 	local lockedHeight = if locked then toDesignPixels(lock.height, uiScale) else 0
+	local mounted = React.useRef(true)
+	local observedWidth = React.useRef(0)
+	local acceptsWidth = React.useRef(true)
+	acceptsWidth.current = locked or screenWidth == 0
+	React.useEffect(function()
+		mounted.current = true
+		return function()
+			mounted.current = false
+		end
+	end, {})
+	local applyWidth = React.useCallback(function(nextWidth)
+		if not mounted.current then
+			return nil
+		end
+		setScreenWidth(function(currentWidth)
+			return if currentWidth == nextWidth then currentWidth else nextWidth
+		end)
+	end, {})
+	React.useEffect(function()
+		if not locked then
+			return nil
+		end
+		local cancelled = false
+		task.spawn(function()
+			task.wait()
+			task.wait()
+			if cancelled then
+				return nil
+			end
+			applyWidth(observedWidth.current)
+		end)
+		return function()
+			cancelled = true
+		end
+	end, { locked, applyWidth })
 	React.useEffect(function()
 		local _condition_1 = locked or heights.key ~= measureKey
 		if not _condition_1 then
@@ -143,9 +178,10 @@ local Grid = React.forwardRef(function(props, ref)
 	_attributes.Change = {
 		AbsoluteSize = function(instance)
 			local nextWidth = instance.AbsoluteSize.X
-			setScreenWidth(function(currentWidth)
-				return if currentWidth == nextWidth then currentWidth else nextWidth
-			end)
+			observedWidth.current = nextWidth
+			if acceptsWidth.current then
+				task.defer(applyWidth, nextWidth)
+			end
 		end,
 	}
 	return React.createElement("frame", _attributes, if locked then (React.createElement("uigridlayout", {

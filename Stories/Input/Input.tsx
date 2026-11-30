@@ -1,6 +1,9 @@
 import React from "@rbxts/react";
-import { Container, createTheme, Input as InputComponent, ThemeProvider, VStack } from "@rbxts/react-clean-ui";
+import { Container, createTheme, Input as InputComponent, Text, ThemeProvider, VStack } from "@rbxts/react-clean-ui";
 import { ScreenshotFrame } from "../ScreenshotFrame";
+
+const LONG_LATIN = "https://www.roblox.com/games/123456789/a-very-long-experience-name";
+const LONG_ARABIC = "هذا نص عربي طويل جدا يتجاوز عرض الحقل لاختبار القص وتتبع المؤشر";
 
 const flatFieldTheme = createTheme({
     components: {
@@ -28,6 +31,10 @@ function Input(props: { screenshot?: boolean; disabled?: boolean } = {}) {
                 <InputComponent placeholder="Small scale" value="" scale="sm" disabled={disabled} />
                 <InputComponent placeholder="Large scale" value="" scale="xl" disabled={disabled} />
                 <InputComponent value="Pre-filled value" disabled={disabled} />
+                <InputComponent value={LONG_LATIN} disabled={disabled} />
+                <InputComponent value={LONG_ARABIC} disabled={disabled} />
+                <Text text="ClipsDescendants={false}: old, unclipped look" variant="caption" />
+                <InputComponent value={LONG_LATIN} ClipsDescendants={false} disabled={disabled} />
                 <ThemeProvider theme={flatFieldTheme}>
                     <VStack>
                         <InputComponent placeholder="Flat themed field" value="" icon="search" disabled={disabled} />

@@ -12,17 +12,29 @@ local _binding = Decorators
 local Skip = _binding.Skip
 local HStack = TS.import(script, script.Parent.Parent.Parent.Parent, "Components", "Layout", "HStack").HStack
 local Container = TS.import(script, script.Parent.Parent.Parent.Parent, "Components", "Layout", "Container").Container
+local VStack = TS.import(script, script.Parent.Parent.Parent.Parent, "Components", "Layout", "VStack").VStack
+local FlexItem = TS.import(script, script.Parent.Parent.Parent.Parent, "Components", "Layout", "FlexItem").FlexItem
+local Button = TS.import(script, script.Parent.Parent.Parent.Parent, "Components", "Input", "Button").Button
+local Text = TS.import(script, script.Parent.Parent.Parent.Parent, "Components", "Typography", "Text").Text
+local Tabs = TS.import(script, script.Parent.Parent.Parent.Parent, "Components", "Layout", "Tabs").Tabs
+local Row = TS.import(script, script.Parent.Parent.Parent.Parent, "Components", "Layout", "Row").Row
+local Column = TS.import(script, script.Parent.Parent.Parent.Parent, "Components", "Layout", "Column").Column
+local Checkbox = TS.import(script, script.Parent.Parent.Parent.Parent, "Components", "Input", "Checkbox").Checkbox
+local Slider = TS.import(script, script.Parent.Parent.Parent.Parent, "Components", "Input", "Slider").Slider
 local _layout = TS.import(script, script.Parent.Parent.Parent, "Helpers", "layout")
 local STUDIO_SKIP_MESSAGE = _layout.STUDIO_SKIP_MESSAGE
 local assertAlignedLeft = _layout.assertAlignedLeft
 local assertAlignedRight = _layout.assertAlignedRight
 local findDescendant = _layout.findDescendant
+local settleFrames = _layout.settleFrames
 local withMounted = _layout.withMounted
 local _direction = TS.import(script, script.Parent.Parent.Parent, "Helpers", "direction")
 local assertLtrUnchanged = _direction.assertLtrUnchanged
+local assertNear = _direction.assertNear
 local assertOrderedLeftToRight = _direction.assertOrderedLeftToRight
 local assertOrderedRightToLeft = _direction.assertOrderedRightToLeft
 local guiNamed = _direction.guiNamed
+local inProviders = _direction.inProviders
 local withDirection = _direction.withDirection
 local WIDTH = 400
 local HEIGHT = 200
@@ -94,7 +106,263 @@ local function wrapping()
 		Padding = UDim.new(0, 0),
 	}, _newValue))
 end
-local function items(root, names)
+local function oneComponentPerLine()
+	return React.createElement("frame", {
+		key = "Area",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(WIDTH, 400),
+	}, React.createElement("frame", {
+		key = "Narrow",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(120, 200),
+	}, React.createElement(HStack, {
+		valign = "Center",
+	}, React.createElement(FlexItem, {
+		name = "TitleItem",
+	}, React.createElement(Text, {
+		name = "Title",
+		text = "A settings window title",
+	})), React.createElement(Button, {
+		name = "Close",
+		icon = "times",
+	}))), React.createElement("frame", {
+		key = "Buttons",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(200, 0),
+		Size = UDim2.fromOffset(120, 200),
+	}, React.createElement(HStack, nil, React.createElement(Button, {
+		name = "Save",
+		text = "Save changes",
+		icon = "check",
+	}), React.createElement(Button, {
+		name = "Cancel",
+		text = "Cancel changes",
+		icon = "times",
+	}), React.createElement(Button, {
+		name = "Next",
+		text = "Next page please",
+		icon = "arrow-right",
+	}))))
+end
+local function sharedParent()
+	return React.createElement("frame", {
+		key = "Column",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(300, 400),
+	}, React.createElement(VStack, nil, React.createElement(HStack, nil, React.createElement(Button, {
+		name = "Save",
+		text = "Save",
+		icon = "check",
+	}), React.createElement(Button, {
+		name = "Cancel",
+		text = "Cancel",
+		icon = "times",
+	}), React.createElement(Button, {
+		name = "Next",
+		text = "Next",
+		icon = "arrow-right",
+	})), React.createElement(Container, {
+		name = "Sibling",
+		Size = UDim2.fromOffset(60, 20),
+	})))
+end
+local function storyColumn(title, headerWraps)
+	if title == nil then
+		title = "Settings"
+	end
+	if headerWraps == nil then
+		headerWraps = true
+	end
+	return React.createElement("frame", {
+		key = "Column",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(380, 700),
+	}, React.createElement(VStack, nil, React.createElement(HStack, {
+		valign = "Center",
+		Wraps = headerWraps,
+	}, React.createElement(FlexItem, {
+		name = "TitleItem",
+	}, React.createElement(Text, {
+		name = "Title",
+		text = title,
+	})), React.createElement(Button, {
+		name = "Close",
+		icon = "times",
+	})), React.createElement(Tabs, {
+		defaultValue = "general",
+	}, React.createElement(Tabs.List, nil, React.createElement(Tabs.Title, {
+		value = "general",
+		text = "General",
+		icon = "cog",
+	}), React.createElement(Tabs.Title, {
+		value = "data",
+		text = "Data",
+		icon = "table",
+	})), React.createElement(Tabs.Body, nil, React.createElement(Tabs.Content, {
+		value = "general",
+	}, React.createElement(Text, {
+		name = "TabText",
+		text = "General settings",
+	})))), React.createElement(HStack, {
+		valign = "Center",
+	}, React.createElement(Button, {
+		name = "Save",
+		text = "Save",
+		icon = "check",
+		intent = "success",
+	}), React.createElement(Button, {
+		name = "Cancel",
+		text = "Cancel",
+		icon = "times",
+	}), React.createElement(Button, {
+		name = "Next",
+		text = "Next",
+		icon = "arrow-right",
+		intent = "info",
+	})), React.createElement(Row, nil, React.createElement(Column, {
+		name = "LeftColumn",
+		span = 6,
+	}, React.createElement("frame", {
+		key = "LeftContent",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 20),
+	})), React.createElement(Column, {
+		name = "RightColumn",
+		span = 6,
+	}, React.createElement("frame", {
+		key = "RightContent",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 20),
+	}))), React.createElement(Checkbox, {
+		name = "Notify",
+		defaultChecked = true,
+	}), React.createElement(Slider, {
+		name = "Volume",
+		["min-value"] = 0,
+		["max-value"] = 100,
+		value = 30,
+	})))
+end
+local function columnRects(direction, headerWraps)
+	local rects = {}
+	withMounted(380, 700, inProviders(storyColumn(nil, headerWraps), direction), function(mounted)
+		guiNamed(mounted.host, "Volume")
+		settleFrames(12)
+		local column = guiNamed(mounted.host, "Column")
+		local origin = column.AbsolutePosition
+		local seen = {}
+		for _, child in column:GetChildren() do
+			if not child:IsA("GuiObject") then
+				continue
+			end
+			local _name = child.Name
+			local _condition = seen[_name]
+			if _condition == nil then
+				_condition = 0
+			end
+			local index = _condition
+			local _name_1 = child.Name
+			local _arg1 = index + 1
+			seen[_name_1] = _arg1
+			local position = child.AbsolutePosition - origin
+			local _arg0 = `{child.Name}#{index}`
+			local _arg1_1 = string.format("%.1f,%.1f %.1fx%.1f", position.X, position.Y, child.AbsoluteSize.X, child.AbsoluteSize.Y)
+			rects[_arg0] = _arg1_1
+		end
+	end)
+	return rects
+end
+local function assertSharedParentMatchesLtr(headerWraps)
+	local ltr = columnRects("ltr", headerWraps)
+	local rtl = columnRects("rtl", headerWraps)
+	local differences = {}
+	for name, expected in ltr do
+		local actual = rtl[name]
+		if actual ~= expected then
+			local _condition = actual
+			if _condition == nil then
+				_condition = "missing"
+			end
+			local _arg0 = `{name}: ltr {expected}, rtl {_condition}`
+			table.insert(differences, _arg0)
+		end
+	end
+	for name, actual in rtl do
+		if not (ltr[name] ~= nil) then
+			local _arg0 = `{name}: only under rtl at {actual}`
+			table.insert(differences, _arg0)
+		end
+	end
+	-- ▼ ReadonlyMap.size ▼
+	local _size = 0
+	for _ in ltr do
+		_size += 1
+	end
+	-- ▲ ReadonlyMap.size ▲
+	local _exp = _size >= 8
+	-- ▼ ReadonlyMap.size ▼
+	local _size_1 = 0
+	for _ in ltr do
+		_size_1 += 1
+	end
+	-- ▲ ReadonlyMap.size ▲
+	Assert["true"](Assert, _exp, `expected every child of the shared parent to be measured, got {_size_1}`)
+	Assert["true"](Assert, #differences == 0, `shared parent differs under rtl:\n  {table.concat(differences, "\n  ")}`)
+end
+local function instancesUnder(root)
+	local found = {}
+	for _, descendant in root:GetDescendants() do
+		found[descendant] = true
+	end
+	return found
+end
+local function assertSameInstances(before, root, label)
+	local after = instancesUnder(root)
+	local lost = {}
+	for instance in before do
+		if not (after[instance] ~= nil) then
+			local _name = instance.Name
+			table.insert(lost, _name)
+		end
+	end
+	Assert["true"](Assert, #lost == 0, `{label}: instances were recreated ({table.concat(lost, ", ")})`)
+	-- ▼ ReadonlySet.size ▼
+	local _size = 0
+	for _ in after do
+		_size += 1
+	end
+	-- ▲ ReadonlySet.size ▲
+	-- ▼ ReadonlySet.size ▼
+	local _size_1 = 0
+	for _ in before do
+		_size_1 += 1
+	end
+	-- ▲ ReadonlySet.size ▲
+	Assert:equal(_size, _size_1, `{label}: descendant count`)
+end
+local items
+local function lineTops(direction, names, build)
+	if build == nil then
+		build = oneComponentPerLine
+	end
+	local tops = {}
+	withMounted(WIDTH, 400, withDirection(direction, build()), function(mounted)
+		local found = items(mounted.host, names)
+		settleFrames(10)
+		-- ▼ ReadonlyArray.map ▼
+		local _newValue = table.create(#found)
+		local _callback = function(gui)
+			return gui.AbsolutePosition.Y
+		end
+		for _k, _v in found do
+			_newValue[_k] = _callback(_v, _k - 1, found)
+		end
+		-- ▲ ReadonlyArray.map ▲
+		tops = _newValue
+	end)
+	return tops
+end
+function items(root, names)
 	-- ▼ ReadonlyArray.map ▼
 	local _newValue = table.create(#names)
 	local _callback = function(name)
@@ -263,6 +531,119 @@ do
 			-- ▲ ReadonlyArray.filter ▲
 			assertOrderedRightToLeft(_newValue, "top line")
 			Assert["true"](Assert, cells[8].AbsolutePosition.Y > top, "H (the last child) wraps below")
+		end)
+	end
+	function HStackRightToLeft:componentLinesKeepOrder()
+		local names = { "TitleItem", "Close", "Save", "Cancel", "Next" }
+		local ltr = lineTops("ltr", names)
+		local rtl = lineTops("rtl", names)
+		Assert["true"](Assert, ltr[1] < ltr[2], "ltr title line above the close button")
+		Assert["true"](Assert, ltr[3] < ltr[4] and ltr[4] < ltr[5], "ltr buttons one per line")
+		-- ▼ ReadonlyArray.forEach ▼
+		local _callback = function(name, index)
+			return assertNear(rtl[index + 1], ltr[index + 1], 1, `{name} line under rtl`)
+		end
+		for _k, _v in names do
+			_callback(_v, _k - 1, names)
+		end
+		-- ▲ ReadonlyArray.forEach ▲
+	end
+	function HStackRightToLeft:sharedParentKeepsOrder()
+		local names = { "Save", "Cancel", "Next" }
+		local ltr = lineTops("ltr", names, sharedParent)
+		local rtl = lineTops("rtl", names, sharedParent)
+		Assert["true"](Assert, ltr[1] < ltr[2] and ltr[2] < ltr[3], "ltr Save, Cancel, Next top to bottom")
+		Assert["true"](Assert, rtl[1] < rtl[2] and rtl[2] < rtl[3], `rtl Save, Cancel, Next top to bottom (got {table.concat(rtl, ", ")})`)
+	end
+	function HStackRightToLeft:sharedParentMatchesLtr()
+		assertSharedParentMatchesLtr(true)
+	end
+	function HStackRightToLeft:sharedParentNoWrapMatchesLtr()
+		assertSharedParentMatchesLtr(false)
+	end
+	function HStackRightToLeft:rtlKeepsInstances()
+		local tree = function(title)
+			return React.createElement("frame", {
+				key = "Trees",
+				BackgroundTransparency = 1,
+				Size = UDim2.fromOffset(WIDTH, 900),
+			}, React.createElement("uilistlayout", {
+				key = "TreesLayout",
+				SortOrder = Enum.SortOrder.Name,
+			}), React.createElement("frame", {
+				key = "A",
+				BackgroundTransparency = 1,
+				Size = UDim2.fromOffset(WIDTH, 700),
+			}, storyColumn(title)), React.createElement("frame", {
+				key = "B",
+				BackgroundTransparency = 1,
+				Size = UDim2.fromOffset(WIDTH, 100),
+			}, stack()), React.createElement("frame", {
+				key = "C",
+				BackgroundTransparency = 1,
+				Size = UDim2.fromOffset(WIDTH, 200),
+			}, wrapping()))
+		end
+		withMounted(WIDTH, 900, inProviders(tree("Settings"), "rtl"), function(mounted)
+			guiNamed(mounted.host, "Volume")
+			settleFrames(6)
+			local before = instancesUnder(mounted.host)
+			for _, title in { "Settings again", "A much longer settings title", "Settings" } do
+				mounted.update(inProviders(tree(title), "rtl"))
+				settleFrames(4)
+				assertSameInstances(before, mounted.host, `after re-rendering with "{title}"`)
+			end
+		end)
+	end
+	function HStackRightToLeft:directionSwitchKeepsInstances()
+		local tree = function()
+			return React.createElement("frame", {
+				key = "Trees",
+				BackgroundTransparency = 1,
+				Size = UDim2.fromOffset(WIDTH, 600),
+			}, React.createElement("uilistlayout", {
+				key = "TreesLayout",
+				SortOrder = Enum.SortOrder.Name,
+			}), React.createElement("frame", {
+				key = "B",
+				BackgroundTransparency = 1,
+				Size = UDim2.fromOffset(WIDTH, 100),
+			}, stack()), React.createElement("frame", {
+				key = "C",
+				BackgroundTransparency = 1,
+				Size = UDim2.fromOffset(WIDTH, 200),
+			}, wrapping()))
+		end
+		local names = { "First", "Second", "Third", "A", "B", "C", "D", "E", "F", "G", "H" }
+		withMounted(WIDTH, 600, withDirection("ltr", tree()), function(mounted)
+			guiNamed(mounted.host, "H")
+			settleFrames(4)
+			local before = instancesUnder(mounted.host)
+			local _exp = items(mounted.host, names)
+			-- ▼ ReadonlyArray.map ▼
+			local _newValue = table.create(#_exp)
+			local _callback = function(gui)
+				return gui.AbsolutePosition
+			end
+			for _k, _v in _exp do
+				_newValue[_k] = _callback(_v, _k - 1, _exp)
+			end
+			-- ▲ ReadonlyArray.map ▲
+			local positions = _newValue
+			for _, direction in { "rtl", "ltr", "rtl", "ltr" } do
+				mounted.update(withDirection(direction, tree()))
+				settleFrames(4)
+				assertSameInstances(before, mounted.host, `after switching to {direction}`)
+			end
+			local _exp_1 = items(mounted.host, names)
+			-- ▼ ReadonlyArray.forEach ▼
+			local _callback_1 = function(gui, index)
+				Assert["true"](Assert, gui.AbsolutePosition == positions[index + 1], `{gui.Name} back at its ltr position (was {positions[index + 1]}, got {gui.AbsolutePosition})`)
+			end
+			for _k, _v in _exp_1 do
+				_callback_1(_v, _k - 1, _exp_1)
+			end
+			-- ▲ ReadonlyArray.forEach ▲
 		end)
 	end
 	local _decorator = Skip(not Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
@@ -464,6 +845,126 @@ do
 	})
 	if _descriptor_29 then
 		HStackRightToLeft.wrapsFromRight = _descriptor_29.value
+	end
+	local _decorator_20 = Skip(not Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	local _decorator_21 = DisplayName("Under rtl Button and Text children that wrap one per line keep their top to bottom order")
+	local _descriptor_30 = Test(HStackRightToLeft, "componentLinesKeepOrder", {
+		value = HStackRightToLeft.componentLinesKeepOrder,
+	})
+	if _descriptor_30 then
+		HStackRightToLeft.componentLinesKeepOrder = _descriptor_30.value
+	end
+	local _descriptor_31 = _decorator_21(HStackRightToLeft, "componentLinesKeepOrder", {
+		value = HStackRightToLeft.componentLinesKeepOrder,
+	})
+	if _descriptor_31 then
+		HStackRightToLeft.componentLinesKeepOrder = _descriptor_31.value
+	end
+	local _descriptor_32 = _decorator_20(HStackRightToLeft, "componentLinesKeepOrder", {
+		value = HStackRightToLeft.componentLinesKeepOrder,
+	})
+	if _descriptor_32 then
+		HStackRightToLeft.componentLinesKeepOrder = _descriptor_32.value
+	end
+	local _decorator_22 = Skip(not Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	local _decorator_23 = DisplayName("Under rtl an HStack placed straight in a VStack keeps its children top to bottom instead of reversing them")
+	local _descriptor_33 = Test(HStackRightToLeft, "sharedParentKeepsOrder", {
+		value = HStackRightToLeft.sharedParentKeepsOrder,
+	})
+	if _descriptor_33 then
+		HStackRightToLeft.sharedParentKeepsOrder = _descriptor_33.value
+	end
+	local _descriptor_34 = _decorator_23(HStackRightToLeft, "sharedParentKeepsOrder", {
+		value = HStackRightToLeft.sharedParentKeepsOrder,
+	})
+	if _descriptor_34 then
+		HStackRightToLeft.sharedParentKeepsOrder = _descriptor_34.value
+	end
+	local _descriptor_35 = _decorator_22(HStackRightToLeft, "sharedParentKeepsOrder", {
+		value = HStackRightToLeft.sharedParentKeepsOrder,
+	})
+	if _descriptor_35 then
+		HStackRightToLeft.sharedParentKeepsOrder = _descriptor_35.value
+	end
+	local _decorator_24 = Skip(not Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	local _decorator_25 = DisplayName("Under rtl every child of a VStack that holds HStacks and a Row lands exactly where it does under ltr")
+	local _descriptor_36 = Test(HStackRightToLeft, "sharedParentMatchesLtr", {
+		value = HStackRightToLeft.sharedParentMatchesLtr,
+	})
+	if _descriptor_36 then
+		HStackRightToLeft.sharedParentMatchesLtr = _descriptor_36.value
+	end
+	local _descriptor_37 = _decorator_25(HStackRightToLeft, "sharedParentMatchesLtr", {
+		value = HStackRightToLeft.sharedParentMatchesLtr,
+	})
+	if _descriptor_37 then
+		HStackRightToLeft.sharedParentMatchesLtr = _descriptor_37.value
+	end
+	local _descriptor_38 = _decorator_24(HStackRightToLeft, "sharedParentMatchesLtr", {
+		value = HStackRightToLeft.sharedParentMatchesLtr,
+	})
+	if _descriptor_38 then
+		HStackRightToLeft.sharedParentMatchesLtr = _descriptor_38.value
+	end
+	local _decorator_26 = Skip(not Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	local _decorator_27 = DisplayName("A non-wrapping header HStack straight in a VStack also leaves the whole column as it is under ltr")
+	local _descriptor_39 = Test(HStackRightToLeft, "sharedParentNoWrapMatchesLtr", {
+		value = HStackRightToLeft.sharedParentNoWrapMatchesLtr,
+	})
+	if _descriptor_39 then
+		HStackRightToLeft.sharedParentNoWrapMatchesLtr = _descriptor_39.value
+	end
+	local _descriptor_40 = _decorator_27(HStackRightToLeft, "sharedParentNoWrapMatchesLtr", {
+		value = HStackRightToLeft.sharedParentNoWrapMatchesLtr,
+	})
+	if _descriptor_40 then
+		HStackRightToLeft.sharedParentNoWrapMatchesLtr = _descriptor_40.value
+	end
+	local _descriptor_41 = _decorator_26(HStackRightToLeft, "sharedParentNoWrapMatchesLtr", {
+		value = HStackRightToLeft.sharedParentNoWrapMatchesLtr,
+	})
+	if _descriptor_41 then
+		HStackRightToLeft.sharedParentNoWrapMatchesLtr = _descriptor_41.value
+	end
+	local _decorator_28 = Skip(not Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	local _decorator_29 = DisplayName("Re-rendering under rtl never recreates an instance, whether the stack shares its parent or owns it")
+	local _descriptor_42 = Test(HStackRightToLeft, "rtlKeepsInstances", {
+		value = HStackRightToLeft.rtlKeepsInstances,
+	})
+	if _descriptor_42 then
+		HStackRightToLeft.rtlKeepsInstances = _descriptor_42.value
+	end
+	local _descriptor_43 = _decorator_29(HStackRightToLeft, "rtlKeepsInstances", {
+		value = HStackRightToLeft.rtlKeepsInstances,
+	})
+	if _descriptor_43 then
+		HStackRightToLeft.rtlKeepsInstances = _descriptor_43.value
+	end
+	local _descriptor_44 = _decorator_28(HStackRightToLeft, "rtlKeepsInstances", {
+		value = HStackRightToLeft.rtlKeepsInstances,
+	})
+	if _descriptor_44 then
+		HStackRightToLeft.rtlKeepsInstances = _descriptor_44.value
+	end
+	local _decorator_30 = Skip(not Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	local _decorator_31 = DisplayName("Switching owned single-line and wrapping stacks rtl and back keeps every child instance and its ltr spot")
+	local _descriptor_45 = Test(HStackRightToLeft, "directionSwitchKeepsInstances", {
+		value = HStackRightToLeft.directionSwitchKeepsInstances,
+	})
+	if _descriptor_45 then
+		HStackRightToLeft.directionSwitchKeepsInstances = _descriptor_45.value
+	end
+	local _descriptor_46 = _decorator_31(HStackRightToLeft, "directionSwitchKeepsInstances", {
+		value = HStackRightToLeft.directionSwitchKeepsInstances,
+	})
+	if _descriptor_46 then
+		HStackRightToLeft.directionSwitchKeepsInstances = _descriptor_46.value
+	end
+	local _descriptor_47 = _decorator_30(HStackRightToLeft, "directionSwitchKeepsInstances", {
+		value = HStackRightToLeft.directionSwitchKeepsInstances,
+	})
+	if _descriptor_47 then
+		HStackRightToLeft.directionSwitchKeepsInstances = _descriptor_47.value
 	end
 	HStackRightToLeft = Tag("Studio")(HStackRightToLeft) or HStackRightToLeft
 end

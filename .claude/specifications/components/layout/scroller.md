@@ -52,7 +52,7 @@ Under a `"rtl"` direction (`DirectionProvider`/`CleanUiProvider direction="rtl"`
 - The native bar is on the left (`VerticalScrollBarPosition.Left`) and the gutter is reserved on the left. The `ScrollingFrame` gets a `UIPadding` named `ScrollerGutter` with `PaddingLeft = (0, gutter)` and `PaddingRight = (0, -gutter)` while the gutter is reserved (`stableGutter` or scrolling), and `0` on both sides otherwise. `ScrollerContent` keeps its `(1, -gutter)` width and default position, so it starts `gutter` from the frame's left edge and its right edge sits on the frame's right edge.
 - The frame's width is the same as under `"ltr"` in every shape: filling the parent, `width="100%"`, auto width (`height` only), with `stableGutter`, with overflowing or short content, and under a `UiScaleRoot`.
 - `ScrollerTrack` moves to the left edge (`AnchorPoint (0, 0)`, `Position (0, 0, 0, 0)`), and `ScrollerThumb` too (`AnchorPoint (1, 0)`, `Position.X = (0, thickness)`).
-- Positioning props follow [Container](./container.md#right-to-left) (`left`/`right` swap, default top right).
+- Positioning props follow [Container](./container.md#right-to-left) (`left`/`right` swap; with neither set the default top-left placement is kept).
 - Under `"ltr"`, `VerticalScrollBarPosition` and the thumb's `AnchorPoint` stay unset, `ScrollerGutter` isn't rendered, and track/thumb positions are as before.
 
 ## Implementation notes

@@ -187,8 +187,9 @@ class InputMountValidation {
 			Assert.undefined(root.FindFirstChild("Content"));
 			Assert.undefined(root.FindFirstChild("InnerShadow", true));
 			Assert.undefined(root.FindFirstChildWhichIsA("UIShadow", true));
-			Assert.equal(textBox.Parent?.Name, "FlexItem");
-			Assert.equal(textBox.Parent?.Parent, root);
+			Assert.equal(textBox.Parent?.Name, "TextClip");
+			Assert.equal(textBox.Parent?.Parent?.Name, "FlexItem");
+			Assert.equal(textBox.Parent?.Parent?.Parent, root);
 			assertFieldLook(root, DefaultTheme.components.input.borderColor, DefaultTheme.components.input.borderThickness, 1, "unset theme");
 		});
 	}

@@ -292,6 +292,23 @@ function ControlledInput() {
 
 While the field is focused, the box keeps what the user typed, and a changed `value` is applied once focus is lost.
 
+## Long text
+
+Text wider than the field is clipped to the field's content area, inside its padding and next to the icon. While the field is focused it scrolls sideways to keep the caret, and the characters you're typing, in view. When focus is lost it scrolls back to show the start of the text in its own reading direction: the right end of right-to-left text such as Arabic, and the left end of left-to-right text such as Latin. This holds in any layout direction, so a long Latin URL or name in a right-to-left field still shows its beginning.
+
+Text that fits is laid out exactly as before, with no offset.
+
+To turn clipping and scrolling off, pass `ClipsDescendants={false}`. Long text then draws past the field's edges, as it did before 2.7.1:
+
+```tsx
+<Input
+    value="A long value that may draw past the edges"
+    ClipsDescendants={false}
+/>
+```
+
+Scrolling is also off with `TextScaled` (the text shrinks to fit instead) and `MultiLine`. Long text is still clipped in both cases.
+
 ## Disabled
 
 Set `disabled` to stop the input from being edited or focused.
@@ -360,7 +377,7 @@ Under a right-to-left direction:
 * The `icon` moves to the right of the field, and a directional icon is swapped for its partner.
 * Padding and the box shadow mirror.
 
-The `TextBox`'s `TextDirection` is `RightToLeft` while the text, or the placeholder while the field is empty, contains a right-to-left letter, and `Auto` otherwise. This follows the provider's direction even with `mirror={false}`. The caret and selection are Roblox's own and follow the text direction and alignment. See [Right-to-Left Layouts](/right_to_left).
+The `TextBox`'s `TextDirection` is `RightToLeft` while the text, or the placeholder while the field is empty, contains a right-to-left letter, and `Auto` otherwise. This follows the provider's direction even with `mirror={false}`. The caret and selection are Roblox's own and follow the text direction and alignment. Long text is clipped and scrolls to follow the caret under right-to-left as well. Unfocused, it shows the start of the text: the right end of Arabic text, the left end of Latin text (see [Long text](#long-text)). See [Right-to-Left Layouts](/right_to_left).
 
 ## Props
 
@@ -383,6 +400,7 @@ The `TextBox`'s `TextDirection` is `RightToLeft` while the text, or the placehol
 | `TextColor3`        | `Color3`                                  | Theme primary text color | Controls the input text color.                                     |
 | `PlaceholderColor3` | `Color3`                                  | Roblox default           | Controls the placeholder text color.                               |
 | `TextScaled`        | `boolean`                                 | Roblox default           | Enables Roblox text scaling.                                       |
+| `ClipsDescendants`  | `boolean`                                 | `true`                   | Clips long text to the field and scrolls it to follow the caret. `false` turns both off. See [Long text](#long-text). |
 | `Change`            | `React.InstanceChangeEvent<TextBox>`      | `undefined`              | Native property-changed handlers, merged with the component's internal validation. |
 | `mirror` | `boolean` | `true` | Mirrors the input under a right-to-left direction. `false` keeps it left to right. See [Right-to-left](#right-to-left). |
 

@@ -24,23 +24,17 @@ local function isOrderable(element)
 	end
 	return true
 end
-local function sortKeys(keys)
-	table.sort(keys, function(a, b)
-		local _a = a
-		local _condition = type(_a) == "number"
-		if _condition then
-			local _b = b
-			_condition = type(_b) == "number"
-		end
-		if _condition then
+local function sortEntries(entries)
+	table.sort(entries, function(_param, _param_1)
+		local a = _param[1]
+		local b = _param_1[1]
+		if type(a) == "number" and type(b) == "number" then
 			return a < b
 		end
-		local _a_1 = a
-		if type(_a_1) == "number" then
+		if type(a) == "number" then
 			return true
 		end
-		local _b = b
-		if type(_b) == "number" then
+		if type(b) == "number" then
 			return false
 		end
 		return tostring(a) < tostring(b)
@@ -65,16 +59,23 @@ local function mapOrderable(children, transform)
 			return node
 		end
 		local source = node
-		local result = {}
-		local keys = {}
-		for key, value in source do
-			result[key] = value
-			table.insert(keys, key)
+		local entries = {}
+		for key, value in pairs(source) do
+			local _arg0 = { key, value }
+			table.insert(entries, _arg0)
 		end
-		sortKeys(keys)
-		for _, key in keys do
-			local _arg1 = visit(source[key])
-			result[key] = _arg1
+		sortEntries(entries)
+		local result = table.clone(source)
+		local list = result
+		for _, _binding in entries do
+			local key = _binding[1]
+			local value = _binding[2]
+			local mapped = visit(value)
+			if type(key) == "number" and list[key] == value then
+				list[key] = mapped
+			else
+				result[key] = mapped
+			end
 		end
 		return result
 	end
@@ -89,7 +90,7 @@ local function countOrderable(children)
 	return count
 end
 local SINGLE_LINE = { 0 }
-local function lineOrder(index, count, lineStarts)
+local function lineEnd(index, count, lineStarts)
 	local start = 0
 	local finish = count - 1
 	for _, lineStart in lineStarts do
@@ -100,7 +101,60 @@ local function lineOrder(index, count, lineStarts)
 			break
 		end
 	end
-	return start + finish - index - (count - 1)
+	return { start, finish }
+end
+local function lineOrder(index, count, lineStarts)
+	local _binding = lineEnd(index, count, lineStarts)
+	local start = _binding[1]
+	local finish = _binding[2]
+	local _binding_1 = lineEnd(0, count, lineStarts)
+	local firstFinish = _binding_1[2]
+	return start + finish - index - firstFinish
+end
+local function shouldReorder(children, count, lineStarts)
+	local explicit = {}
+	local injected = {}
+	mapOrderable(children, function(element, index)
+		local order = (element.props).LayoutOrder
+		if order == nil then
+			local _arg0 = lineOrder(index, count, lineStarts)
+			injected[_arg0] = true
+		elseif type(order) == "number" then
+			table.insert(explicit, order)
+		end
+		return element
+	end)
+	-- ▼ ReadonlySet.size ▼
+	local _size = 0
+	for _ in injected do
+		_size += 1
+	end
+	-- ▲ ReadonlySet.size ▲
+	if _size == 0 then
+		return false
+	end
+	for _, order in explicit do
+		if injected[order] ~= nil then
+			return false
+		end
+	end
+	return true
+end
+local function ownsHost(layout, count)
+	local host = layout.Parent
+	if host == nil then
+		return false
+	end
+	local items = 0
+	for _, child in host:GetChildren() do
+		if child ~= layout and child:IsA("UIGridStyleLayout") then
+			return false
+		end
+		if child:IsA("GuiObject") then
+			items += 1
+		end
+	end
+	return items <= count
 end
 local function mirrorChildOrder(children, dir, lineStarts)
 	if lineStarts == nil then
@@ -257,14 +311,28 @@ end
 local function hostSize(host)
 	return if host:IsA("GuiObject") then host.AbsoluteSize else Vector2.zero
 end
+local function sameSize(a, b)
+	return a == b or (a ~= nil and b ~= nil and a.X == b.X and a.Y == b.Y)
+end
 local function useMirroredChildOrder(children, dir, wraps)
 	local layoutRef = React.useRef()
+	local owned, setOwned = React.useState(false)
 	local lineStarts, setLineStarts = React.useState(SINGLE_LINE)
-	local active = dir.mirrored and wraps
-	local starts = if active then lineStarts else SINGLE_LINE
-	local count = if active then countOrderable(children) else 0
+	local count = if dir.mirrored then countOrderable(children) else 0
+	local starts = if wraps then lineStarts else SINGLE_LINE
+	local reorders = dir.mirrored and shouldReorder(children, count, starts)
+	local active = reorders and owned
+	local measuring = active and wraps
 	local measured = React.useRef()
 	local measure = React.useRef()
+	local check = React.useRef()
+	check.current = function()
+		local layout = layoutRef.current
+		local nextOwned = reorders and layout ~= nil and ownsHost(layout, count)
+		if nextOwned ~= owned then
+			setOwned(nextOwned)
+		end
+	end
 	measure.current = function()
 		local layout = layoutRef.current
 		local _host = layout
@@ -272,21 +340,48 @@ local function useMirroredChildOrder(children, dir, wraps)
 			_host = _host.Parent
 		end
 		local host = _host
-		if not active or layout == nil or host == nil then
+		if not measuring or layout == nil or host == nil then
 			return nil
 		end
 		local nextStarts = probeLineStarts(layout, count, starts)
 		measured.current = { layout.AbsoluteContentSize, hostSize(host) }
-		if nextStarts ~= nil and not sameLines(nextStarts, starts) then
+		if nextStarts ~= nil and not sameLines(nextStarts, lineStarts) then
 			setLineStarts(nextStarts)
 		end
 	end
 	React.useLayoutEffect(function()
-		local _result = measure.current
+		local _result = check.current
 		if _result ~= nil then
 			_result()
 		end
+		local _result_1 = measure.current
+		if _result_1 ~= nil then
+			_result_1()
+		end
 	end)
+	React.useEffect(function()
+		local _host = layoutRef.current
+		if _host ~= nil then
+			_host = _host.Parent
+		end
+		local host = _host
+		if not reorders or host == nil then
+			return nil
+		end
+		local recheck = function()
+			local _result = check.current
+			if _result ~= nil then
+				_result = _result()
+			end
+			return _result
+		end
+		local connections = { host.ChildAdded:Connect(recheck), host.ChildRemoved:Connect(recheck) }
+		return function()
+			for _, connection in connections do
+				connection:Disconnect()
+			end
+		end
+	end, { reorders })
 	React.useEffect(function()
 		local layout = layoutRef.current
 		local _host = layout
@@ -294,12 +389,12 @@ local function useMirroredChildOrder(children, dir, wraps)
 			_host = _host.Parent
 		end
 		local host = _host
-		if not active or layout == nil or host == nil then
+		if not measuring or layout == nil or host == nil then
 			return nil
 		end
 		local remeasure = function()
 			local last = measured.current
-			if last ~= nil and last[1] == layout.AbsoluteContentSize and last[2] == hostSize(host) then
+			if last ~= nil and sameSize(last[1], layout.AbsoluteContentSize) and sameSize(last[2], hostSize(host)) then
 				return nil
 			end
 			local _result = measure.current
@@ -312,13 +407,14 @@ local function useMirroredChildOrder(children, dir, wraps)
 			local _arg0 = host:GetPropertyChangedSignal("AbsoluteSize"):Connect(remeasure)
 			table.insert(connections, _arg0)
 		end
+		remeasure()
 		return function()
 			for _, connection in connections do
 				connection:Disconnect()
 			end
 		end
-	end, { active })
-	return { mirrorChildOrder(children, dir, starts), layoutRef }
+	end, { measuring })
+	return { if active then mirrorChildOrder(children, dir, starts) else children, layoutRef }
 end
 local function mirrorHorizontalAlignment(alignment, dir)
 	if not dir.mirrored then
@@ -340,18 +436,13 @@ local function mirrorHorizontalAlignment(alignment, dir)
 	end)
 end
 local function mirrorPositionProps(props, dir)
-	if not dir.mirrored or props.Position ~= nil or props.AnchorPoint ~= nil or props.center ~= nil then
+	if not dir.mirrored or props.Position ~= nil or props.AnchorPoint ~= nil or props.center ~= nil or (props.left == nil and props.right == nil) then
 		return props
 	end
 	local _object = table.clone(props)
 	setmetatable(_object, nil)
 	_object.left = props.right
-	local _left = "right"
-	local _condition = props.left
-	if _condition == nil then
-		_condition = (if props.right == nil then 0 else nil)
-	end
-	_object[_left] = _condition
+	_object.right = props.left
 	return _object
 end
 return {

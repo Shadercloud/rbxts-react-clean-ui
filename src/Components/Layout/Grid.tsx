@@ -106,6 +106,43 @@ export const Grid = React.forwardRef<Frame, GridProps>((props, ref) => {
     const locked = lock !== undefined && lock.key === measureKey;
     const lockedHeight = locked ? toDesignPixels(lock!.height, uiScale) : 0;
 
+    const mounted = React.useRef(true);
+    const observedWidth = React.useRef(0);
+    const acceptsWidth = React.useRef(true);
+    acceptsWidth.current = locked || screenWidth === 0;
+
+    React.useEffect(() => {
+        mounted.current = true;
+
+        return () => {
+            mounted.current = false;
+        };
+    }, []);
+
+    const applyWidth = React.useCallback((nextWidth: number) => {
+        if (!mounted.current) return;
+
+        setScreenWidth((currentWidth) => (currentWidth === nextWidth ? currentWidth : nextWidth));
+    }, []);
+
+    React.useEffect(() => {
+        if (!locked) return;
+
+        let cancelled = false;
+
+        task.spawn(() => {
+            task.wait();
+            task.wait();
+            if (cancelled) return;
+
+            applyWidth(observedWidth.current);
+        });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [locked, applyWidth]);
+
     React.useEffect(() => {
         if (locked || heights.key !== measureKey || heights.values.size() < childCount) return;
 
@@ -152,9 +189,8 @@ export const Grid = React.forwardRef<Frame, GridProps>((props, ref) => {
                 AbsoluteSize: (instance) => {
                     const nextWidth = instance.AbsoluteSize.X;
 
-                    setScreenWidth((currentWidth) =>
-                        currentWidth === nextWidth ? currentWidth : nextWidth
-                    );
+                    observedWidth.current = nextWidth;
+                    if (acceptsWidth.current) task.defer(applyWidth, nextWidth);
                 },
             }}
         >

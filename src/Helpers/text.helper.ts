@@ -59,6 +59,16 @@ function isRightToLeftCodepoint(codepoint: number): boolean {
     return false;
 }
 
+function isAscii(text: string): boolean {
+    for (const [, codepoint] of utf8.codes(text)) {
+        if (codepoint >= 0x80) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
 function lowercaseCodepoint(codepoint: number): number {
     if (codepoint < 0x80) {
         return codepoint >= 0x41 && codepoint <= 0x5a ? codepoint + 32 : codepoint;
@@ -123,9 +133,7 @@ export class TextHelper {
     }
 
     public static lowercase(text: string): string {
-        const length = utf8Length(text);
-
-        if (!typeIs(length, "number") || length === text.size()) {
+        if (!typeIs(utf8Length(text), "number") || isAscii(text)) {
             return text.lower();
         }
 
@@ -139,9 +147,7 @@ export class TextHelper {
     }
 
     public static isComplexScript(text: string): boolean {
-        const length = utf8Length(text);
-
-        if (!typeIs(length, "number") || length === text.size()) {
+        if (!typeIs(utf8Length(text), "number")) {
             return false;
         }
 
@@ -155,9 +161,7 @@ export class TextHelper {
     }
 
     public static hasRightToLeftText(text: string): boolean {
-        const length = utf8Length(text);
-
-        if (!typeIs(length, "number") || length === text.size()) {
+        if (!typeIs(utf8Length(text), "number")) {
             return false;
         }
 
@@ -179,15 +183,13 @@ export class TextHelper {
     }
 
     public static splitGraphemes(text: string): string[] | undefined {
-        const length = utf8Length(text);
-
-        if (!typeIs(length, "number")) {
+        if (!typeIs(utf8Length(text), "number")) {
             return undefined;
         }
 
         const characters: string[] = [];
 
-        if (length === text.size()) {
+        if (isAscii(text)) {
             for (let index = 0; index < text.size(); index++) {
                 characters.push(text.sub(index + 1, index + 1));
             }

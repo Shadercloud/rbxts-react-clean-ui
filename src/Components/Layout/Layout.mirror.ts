@@ -28,8 +28,10 @@ function isOrderable(element: React.ReactElement): boolean {
     return true;
 }
 
-function sortKeys(keys: Array<string | number>) {
-    keys.sort((a, b) => {
+type ChildEntry = [key: string | number, value: React.ReactNode];
+
+function sortEntries(entries: Array<ChildEntry>) {
+    entries.sort(([a], [b]) => {
         if (typeIs(a, "number") && typeIs(b, "number")) {
             return a < b;
         }
@@ -66,18 +68,25 @@ function mapOrderable(
         }
 
         const source = node as unknown as Map<string | number, React.ReactNode>;
-        const result = new Map<string | number, React.ReactNode>();
-        const keys = new Array<string | number>();
+        const entries = new Array<ChildEntry>();
 
-        for (const [key, value] of source) {
-            result.set(key, value);
-            keys.push(key);
+        for (const [key, value] of pairs(source)) {
+            entries.push([key, value]);
         }
 
-        sortKeys(keys);
+        sortEntries(entries);
 
-        for (const key of keys) {
-            result.set(key, visit(source.get(key)));
+        const result = table.clone(source);
+        const list = result as unknown as Array<React.ReactNode>;
+
+        for (const [key, value] of entries) {
+            const mapped = visit(value);
+
+            if (typeIs(key, "number") && list[key - 1] === value) {
+                list[key - 1] = mapped;
+            } else {
+                result.set(key, mapped);
+            }
         }
 
         return result as unknown as React.ReactNode;
@@ -99,7 +108,7 @@ function countOrderable(children: React.ReactNode): number {
 
 const SINGLE_LINE: ReadonlyArray<number> = [0];
 
-function lineOrder(index: number, count: number, lineStarts: ReadonlyArray<number>): number {
+function lineEnd(index: number, count: number, lineStarts: ReadonlyArray<number>): [number, number] {
     let start = 0;
     let finish = count - 1;
 
@@ -112,7 +121,65 @@ function lineOrder(index: number, count: number, lineStarts: ReadonlyArray<numbe
         }
     }
 
-    return start + finish - index - (count - 1);
+    return [start, finish];
+}
+
+function lineOrder(index: number, count: number, lineStarts: ReadonlyArray<number>): number {
+    const [start, finish] = lineEnd(index, count, lineStarts);
+    const [, firstFinish] = lineEnd(0, count, lineStarts);
+
+    return start + finish - index - firstFinish;
+}
+
+function shouldReorder(children: React.ReactNode, count: number, lineStarts: ReadonlyArray<number>): boolean {
+    const explicit = new Array<number>();
+    const injected = new Set<number>();
+
+    mapOrderable(children, (element, index) => {
+        const order = (element.props as { LayoutOrder?: unknown }).LayoutOrder;
+
+        if (order === undefined) {
+            injected.add(lineOrder(index, count, lineStarts));
+        } else if (typeIs(order, "number")) {
+            explicit.push(order);
+        }
+
+        return element;
+    });
+
+    if (injected.size() === 0) {
+        return false;
+    }
+
+    for (const order of explicit) {
+        if (injected.has(order)) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+function ownsHost(layout: UIListLayout, count: number): boolean {
+    const host = layout.Parent;
+
+    if (host === undefined) {
+        return false;
+    }
+
+    let items = 0;
+
+    for (const child of host.GetChildren()) {
+        if (child !== layout && child.IsA("UIGridStyleLayout")) {
+            return false;
+        }
+
+        if (child.IsA("GuiObject")) {
+            items++;
+        }
+    }
+
+    return items <= count;
 }
 
 export function mirrorChildOrder(
@@ -260,24 +327,41 @@ function hostSize(host: Instance): Vector2 {
     return host.IsA("GuiObject") ? host.AbsoluteSize : Vector2.zero;
 }
 
+function sameSize(a: Vector2 | undefined, b: Vector2 | undefined): boolean {
+    return a === b || (a !== undefined && b !== undefined && a.X === b.X && a.Y === b.Y);
+}
+
 export function useMirroredChildOrder(
     children: React.ReactNode,
     dir: DirectionValue,
     wraps: boolean,
 ): [React.ReactNode, React.MutableRefObject<UIListLayout | undefined>] {
     const layoutRef = React.useRef<UIListLayout>();
+    const [owned, setOwned] = React.useState(false);
     const [lineStarts, setLineStarts] = React.useState<ReadonlyArray<number>>(SINGLE_LINE);
-    const active = dir.mirrored && wraps;
-    const starts = active ? lineStarts : SINGLE_LINE;
-    const count = active ? countOrderable(children) : 0;
+    const count = dir.mirrored ? countOrderable(children) : 0;
+    const starts = wraps ? lineStarts : SINGLE_LINE;
+    const reorders = dir.mirrored && shouldReorder(children, count, starts);
+    const active = reorders && owned;
+    const measuring = active && wraps;
     const measured = React.useRef<[Vector2, Vector2]>();
     const measure = React.useRef<() => void>();
+    const check = React.useRef<() => void>();
+
+    check.current = () => {
+        const layout = layoutRef.current;
+        const nextOwned = reorders && layout !== undefined && ownsHost(layout, count);
+
+        if (nextOwned !== owned) {
+            setOwned(nextOwned);
+        }
+    };
 
     measure.current = () => {
         const layout = layoutRef.current;
         const host = layout?.Parent;
 
-        if (!active || layout === undefined || host === undefined) {
+        if (!measuring || layout === undefined || host === undefined) {
             return;
         }
 
@@ -285,27 +369,45 @@ export function useMirroredChildOrder(
 
         measured.current = [layout.AbsoluteContentSize, hostSize(host)];
 
-        if (nextStarts !== undefined && !sameLines(nextStarts, starts)) {
+        if (nextStarts !== undefined && !sameLines(nextStarts, lineStarts)) {
             setLineStarts(nextStarts);
         }
     };
 
     React.useLayoutEffect(() => {
+        check.current?.();
         measure.current?.();
     });
+
+    React.useEffect(() => {
+        const host = layoutRef.current?.Parent;
+
+        if (!reorders || host === undefined) {
+            return;
+        }
+
+        const recheck = () => check.current?.();
+        const connections = [host.ChildAdded.Connect(recheck), host.ChildRemoved.Connect(recheck)];
+
+        return () => {
+            for (const connection of connections) {
+                connection.Disconnect();
+            }
+        };
+    }, [reorders]);
 
     React.useEffect(() => {
         const layout = layoutRef.current;
         const host = layout?.Parent;
 
-        if (!active || layout === undefined || host === undefined) {
+        if (!measuring || layout === undefined || host === undefined) {
             return;
         }
 
         const remeasure = () => {
             const last = measured.current;
 
-            if (last !== undefined && last[0] === layout.AbsoluteContentSize && last[1] === hostSize(host)) {
+            if (last !== undefined && sameSize(last[0], layout.AbsoluteContentSize) && sameSize(last[1], hostSize(host))) {
                 return;
             }
 
@@ -318,14 +420,16 @@ export function useMirroredChildOrder(
             connections.push(host.GetPropertyChangedSignal("AbsoluteSize").Connect(remeasure));
         }
 
+        remeasure();
+
         return () => {
             for (const connection of connections) {
                 connection.Disconnect();
             }
         };
-    }, [active]);
+    }, [measuring]);
 
-    return [mirrorChildOrder(children, dir, starts), layoutRef];
+    return [active ? mirrorChildOrder(children, dir, starts) : children, layoutRef];
 }
 
 export type MirrorableHorizontalAlignment =
@@ -361,7 +465,8 @@ export function mirrorPositionProps<P extends PositionElementProps>(props: P, di
         !dir.mirrored ||
         props.Position !== undefined ||
         props.AnchorPoint !== undefined ||
-        props.center !== undefined
+        props.center !== undefined ||
+        (props.left === undefined && props.right === undefined)
     ) {
         return props;
     }
@@ -369,6 +474,6 @@ export function mirrorPositionProps<P extends PositionElementProps>(props: P, di
     return {
         ...props,
         left: props.right,
-        right: props.left ?? (props.right === undefined ? 0 : undefined),
+        right: props.left,
     };
 }

@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.7.1
+
+### Fixes
+
+- **Input clips long text and follows the caret.** The text box never clipped, so long text spilled out of the field: to the right under ltr and to the left under rtl. It now sits in a clipping `TextClip` frame. While focused, the text scrolls so the caret stays visible. When unfocused, the field shows the start of the text in its own reading direction (the right end for Arabic or Hebrew, the left end for Latin). Text that fits looks the same as before. `ClipsDescendants={false}` keeps the old, unclipped look.
+- **Input with an icon no longer overruns its padding.** The text area is now a `Fill` flex item, so it shrinks to the space left beside the icon instead of reaching 26px past the field's edge.
+- **rtl: unpositioned components no longer shift off-screen.** An unpositioned `Container`, `FadeGroup` or `Scroller` now stays at its normal top-left origin under rtl. Before, it moved to the top right of its parent, which put it outside a parent that sizes to its content (seen with the Tabs panel). Explicit `left` and `right` still flip.
+- **rtl: rows never change vertical order.** An `HStack` or `Row` that shares its parent frame with other content, for example an HStack placed directly in a VStack, keeps the left-to-right child order and never writes a `LayoutOrder`. Before, Roblox re-sorted the whole column. Rows that own their frame still mirror, plain Roblox children (such as a bare `Frame`) are now reversed too, and wrapped rows reverse each line separately with the first child at the top right.
+- **rtl: the Scroller keeps its width when it sizes to its content.** A Scroller sized by height only grew by its gutter under rtl. The gutter is now reserved with a `UIPadding`.
+- **rtl: icons flip once, and `mirror={false}` covers the whole component.** Button, Input and Menu items no longer swap a directional icon twice. `mirror={false}` now also reaches the inner parts of Toast, BarChart, Input, Select, Textarea, Card, Modal, Menu and the rest.
+- **Grid settles when its width depends on its own layout.** Inside a parent that sizes to its content, a Grid could switch between measuring and locked layouts forever. In Roblox that meant endless re-measuring; in the docs preview with the Wooden theme it crashed with "Maximum update depth exceeded". A width change during a measure pass is now applied after the lock.
+- **Docs preview (Loom):** the right-to-left scenes render. HStack's child walk, the scroll-bar side and right-to-left text detection now also work in the browser. Letter-spaced Arabic and Hebrew stay whole there instead of being split into separate letters (the Wooden heading). An Input no longer stretches its container while you type.
+
+### Notes
+
+- Input's instance tree changes: the `TextBox` sits inside a new `TextClip` frame, and the inner `FlexItem` uses `FlexMode` `Fill` and `AutomaticSize` `Y`. Short text in a field with no icon lays out exactly as before. A field with an icon now keeps its text area inside the field.
+
 ## 2.7.0
 
 ### Additions

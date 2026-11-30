@@ -3,7 +3,7 @@ import { Test, Assert, Decorators, Runtime, Tag, DisplayName } from "@rbxts/luni
 
 const { Skip } = Decorators;
 import { FadeGroup } from "../../../Components/Layout/FadeGroup";
-import { STUDIO_SKIP_MESSAGE, assertAlignedLeft, assertAlignedRight, withMounted } from "../../Helpers/layout";
+import { STUDIO_SKIP_MESSAGE, assertAlignedLeft, withMounted } from "../../Helpers/layout";
 import { assertLtrUnchanged, guiNamed, withDirection } from "../../Helpers/direction";
 
 const WIDTH = 400;
@@ -38,7 +38,7 @@ class FadeGroupRightToLeft {
 	}
 
 	@Skip(!Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
-	@DisplayName("Under rtl left 8 is read as start and the default placement is the top right")
+	@DisplayName("Under rtl left 8 is read as start while the default placement stays at the top left")
 	@Test
 	public mirrorsPlacement() {
 		withMounted(WIDTH, HEIGHT, withDirection("rtl", faded(undefined, 8)), (mounted) => {
@@ -49,7 +49,10 @@ class FadeGroupRightToLeft {
 		});
 
 		withMounted(WIDTH, HEIGHT, withDirection("rtl", faded()), (mounted) => {
-			assertAlignedRight(guiNamed(mounted.host, "FadeGroup"), guiNamed(mounted.host, "Area"), 1, "default placement");
+			const group = guiNamed<CanvasGroup>(mounted.host, "FadeGroup");
+
+			Assert.equal(group.AnchorPoint, new Vector2(0, 0));
+			assertAlignedLeft(group, guiNamed(mounted.host, "Area"), 1, "default placement");
 		});
 	}
 

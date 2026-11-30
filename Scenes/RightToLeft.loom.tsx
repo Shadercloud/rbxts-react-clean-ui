@@ -69,7 +69,7 @@ function SettingsWindow(props: { labels: SettingsLabels }) {
                     <Button name="CloseButton" icon="close" scale="xs" />
                 </HStack>
             </Card.Header>
-            <Card.Body>
+            <Card.Body width="100%">
                 <VStack spacing="sm">
                     <Container name="SettingsTabs" width="100%" LayoutOrder={1}>
                         <Tabs defaultValue="general">
@@ -95,13 +95,13 @@ function SettingsWindow(props: { labels: SettingsLabels }) {
                         <Input icon="user" placeholder={labels.name} value="" />
                     </Container>
                     <Container name="DownloadRow" width="100%" LayoutOrder={4}>
-                        <ProgressBar value={60} label={labels.download} showValue />
+                        <ProgressBar value={60} label={labels.download} showValue width="100%" />
                     </Container>
                     <Container name="VolumeRow" width="100%" LayoutOrder={5}>
                         <Slider max-value={100} value={30} width="100%" />
                     </Container>
                     <Container name="GridRow" width="100%" LayoutOrder={6}>
-                        <Grid cols={3} gap="sm">
+                        <Grid cols={3} gap="sm" width="100%">
                             <Box name="CellOne">
                                 <Text text="1" />
                             </Box>

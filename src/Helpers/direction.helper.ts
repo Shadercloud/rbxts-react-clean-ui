@@ -143,8 +143,8 @@ export class DirectionHelper {
             return position;
         }
 
-        return position === Enum.VerticalScrollBarPosition.Left
-            ? Enum.VerticalScrollBarPosition.Right
-            : Enum.VerticalScrollBarPosition.Left;
+        return position === Enum.VerticalScrollBarPosition?.Left
+            ? Enum.VerticalScrollBarPosition?.Right
+            : Enum.VerticalScrollBarPosition?.Left;
     }
 }

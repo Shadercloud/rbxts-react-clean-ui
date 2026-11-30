@@ -14,9 +14,9 @@ local Container = TS.import(script, script.Parent.Parent.Parent.Parent, "Compone
 local _layout = TS.import(script, script.Parent.Parent.Parent, "Helpers", "layout")
 local STUDIO_SKIP_MESSAGE = _layout.STUDIO_SKIP_MESSAGE
 local assertAlignedLeft = _layout.assertAlignedLeft
-local assertAlignedRight = _layout.assertAlignedRight
 local findDescendant = _layout.findDescendant
 local rect = _layout.rect
+local settleFrames = _layout.settleFrames
 local withMounted = _layout.withMounted
 local _direction = TS.import(script, script.Parent.Parent.Parent, "Helpers", "direction")
 local assertLtrUnchanged = _direction.assertLtrUnchanged
@@ -45,6 +45,80 @@ local function boxed(mirror, placement)
 		AnchorPoint = placement.AnchorPoint,
 		padding = if placement.padding then "2px 16px 2px 4px" else nil,
 	}))
+end
+local function autoSizedParent()
+	return React.createElement("frame", {
+		key = "Area",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(WIDTH, HEIGHT),
+	}, React.createElement("frame", {
+		key = "Outer",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(40, 10),
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, 80),
+	}, React.createElement(Container, {
+		name = "Inner",
+		Size = UDim2.fromOffset(120, 40),
+	})))
+end
+local function centredWrapper()
+	return React.createElement("frame", {
+		key = "Area",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(WIDTH, HEIGHT),
+	}, React.createElement(Container, {
+		name = "Outer",
+		center = true,
+	}, React.createElement(Container, {
+		name = "Inner",
+		width = 150,
+	}, React.createElement(Container, {
+		name = "Leaf",
+		Size = UDim2.fromOffset(90, 30),
+	}))))
+end
+local function geometry(direction, build)
+	local result = {}
+	withMounted(WIDTH, HEIGHT, withDirection(direction, build()), function(mounted)
+		local _exp = { "Outer", "Inner", "Leaf" }
+		-- ▼ ReadonlyArray.filter ▼
+		local _newValue = {}
+		local _callback = function(name)
+			return mounted.host:FindFirstChild(name, true) ~= nil
+		end
+		local _length = 0
+		for _k, _v in _exp do
+			if _callback(_v, _k - 1, _exp) == true then
+				_length += 1
+				_newValue[_length] = _v
+			end
+		end
+		-- ▲ ReadonlyArray.filter ▲
+		local names = _newValue
+		-- ▼ ReadonlyArray.map ▼
+		local _newValue_1 = table.create(#names)
+		local _callback_1 = function(name)
+			return guiNamed(mounted.host, name)
+		end
+		for _k, _v in names do
+			_newValue_1[_k] = _callback_1(_v, _k - 1, names)
+		end
+		-- ▲ ReadonlyArray.map ▲
+		local items = _newValue_1
+		settleFrames(5)
+		-- ▼ ReadonlyArray.map ▼
+		local _newValue_2 = table.create(#items)
+		local _callback_2 = function(item)
+			return Vector3.new(item.AbsolutePosition.X, item.AbsolutePosition.Y, item.AbsoluteSize.X)
+		end
+		for _k, _v in items do
+			_newValue_2[_k] = _callback_2(_v, _k - 1, items)
+		end
+		-- ▲ ReadonlyArray.map ▲
+		result = _newValue_2
+	end)
+	return result
 end
 local function box(host)
 	return guiNamed(host, "Box")
@@ -101,10 +175,31 @@ do
 			assertNear(rect(container).left, rect(guiNamed(mounted.host, "Area")).left + 8, 1, "left edge 8px in")
 		end)
 	end
-	function ContainerRightToLeft:defaultTopRight()
+	function ContainerRightToLeft:defaultUnflipped()
 		withMounted(WIDTH, HEIGHT, withDirection("rtl", boxed()), function(mounted)
-			assertAlignedRight(box(mounted.host), guiNamed(mounted.host, "Area"), 1, "default placement")
+			local container = box(mounted.host)
+			Assert:equal(container.AnchorPoint, Vector2.new(0, 0))
+			Assert:equal(container.Position, UDim2.new(0, 0, 0, 4))
+			assertAlignedLeft(container, guiNamed(mounted.host, "Area"), 1, "default placement")
 		end)
+	end
+	function ContainerRightToLeft:contentSizedParentsMatchLtr()
+		for _, build in { autoSizedParent, centredWrapper } do
+			local ltr = geometry("ltr", build)
+			local rtl = geometry("rtl", build)
+			-- ▼ ReadonlyArray.forEach ▼
+			local _callback = function(expected, index)
+				local actual = rtl[index + 1]
+				local label = `{if build == autoSizedParent then "AutomaticSize X parent" else "centred wrapper"} item {index}`
+				assertNear(actual.X, expected.X, 1, `{label} AbsolutePosition.X`)
+				assertNear(actual.Y, expected.Y, 1, `{label} AbsolutePosition.Y`)
+				assertNear(actual.Z, expected.Z, 1, `{label} AbsoluteSize.X`)
+			end
+			for _k, _v in ltr do
+				_callback(_v, _k - 1, ltr)
+			end
+			-- ▲ ReadonlyArray.forEach ▲
+		end
 	end
 	function ContainerRightToLeft:explicitNotFlipped()
 		withMounted(WIDTH, HEIGHT, withDirection("rtl", boxed(nil, {
@@ -207,104 +302,124 @@ do
 		ContainerRightToLeft.rightIsEnd = _descriptor_8.value
 	end
 	local _decorator_6 = Skip(not Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
-	local _decorator_7 = DisplayName("Under rtl a container with no horizontal placement sits at the top right")
-	local _descriptor_9 = Test(ContainerRightToLeft, "defaultTopRight", {
-		value = ContainerRightToLeft.defaultTopRight,
+	local _decorator_7 = DisplayName("Under rtl a container with no horizontal placement keeps the default top-left position")
+	local _descriptor_9 = Test(ContainerRightToLeft, "defaultUnflipped", {
+		value = ContainerRightToLeft.defaultUnflipped,
 	})
 	if _descriptor_9 then
-		ContainerRightToLeft.defaultTopRight = _descriptor_9.value
+		ContainerRightToLeft.defaultUnflipped = _descriptor_9.value
 	end
-	local _descriptor_10 = _decorator_7(ContainerRightToLeft, "defaultTopRight", {
-		value = ContainerRightToLeft.defaultTopRight,
+	local _descriptor_10 = _decorator_7(ContainerRightToLeft, "defaultUnflipped", {
+		value = ContainerRightToLeft.defaultUnflipped,
 	})
 	if _descriptor_10 then
-		ContainerRightToLeft.defaultTopRight = _descriptor_10.value
+		ContainerRightToLeft.defaultUnflipped = _descriptor_10.value
 	end
-	local _descriptor_11 = _decorator_6(ContainerRightToLeft, "defaultTopRight", {
-		value = ContainerRightToLeft.defaultTopRight,
+	local _descriptor_11 = _decorator_6(ContainerRightToLeft, "defaultUnflipped", {
+		value = ContainerRightToLeft.defaultUnflipped,
 	})
 	if _descriptor_11 then
-		ContainerRightToLeft.defaultTopRight = _descriptor_11.value
+		ContainerRightToLeft.defaultUnflipped = _descriptor_11.value
 	end
 	local _decorator_8 = Skip(not Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
-	local _decorator_9 = DisplayName("Under rtl an explicit Position with AnchorPoint, or center, is physical and not flipped")
-	local _descriptor_12 = Test(ContainerRightToLeft, "explicitNotFlipped", {
-		value = ContainerRightToLeft.explicitNotFlipped,
+	local _decorator_9 = DisplayName("Under rtl unpositioned containers in an AutomaticSize X parent or a centred content-sized wrapper land exactly where ltr puts them")
+	local _descriptor_12 = Test(ContainerRightToLeft, "contentSizedParentsMatchLtr", {
+		value = ContainerRightToLeft.contentSizedParentsMatchLtr,
 	})
 	if _descriptor_12 then
-		ContainerRightToLeft.explicitNotFlipped = _descriptor_12.value
+		ContainerRightToLeft.contentSizedParentsMatchLtr = _descriptor_12.value
 	end
-	local _descriptor_13 = _decorator_9(ContainerRightToLeft, "explicitNotFlipped", {
-		value = ContainerRightToLeft.explicitNotFlipped,
+	local _descriptor_13 = _decorator_9(ContainerRightToLeft, "contentSizedParentsMatchLtr", {
+		value = ContainerRightToLeft.contentSizedParentsMatchLtr,
 	})
 	if _descriptor_13 then
-		ContainerRightToLeft.explicitNotFlipped = _descriptor_13.value
+		ContainerRightToLeft.contentSizedParentsMatchLtr = _descriptor_13.value
 	end
-	local _descriptor_14 = _decorator_8(ContainerRightToLeft, "explicitNotFlipped", {
-		value = ContainerRightToLeft.explicitNotFlipped,
+	local _descriptor_14 = _decorator_8(ContainerRightToLeft, "contentSizedParentsMatchLtr", {
+		value = ContainerRightToLeft.contentSizedParentsMatchLtr,
 	})
 	if _descriptor_14 then
-		ContainerRightToLeft.explicitNotFlipped = _descriptor_14.value
+		ContainerRightToLeft.contentSizedParentsMatchLtr = _descriptor_14.value
 	end
 	local _decorator_10 = Skip(not Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
-	local _decorator_11 = DisplayName("Under rtl the padding prop swaps its left and right sides")
-	local _descriptor_15 = Test(ContainerRightToLeft, "paddingSwaps", {
-		value = ContainerRightToLeft.paddingSwaps,
+	local _decorator_11 = DisplayName("Under rtl an explicit Position with AnchorPoint, or center, is physical and not flipped")
+	local _descriptor_15 = Test(ContainerRightToLeft, "explicitNotFlipped", {
+		value = ContainerRightToLeft.explicitNotFlipped,
 	})
 	if _descriptor_15 then
-		ContainerRightToLeft.paddingSwaps = _descriptor_15.value
+		ContainerRightToLeft.explicitNotFlipped = _descriptor_15.value
 	end
-	local _descriptor_16 = _decorator_11(ContainerRightToLeft, "paddingSwaps", {
-		value = ContainerRightToLeft.paddingSwaps,
+	local _descriptor_16 = _decorator_11(ContainerRightToLeft, "explicitNotFlipped", {
+		value = ContainerRightToLeft.explicitNotFlipped,
 	})
 	if _descriptor_16 then
-		ContainerRightToLeft.paddingSwaps = _descriptor_16.value
+		ContainerRightToLeft.explicitNotFlipped = _descriptor_16.value
 	end
-	local _descriptor_17 = _decorator_10(ContainerRightToLeft, "paddingSwaps", {
-		value = ContainerRightToLeft.paddingSwaps,
+	local _descriptor_17 = _decorator_10(ContainerRightToLeft, "explicitNotFlipped", {
+		value = ContainerRightToLeft.explicitNotFlipped,
 	})
 	if _descriptor_17 then
-		ContainerRightToLeft.paddingSwaps = _descriptor_17.value
+		ContainerRightToLeft.explicitNotFlipped = _descriptor_17.value
 	end
 	local _decorator_12 = Skip(not Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
-	local _decorator_13 = DisplayName("With mirror off under rtl left 8 stays 8px from the left edge")
-	local _descriptor_18 = Test(ContainerRightToLeft, "mirrorOffReverts", {
-		value = ContainerRightToLeft.mirrorOffReverts,
+	local _decorator_13 = DisplayName("Under rtl the padding prop swaps its left and right sides")
+	local _descriptor_18 = Test(ContainerRightToLeft, "paddingSwaps", {
+		value = ContainerRightToLeft.paddingSwaps,
 	})
 	if _descriptor_18 then
-		ContainerRightToLeft.mirrorOffReverts = _descriptor_18.value
+		ContainerRightToLeft.paddingSwaps = _descriptor_18.value
 	end
-	local _descriptor_19 = _decorator_13(ContainerRightToLeft, "mirrorOffReverts", {
-		value = ContainerRightToLeft.mirrorOffReverts,
+	local _descriptor_19 = _decorator_13(ContainerRightToLeft, "paddingSwaps", {
+		value = ContainerRightToLeft.paddingSwaps,
 	})
 	if _descriptor_19 then
-		ContainerRightToLeft.mirrorOffReverts = _descriptor_19.value
+		ContainerRightToLeft.paddingSwaps = _descriptor_19.value
 	end
-	local _descriptor_20 = _decorator_12(ContainerRightToLeft, "mirrorOffReverts", {
-		value = ContainerRightToLeft.mirrorOffReverts,
+	local _descriptor_20 = _decorator_12(ContainerRightToLeft, "paddingSwaps", {
+		value = ContainerRightToLeft.paddingSwaps,
 	})
 	if _descriptor_20 then
-		ContainerRightToLeft.mirrorOffReverts = _descriptor_20.value
+		ContainerRightToLeft.paddingSwaps = _descriptor_20.value
 	end
 	local _decorator_14 = Skip(not Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
-	local _decorator_15 = DisplayName("A nested ltr provider inside an rtl root keeps the default placement at the top left")
-	local _descriptor_21 = Test(ContainerRightToLeft, "nestedLtrRestores", {
-		value = ContainerRightToLeft.nestedLtrRestores,
+	local _decorator_15 = DisplayName("With mirror off under rtl left 8 stays 8px from the left edge")
+	local _descriptor_21 = Test(ContainerRightToLeft, "mirrorOffReverts", {
+		value = ContainerRightToLeft.mirrorOffReverts,
 	})
 	if _descriptor_21 then
-		ContainerRightToLeft.nestedLtrRestores = _descriptor_21.value
+		ContainerRightToLeft.mirrorOffReverts = _descriptor_21.value
 	end
-	local _descriptor_22 = _decorator_15(ContainerRightToLeft, "nestedLtrRestores", {
-		value = ContainerRightToLeft.nestedLtrRestores,
+	local _descriptor_22 = _decorator_15(ContainerRightToLeft, "mirrorOffReverts", {
+		value = ContainerRightToLeft.mirrorOffReverts,
 	})
 	if _descriptor_22 then
-		ContainerRightToLeft.nestedLtrRestores = _descriptor_22.value
+		ContainerRightToLeft.mirrorOffReverts = _descriptor_22.value
 	end
-	local _descriptor_23 = _decorator_14(ContainerRightToLeft, "nestedLtrRestores", {
-		value = ContainerRightToLeft.nestedLtrRestores,
+	local _descriptor_23 = _decorator_14(ContainerRightToLeft, "mirrorOffReverts", {
+		value = ContainerRightToLeft.mirrorOffReverts,
 	})
 	if _descriptor_23 then
-		ContainerRightToLeft.nestedLtrRestores = _descriptor_23.value
+		ContainerRightToLeft.mirrorOffReverts = _descriptor_23.value
+	end
+	local _decorator_16 = Skip(not Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	local _decorator_17 = DisplayName("A nested ltr provider inside an rtl root keeps the default placement at the top left")
+	local _descriptor_24 = Test(ContainerRightToLeft, "nestedLtrRestores", {
+		value = ContainerRightToLeft.nestedLtrRestores,
+	})
+	if _descriptor_24 then
+		ContainerRightToLeft.nestedLtrRestores = _descriptor_24.value
+	end
+	local _descriptor_25 = _decorator_17(ContainerRightToLeft, "nestedLtrRestores", {
+		value = ContainerRightToLeft.nestedLtrRestores,
+	})
+	if _descriptor_25 then
+		ContainerRightToLeft.nestedLtrRestores = _descriptor_25.value
+	end
+	local _descriptor_26 = _decorator_16(ContainerRightToLeft, "nestedLtrRestores", {
+		value = ContainerRightToLeft.nestedLtrRestores,
+	})
+	if _descriptor_26 then
+		ContainerRightToLeft.nestedLtrRestores = _descriptor_26.value
 	end
 	ContainerRightToLeft = Tag("Studio")(ContainerRightToLeft) or ContainerRightToLeft
 end
