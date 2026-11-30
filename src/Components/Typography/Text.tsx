@@ -1,4 +1,5 @@
 import React from "@rbxts/react";
+import { TextService } from "@rbxts/services";
 import { CleanThemeContext, useUiScale } from "../../Contexts";
 import { ElementHelper, SizeHelper, TextHelper, TypographyHelper, toDesignPixels, toScreenTextSizeRange } from "../../Helpers";
 import { TypographyOutline, TypographyStyle } from "../../Theme";
@@ -21,9 +22,40 @@ interface TextProps extends React.InstanceProps<TextLabel>, Pick<SizeElementProp
     maxTextSize?: number;
 }
 
-const SHRINK_SEARCH_STEPS = 24;
+const SHRINK_MEASURE_WIDTH = 100000;
+const SHRINK_MAX_CORRECTIONS = 4;
+const SHRINK_MAX_ROUNDS = 4;
+const SHRINK_MAX_VERIFICATIONS = 2;
 const SHRINK_FILL_TOLERANCE = 0.5;
 const SHRINK_SCALE_PRECISION = 0.001;
+const SHRINK_SCALE_EPSILON = 0.000001;
+
+function measureTextWidth(text: string, fontFace: Font, font: Enum.Font, size: number, richText: boolean): number | undefined {
+    const [measured, bounds] = pcall(() => {
+        const params = new Instance("GetTextBoundsParams");
+        params.Text = text;
+        params.Font = fontFace;
+        params.Size = size;
+        params.Width = SHRINK_MEASURE_WIDTH;
+        params.RichText = richText;
+
+        return TextService.GetTextBoundsAsync(params);
+    });
+
+    if (measured && typeIs(bounds, "Vector2"))
+        return bounds.X;
+
+    const [fallback, fallbackBounds] = pcall(() => TextService.GetTextSize(text, size, font, new Vector2(SHRINK_MEASURE_WIDTH, SHRINK_MEASURE_WIDTH)));
+
+    return fallback && typeIs(fallbackBounds, "Vector2") ? fallbackBounds.X : undefined;
+}
+
+function getShrinkEstimate(natural: number | undefined, available: number, minScale: number, current: number): number {
+    if (natural === undefined || natural <= 0)
+        return current;
+
+    return math.clamp(available / natural, minScale, 1);
+}
 
 function getContentWidth(parent: GuiBase2d, uiScale: number): number {
     const width = toDesignPixels(parent.AbsoluteSize.X, uiScale);
@@ -83,6 +115,16 @@ export const Text = React.forwardRef<TextLabel, TextProps>(
         const shrinkMinScale = math.clamp(props.shrinkMinScale ?? 0, 0, 1);
         const shrinkWidth = shrinkToFit && props.maxWidth !== undefined ? SizeHelper.toUDim(props.maxWidth).Offset : undefined;
 
+        const hasTextSizeConstraint = props.minTextSize !== undefined || props.maxTextSize !== undefined;
+        const minTextSize = math.clamp(props.minTextSize ?? 1, 1, 100);
+        const maxTextSize = math.clamp(props.maxTextSize ?? 100, minTextSize, 100);
+
+        const baseTextSize = TypographyHelper.toTextSize(style.size);
+        const designTextSize = baseTextSize !== undefined && hasTextSizeConstraint
+            ? math.clamp(baseTextSize, minTextSize, maxTextSize)
+            : baseTextSize;
+        const richText = props.RichText !== false;
+
         React.useEffect(() => {
             const root = rootRef.current;
 
@@ -91,37 +133,39 @@ export const Text = React.forwardRef<TextLabel, TextProps>(
                 return;
             }
 
-            let parentConnection: RBXScriptConnection | undefined;
+            let active = true;
+            let measured = false;
+            let natural: number | undefined;
+            let searchedAvailable: number | undefined;
             let searching = false;
-            let settledAvailable: number | undefined;
-            let settledScale: number | undefined;
-            let settledWidth: number | undefined;
+            let restart = false;
+            let verification = 0;
+            let parentConnection: RBXScriptConnection | undefined;
 
-            const update = () => {
-                if (searching)
-                    return;
+            const quantum = designTextSize !== undefined && designTextSize > 0 ? 1 / (designTextSize * uiScale) : 0;
 
-                if (!root.IsDescendantOf(game))
-                    return;
+            const writeScale = (scale: number) => {
+                if (math.abs(scale - shrinkScale.getValue()) > SHRINK_SCALE_EPSILON)
+                    setShrinkScale(scale);
+            };
 
-                const parent = root.Parent;
-                const available = shrinkWidth ?? (parent !== undefined && parent.IsA("GuiBase2d") ? getContentWidth(parent, uiScale) : undefined);
-                let scale = shrinkScale.getValue();
-                let width = toDesignPixels(root.AbsoluteSize.X, uiScale);
-
-                if (width <= 0 || available === undefined || available <= 0)
-                    return;
-
-                if (available === settledAvailable && scale === settledScale && width === settledWidth)
-                    return;
-
-                searching = true;
-
+            const search = (available: number) => {
+                const padding = root.FindFirstChildOfClass("UIPadding");
+                const extra = padding !== undefined ? padding.PaddingLeft.Offset + padding.PaddingRight.Offset : 0;
+                let scale = getShrinkEstimate(natural !== undefined ? natural + extra : undefined, available, shrinkMinScale, shrinkScale.getValue());
                 let fitScale: number | undefined;
                 let overflowScale: number | undefined;
+                let fits = true;
 
-                for (let step = 0; step < SHRINK_SEARCH_STEPS; step++) {
-                    const fits = width <= available;
+                for (let step = 0; step <= SHRINK_MAX_CORRECTIONS; step++) {
+                    writeScale(scale);
+
+                    const width = toDesignPixels(root.AbsoluteSize.X, uiScale);
+
+                    if (restart || !active || width <= 0)
+                        return;
+
+                    fits = width <= available;
 
                     if (fits) {
                         fitScale = fitScale === undefined ? scale : math.max(fitScale, scale);
@@ -135,34 +179,84 @@ export const Text = React.forwardRef<TextLabel, TextProps>(
                             break;
                     }
 
-                    let nextScale = width > 0 ? math.clamp(scale * available / width, shrinkMinScale, 1) : 1;
-                    const low = fitScale ?? shrinkMinScale;
-                    const high = overflowScale ?? 1;
-
-                    if ((fitScale !== undefined && nextScale <= fitScale) || (overflowScale !== undefined && nextScale >= overflowScale))
-                        nextScale = (low + high) / 2;
-
                     if (fitScale !== undefined && overflowScale !== undefined && overflowScale - fitScale <= SHRINK_SCALE_PRECISION)
                         break;
+
+                    let nextScale = scale * available / width;
+
+                    if (!fits)
+                        nextScale = math.min(nextScale, scale - quantum / 2);
+
+                    nextScale = math.clamp(nextScale, shrinkMinScale, 1);
+
+                    if ((fitScale !== undefined && nextScale <= fitScale) || (overflowScale !== undefined && nextScale >= overflowScale))
+                        nextScale = ((fitScale ?? shrinkMinScale) + (overflowScale ?? 1)) / 2;
 
                     if (math.abs(nextScale - scale) <= SHRINK_SCALE_PRECISION / 10)
                         break;
 
                     scale = nextScale;
-                    setShrinkScale(scale);
-                    width = toDesignPixels(root.AbsoluteSize.X, uiScale);
                 }
 
-                if (width > available && fitScale !== undefined && fitScale !== scale) {
-                    scale = fitScale;
-                    setShrinkScale(scale);
-                    width = toDesignPixels(root.AbsoluteSize.X, uiScale);
+                if (!fits && fitScale !== undefined)
+                    writeScale(fitScale);
+            };
+
+            const verify = (available: number) => {
+                verification += 1;
+                const id = verification;
+
+                task.spawn(() => {
+                    for (let check = 0; check < SHRINK_MAX_VERIFICATIONS; check++) {
+                        task.wait();
+
+                        if (!active || id !== verification || !root.IsDescendantOf(game))
+                            return;
+
+                        const scale = shrinkScale.getValue();
+                        const width = toDesignPixels(root.AbsoluteSize.X, uiScale);
+
+                        if (!active || id !== verification || width <= 0 || width <= available || scale <= shrinkMinScale)
+                            return;
+
+                        writeScale(math.clamp(math.min(scale * available / width, scale - math.max(quantum / 2, SHRINK_SCALE_PRECISION)), shrinkMinScale, 1));
+                    }
+                });
+            };
+
+            const update = () => {
+                if (!active || !measured)
+                    return;
+
+                if (!root.IsDescendantOf(game))
+                    return;
+
+                const parent = root.Parent;
+                const available = shrinkWidth ?? (parent !== undefined && parent.IsA("GuiBase2d") ? getContentWidth(parent, uiScale) : undefined);
+
+                if (available === undefined || available <= 0 || available === searchedAvailable)
+                    return;
+
+                searchedAvailable = available;
+
+                if (searching) {
+                    restart = true;
+                    return;
                 }
 
-                settledAvailable = available;
-                settledScale = scale;
-                settledWidth = width;
+                searching = true;
+
+                for (let round = 0; round < SHRINK_MAX_ROUNDS; round++) {
+                    restart = false;
+                    search(searchedAvailable);
+
+                    if (!restart || !active)
+                        break;
+                }
+
+                restart = false;
                 searching = false;
+                verify(searchedAvailable);
             };
 
             const bindParent = () => {
@@ -178,15 +272,50 @@ export const Text = React.forwardRef<TextLabel, TextProps>(
 
             bindParent();
 
-            const sizeConnection = root.GetPropertyChangedSignal("AbsoluteSize").Connect(update);
             const ancestryConnection = root.AncestryChanged.Connect(bindParent);
 
+            const fontFace = TypographyHelper.toFontFace(style.font, weight);
+
+            task.spawn(() => {
+                let width: number | undefined;
+
+                if (designTextSize === undefined) {
+                    width = undefined;
+                } else if (characters !== undefined && letterSpacing !== undefined) {
+                    const widths = new Map<string, number | undefined>();
+                    width = letterSpacing * (characters.size() - 1);
+
+                    for (const character of characters) {
+                        if (!widths.has(character))
+                            widths.set(character, measureTextWidth(character, fontFace, style.font, designTextSize, false));
+
+                        const characterWidth = widths.get(character);
+
+                        if (characterWidth === undefined || !active) {
+                            width = undefined;
+                            break;
+                        }
+
+                        width += characterWidth;
+                    }
+                } else {
+                    width = measureTextWidth(props.text, fontFace, style.font, designTextSize, richText);
+                }
+
+                if (!active)
+                    return;
+
+                natural = width;
+                measured = true;
+                update();
+            });
+
             return () => {
-                sizeConnection.Disconnect();
+                active = false;
                 ancestryConnection.Disconnect();
                 parentConnection?.Disconnect();
             };
-        }, [shrinkToFit, letterSpaced, shrinkWidth, shrinkMinScale, uiScale]);
+        }, [shrinkToFit, letterSpaced, shrinkWidth, shrinkMinScale, uiScale, props.text, style.font, weight, designTextSize, richText, letterSpacing]);
 
         const sizeConstraint = SizeHelper.GetSizeConstraint({
             minWidth: props.minWidth,
@@ -198,9 +327,6 @@ export const Text = React.forwardRef<TextLabel, TextProps>(
         const outlineProp = typeIs(props.outline, "table") ? props.outline as TypographyOutline : undefined;
         const hasOutline = props.outline !== false && (props.outline !== undefined || style.outline !== undefined);
 
-        const hasTextSizeConstraint = props.minTextSize !== undefined || props.maxTextSize !== undefined;
-        const minTextSize = math.clamp(props.minTextSize ?? 1, 1, 100);
-        const maxTextSize = math.clamp(props.maxTextSize ?? 100, minTextSize, 100);
         const pinsTextSize = usePreferredTextSizePin(
             style.size,
             props.TextScaled,

@@ -1,6 +1,7 @@
 -- Compiled with roblox-ts v3.0.0
 local TS = _G[script]
 local React = TS.import(script, TS.getModule(script, "@rbxts", "react"))
+local TextService = TS.import(script, TS.getModule(script, "@rbxts", "services")).TextService
 local _Contexts = TS.import(script, script.Parent.Parent.Parent, "Contexts")
 local CleanThemeContext = _Contexts.CleanThemeContext
 local useUiScale = _Contexts.useUiScale
@@ -14,9 +15,37 @@ local toScreenTextSizeRange = _Helpers.toScreenTextSizeRange
 local _PinTextSize_preferred = TS.import(script, script.Parent, "PinTextSize.preferred")
 local PreferredTextSizePin = _PinTextSize_preferred.PreferredTextSizePin
 local usePreferredTextSizePin = _PinTextSize_preferred.usePreferredTextSizePin
-local SHRINK_SEARCH_STEPS = 24
+local SHRINK_MEASURE_WIDTH = 100000
+local SHRINK_MAX_CORRECTIONS = 4
+local SHRINK_MAX_ROUNDS = 4
+local SHRINK_MAX_VERIFICATIONS = 2
 local SHRINK_FILL_TOLERANCE = 0.5
 local SHRINK_SCALE_PRECISION = 0.001
+local SHRINK_SCALE_EPSILON = 0.000001
+local function measureTextWidth(text, fontFace, font, size, richText)
+	local measured, bounds = pcall(function()
+		local params = Instance.new("GetTextBoundsParams")
+		params.Text = text
+		params.Font = fontFace
+		params.Size = size
+		params.Width = SHRINK_MEASURE_WIDTH
+		params.RichText = richText
+		return TextService:GetTextBoundsAsync(params)
+	end)
+	if measured and typeof(bounds) == "Vector2" then
+		return bounds.X
+	end
+	local fallback, fallbackBounds = pcall(function()
+		return TextService:GetTextSize(text, size, font, Vector2.new(SHRINK_MEASURE_WIDTH, SHRINK_MEASURE_WIDTH))
+	end)
+	return if fallback and typeof(fallbackBounds) == "Vector2" then fallbackBounds.X else nil
+end
+local function getShrinkEstimate(natural, available, minScale, current)
+	if natural == nil or natural <= 0 then
+		return current
+	end
+	return math.clamp(available / natural, minScale, 1)
+end
 local function getContentWidth(parent, uiScale)
 	local width = toDesignPixels(parent.AbsoluteSize.X, uiScale)
 	local padding = parent:FindFirstChildOfClass("UIPadding")
@@ -55,43 +84,54 @@ local Text = React.forwardRef(function(props, ref)
 	end
 	local shrinkMinScale = math.clamp(_condition_1, 0, 1)
 	local shrinkWidth = if shrinkToFit and props.maxWidth ~= nil then SizeHelper:toUDim(props.maxWidth).Offset else nil
+	local hasTextSizeConstraint = props.minTextSize ~= nil or props.maxTextSize ~= nil
+	local _condition_2 = props.minTextSize
+	if _condition_2 == nil then
+		_condition_2 = 1
+	end
+	local minTextSize = math.clamp(_condition_2, 1, 100)
+	local _condition_3 = props.maxTextSize
+	if _condition_3 == nil then
+		_condition_3 = 100
+	end
+	local maxTextSize = math.clamp(_condition_3, minTextSize, 100)
+	local baseTextSize = TypographyHelper:toTextSize(style.size)
+	local designTextSize = if baseTextSize ~= nil and hasTextSizeConstraint then math.clamp(baseTextSize, minTextSize, maxTextSize) else baseTextSize
+	local richText = props.RichText ~= false
 	React.useEffect(function()
 		local root = rootRef.current
 		if not shrinkToFit or root == nil then
 			setShrinkScale(1)
 			return nil
 		end
-		local parentConnection
+		local active = true
+		local measured = false
+		local natural
+		local searchedAvailable
 		local searching = false
-		local settledAvailable
-		local settledScale
-		local settledWidth
-		local update = function()
-			if searching then
-				return nil
+		local restart = false
+		local verification = 0
+		local parentConnection
+		local quantum = if designTextSize ~= nil and designTextSize > 0 then 1 / (designTextSize * uiScale) else 0
+		local writeScale = function(scale)
+			if math.abs(scale - shrinkScale:getValue()) > SHRINK_SCALE_EPSILON then
+				setShrinkScale(scale)
 			end
-			if not root:IsDescendantOf(game) then
-				return nil
-			end
-			local parent = root.Parent
-			local _condition_2 = shrinkWidth
-			if _condition_2 == nil then
-				_condition_2 = (if parent ~= nil and parent:IsA("GuiBase2d") then getContentWidth(parent, uiScale) else nil)
-			end
-			local available = _condition_2
-			local scale = shrinkScale:getValue()
-			local width = toDesignPixels(root.AbsoluteSize.X, uiScale)
-			if width <= 0 or available == nil or available <= 0 then
-				return nil
-			end
-			if available == settledAvailable and scale == settledScale and width == settledWidth then
-				return nil
-			end
-			searching = true
+		end
+		local search = function(available)
+			local padding = root:FindFirstChildOfClass("UIPadding")
+			local extra = if padding ~= nil then padding.PaddingLeft.Offset + padding.PaddingRight.Offset else 0
+			local scale = getShrinkEstimate(if natural ~= nil then natural + extra else nil, available, shrinkMinScale, shrinkScale:getValue())
 			local fitScale
 			local overflowScale
-			for step = 0, SHRINK_SEARCH_STEPS - 1 do
-				local fits = width <= available
+			local fits = true
+			for step = 0, SHRINK_MAX_CORRECTIONS do
+				writeScale(scale)
+				local width = toDesignPixels(root.AbsoluteSize.X, uiScale)
+				if restart or not active or width <= 0 then
+					return nil
+				end
+				fits = width <= available
 				if fits then
 					fitScale = if fitScale == nil then scale else math.max(fitScale, scale)
 					if scale >= 1 or available - width <= SHRINK_FILL_TOLERANCE then
@@ -103,39 +143,84 @@ local Text = React.forwardRef(function(props, ref)
 						break
 					end
 				end
-				local nextScale = if width > 0 then math.clamp(scale * available / width, shrinkMinScale, 1) else 1
-				local _condition_3 = fitScale
-				if _condition_3 == nil then
-					_condition_3 = shrinkMinScale
-				end
-				local low = _condition_3
-				local _condition_4 = overflowScale
-				if _condition_4 == nil then
-					_condition_4 = 1
-				end
-				local high = _condition_4
-				if (fitScale ~= nil and nextScale <= fitScale) or (overflowScale ~= nil and nextScale >= overflowScale) then
-					nextScale = (low + high) / 2
-				end
 				if fitScale ~= nil and overflowScale ~= nil and overflowScale - fitScale <= SHRINK_SCALE_PRECISION then
 					break
+				end
+				local nextScale = scale * available / width
+				if not fits then
+					nextScale = math.min(nextScale, scale - quantum / 2)
+				end
+				nextScale = math.clamp(nextScale, shrinkMinScale, 1)
+				if (fitScale ~= nil and nextScale <= fitScale) or (overflowScale ~= nil and nextScale >= overflowScale) then
+					local _condition_4 = fitScale
+					if _condition_4 == nil then
+						_condition_4 = shrinkMinScale
+					end
+					local _condition_5 = overflowScale
+					if _condition_5 == nil then
+						_condition_5 = 1
+					end
+					nextScale = (_condition_4 + _condition_5) / 2
 				end
 				if math.abs(nextScale - scale) <= SHRINK_SCALE_PRECISION / 10 then
 					break
 				end
 				scale = nextScale
-				setShrinkScale(scale)
-				width = toDesignPixels(root.AbsoluteSize.X, uiScale)
 			end
-			if width > available and fitScale ~= nil and fitScale ~= scale then
-				scale = fitScale
-				setShrinkScale(scale)
-				width = toDesignPixels(root.AbsoluteSize.X, uiScale)
+			if not fits and fitScale ~= nil then
+				writeScale(fitScale)
 			end
-			settledAvailable = available
-			settledScale = scale
-			settledWidth = width
+		end
+		local verify = function(available)
+			verification += 1
+			local id = verification
+			task.spawn(function()
+				for check = 0, SHRINK_MAX_VERIFICATIONS - 1 do
+					task.wait()
+					if not active or id ~= verification or not root:IsDescendantOf(game) then
+						return nil
+					end
+					local scale = shrinkScale:getValue()
+					local width = toDesignPixels(root.AbsoluteSize.X, uiScale)
+					if not active or id ~= verification or width <= 0 or width <= available or scale <= shrinkMinScale then
+						return nil
+					end
+					writeScale(math.clamp(math.min(scale * available / width, scale - math.max(quantum / 2, SHRINK_SCALE_PRECISION)), shrinkMinScale, 1))
+				end
+			end)
+		end
+		local update = function()
+			if not active or not measured then
+				return nil
+			end
+			if not root:IsDescendantOf(game) then
+				return nil
+			end
+			local parent = root.Parent
+			local _condition_4 = shrinkWidth
+			if _condition_4 == nil then
+				_condition_4 = (if parent ~= nil and parent:IsA("GuiBase2d") then getContentWidth(parent, uiScale) else nil)
+			end
+			local available = _condition_4
+			if available == nil or available <= 0 or available == searchedAvailable then
+				return nil
+			end
+			searchedAvailable = available
+			if searching then
+				restart = true
+				return nil
+			end
+			searching = true
+			for round = 0, SHRINK_MAX_ROUNDS - 1 do
+				restart = false
+				search(searchedAvailable)
+				if not restart or not active then
+					break
+				end
+			end
+			restart = false
 			searching = false
+			verify(searchedAvailable)
 		end
 		local bindParent = function()
 			local _result = parentConnection
@@ -150,17 +235,46 @@ local Text = React.forwardRef(function(props, ref)
 			update()
 		end
 		bindParent()
-		local sizeConnection = root:GetPropertyChangedSignal("AbsoluteSize"):Connect(update)
 		local ancestryConnection = root.AncestryChanged:Connect(bindParent)
+		local fontFace = TypographyHelper:toFontFace(style.font, weight)
+		task.spawn(function()
+			local width
+			if designTextSize == nil then
+				width = nil
+			elseif characters ~= nil and letterSpacing ~= nil then
+				local widths = {}
+				width = letterSpacing * (#characters - 1)
+				for _, character in characters do
+					if not (widths[character] ~= nil) then
+						local _arg1 = measureTextWidth(character, fontFace, style.font, designTextSize, false)
+						widths[character] = _arg1
+					end
+					local characterWidth = widths[character]
+					if characterWidth == nil or not active then
+						width = nil
+						break
+					end
+					width += characterWidth
+				end
+			else
+				width = measureTextWidth(props.text, fontFace, style.font, designTextSize, richText)
+			end
+			if not active then
+				return nil
+			end
+			natural = width
+			measured = true
+			update()
+		end)
 		return function()
-			sizeConnection:Disconnect()
+			active = false
 			ancestryConnection:Disconnect()
 			local _result = parentConnection
 			if _result ~= nil then
 				_result:Disconnect()
 			end
 		end
-	end, { shrinkToFit, letterSpaced, shrinkWidth, shrinkMinScale, uiScale })
+	end, { shrinkToFit, letterSpaced, shrinkWidth, shrinkMinScale, uiScale, props.text, style.font, weight, designTextSize, richText, letterSpacing })
 	local sizeConstraint = SizeHelper:GetSizeConstraint({
 		minWidth = props.minWidth,
 		maxWidth = if shrinkToFit then nil else props.maxWidth,
@@ -170,17 +284,6 @@ local Text = React.forwardRef(function(props, ref)
 	local _outline = props.outline
 	local outlineProp = if type(_outline) == "table" then props.outline else nil
 	local hasOutline = props.outline ~= false and (props.outline ~= nil or style.outline ~= nil)
-	local hasTextSizeConstraint = props.minTextSize ~= nil or props.maxTextSize ~= nil
-	local _condition_2 = props.minTextSize
-	if _condition_2 == nil then
-		_condition_2 = 1
-	end
-	local minTextSize = math.clamp(_condition_2, 1, 100)
-	local _condition_3 = props.maxTextSize
-	if _condition_3 == nil then
-		_condition_3 = 100
-	end
-	local maxTextSize = math.clamp(_condition_3, minTextSize, 100)
 	local pinsTextSize = usePreferredTextSizePin(style.size, props.TextScaled, if hasTextSizeConstraint then minTextSize else nil, if hasTextSizeConstraint then maxTextSize else nil) ~= nil
 	local textSizeRange = toScreenTextSizeRange(minTextSize, maxTextSize, uiScale)
 	local shrunkTextSizeRange = if shrinkToFit then shrinkScale:map(function(scale)

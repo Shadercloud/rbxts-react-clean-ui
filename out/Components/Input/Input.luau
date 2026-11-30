@@ -48,6 +48,10 @@ local function Input(props)
 		_condition = sourceText
 	end
 	local displayText = _condition
+	local writtenText = useRef()
+	if not focusedRef.current and heldText.current == nil then
+		writtenText.current = displayText
+	end
 	local inputTheme = theme.components.input
 	local stateStyle = resolveFieldStateStyle(inputTheme.states, resolveFieldState(props.disabled, focused, hovered))
 	local _condition_1 = stateStyle.borderThickness
@@ -92,6 +96,7 @@ local function Input(props)
 			return nil
 		end
 		heldText.current = nil
+		writtenText.current = sourceText
 		if textBox.Text ~= sourceText then
 			textBox.Text = sourceText
 		end
@@ -170,6 +175,7 @@ local function Input(props)
 	end
 	_object.Focused = function(rbx)
 		focusedRef.current = true
+		writtenText.current = nil
 		heldText.current = displayText
 		table.clear(reportedTexts.current)
 		setFocused(true)
@@ -184,8 +190,9 @@ local function Input(props)
 	_object.FocusLost = function(rbx, enterPressed, inputThatCausedFocusLoss)
 		local clampedText = resolveClampedText(props.validation, rbx.Text, props.min, props.max)
 		if clampedText ~= nil then
-			ref.current.Text = clampedText
 			lastValidText.current = clampedText
+			writtenText.current = clampedText
+			ref.current.Text = clampedText
 			reportedTexts.current[clampedText] = true
 			setValue(clampedText)
 			local _result = props.onChange
@@ -217,20 +224,23 @@ local function Input(props)
 			ref.current.Text = resolved
 			return nil
 		end
+		local userEdit = if focusedRef.current then rbx.Text ~= lastValidText.current else rbx.Text ~= writtenText.current
 		lastValidText.current = rbx.Text
-		local _current = reportedTexts.current
-		local _text = rbx.Text
-		_current[_text] = true
 		setValue(rbx.Text)
-		local _result = props.onChange
-		if _result ~= nil then
-			_result(rbx.Text)
+		if userEdit then
+			local _current = reportedTexts.current
+			local _text = rbx.Text
+			_current[_text] = true
+			local _result = props.onChange
+			if _result ~= nil then
+				_result(rbx.Text)
+			end
 		end
-		local _result_1 = props.Change
-		if _result_1 ~= nil then
-			_result_1 = _result_1.Text
-			if _result_1 ~= nil then
-				_result_1(rbx)
+		local _result = props.Change
+		if _result ~= nil then
+			_result = _result.Text
+			if _result ~= nil then
+				_result(rbx)
 			end
 		end
 	end

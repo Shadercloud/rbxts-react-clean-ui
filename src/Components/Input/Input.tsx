@@ -42,6 +42,11 @@ export function Input(props: InputProps) {
 
     const sourceText = props.controlled ? props.value : value;
     const displayText = heldText.current ?? sourceText;
+    const writtenText = useRef<string>();
+
+    if (!focusedRef.current && heldText.current === undefined) {
+        writtenText.current = displayText;
+    }
 
     const inputTheme = theme.components.input;
     const stateStyle = resolveFieldStateStyle(inputTheme.states, resolveFieldState(props.disabled, focused, hovered));
@@ -97,6 +102,8 @@ export function Input(props: InputProps) {
         }
 
         heldText.current = undefined;
+
+        writtenText.current = sourceText;
 
         if (textBox.Text !== sourceText) {
             textBox.Text = sourceText;
@@ -162,6 +169,7 @@ export function Input(props: InputProps) {
                             ...props.Event,
                             Focused: (rbx) => {
                                 focusedRef.current = true;
+                                writtenText.current = undefined;
                                 heldText.current = displayText;
                                 reportedTexts.current.clear();
                                 setFocused(true);
@@ -172,8 +180,9 @@ export function Input(props: InputProps) {
                                 const clampedText = resolveClampedText(props.validation, rbx.Text, props.min, props.max);
 
                                 if (clampedText !== undefined) {
-                                    ref.current!.Text = clampedText;
                                     lastValidText.current = clampedText;
+                                    writtenText.current = clampedText;
+                                    ref.current!.Text = clampedText;
                                     reportedTexts.current.add(clampedText);
                                     setValue(clampedText);
                                     props.onChange?.(clampedText);
@@ -196,10 +205,17 @@ export function Input(props: InputProps) {
                                     return;
                                 }
 
+                                const userEdit = focusedRef.current
+                                    ? rbx.Text !== lastValidText.current
+                                    : rbx.Text !== writtenText.current;
+
                                 lastValidText.current = rbx.Text;
-                                reportedTexts.current.add(rbx.Text);
                                 setValue(rbx.Text)
-                                props.onChange?.(rbx.Text)
+
+                                if (userEdit) {
+                                    reportedTexts.current.add(rbx.Text);
+                                    props.onChange?.(rbx.Text)
+                                }
 
                                 props.Change?.Text?.(rbx);
                             },

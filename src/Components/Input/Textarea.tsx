@@ -81,6 +81,11 @@ export const Textarea = React.forwardRef<TextBox, TextareaProps>((props, forward
 
     const sourceText = props.controlled ? props.value : value;
     const displayText = heldText.current ?? sourceText;
+    const writtenText = useRef<string>();
+
+    if (!focusedRef.current) {
+        writtenText.current = displayText;
+    }
 
     const inputTheme = theme.components.input;
     const textareaTheme = theme.components.textarea;
@@ -416,6 +421,8 @@ export const Textarea = React.forwardRef<TextBox, TextareaProps>((props, forward
 
         heldText.current = undefined;
 
+        writtenText.current = sourceText;
+
         if (textBox.Text !== sourceText) {
             textBox.Text = sourceText;
         }
@@ -590,6 +597,7 @@ export const Textarea = React.forwardRef<TextBox, TextareaProps>((props, forward
                         ...props.Event,
                         Focused: (rbx) => {
                             focusedRef.current = true;
+                            writtenText.current = undefined;
                             heldText.current = displayText;
                             reportedTexts.current.clear();
                             setFocused(true);
@@ -622,9 +630,13 @@ export const Textarea = React.forwardRef<TextBox, TextareaProps>((props, forward
                             }
 
                             measureText(rbx.Text);
-                            reportedTexts.current.add(rbx.Text);
                             setValue(rbx.Text);
-                            props.onChange?.(rbx.Text);
+
+                            if (focusedRef.current || rbx.Text !== writtenText.current) {
+                                reportedTexts.current.add(rbx.Text);
+                                props.onChange?.(rbx.Text);
+                            }
+
                             followCaretRef.current();
 
                             props.Change?.Text?.(rbx);

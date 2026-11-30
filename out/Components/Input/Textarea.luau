@@ -85,6 +85,10 @@ local Textarea = React.forwardRef(function(props, forwardedRef)
 		_condition = sourceText
 	end
 	local displayText = _condition
+	local writtenText = useRef()
+	if not focusedRef.current then
+		writtenText.current = displayText
+	end
 	local inputTheme = theme.components.input
 	local textareaTheme = theme.components.textarea
 	local stateStyle = resolveFieldStateStyle(inputTheme.states, resolveFieldState(props.disabled, focused, hovered))
@@ -458,6 +462,7 @@ local Textarea = React.forwardRef(function(props, forwardedRef)
 			return nil
 		end
 		heldText.current = nil
+		writtenText.current = sourceText
 		if textBox.Text ~= sourceText then
 			textBox.Text = sourceText
 		end
@@ -594,6 +599,7 @@ local Textarea = React.forwardRef(function(props, forwardedRef)
 	end
 	_object_1.Focused = function(rbx)
 		focusedRef.current = true
+		writtenText.current = nil
 		heldText.current = displayText
 		table.clear(reportedTexts.current)
 		setFocused(true)
@@ -644,20 +650,22 @@ local Textarea = React.forwardRef(function(props, forwardedRef)
 			end
 		end
 		measureText(rbx.Text)
-		local _current = reportedTexts.current
-		local _text = rbx.Text
-		_current[_text] = true
 		setValue(rbx.Text)
-		local _result_3 = props.onChange
-		if _result_3 ~= nil then
-			_result_3(rbx.Text)
+		if focusedRef.current or rbx.Text ~= writtenText.current then
+			local _current = reportedTexts.current
+			local _text = rbx.Text
+			_current[_text] = true
+			local _result_3 = props.onChange
+			if _result_3 ~= nil then
+				_result_3(rbx.Text)
+			end
 		end
 		followCaretRef.current()
-		local _result_4 = props.Change
-		if _result_4 ~= nil then
-			_result_4 = _result_4.Text
-			if _result_4 ~= nil then
-				_result_4(rbx)
+		local _result_3 = props.Change
+		if _result_3 ~= nil then
+			_result_3 = _result_3.Text
+			if _result_3 ~= nil then
+				_result_3(rbx)
 			end
 		end
 	end

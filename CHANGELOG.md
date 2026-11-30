@@ -1,5 +1,28 @@
 # Changelog
 
+## 2.5.2
+
+### Fixes
+
+- **Text: `shrinkToFit` no longer hits "Maximum event re-entrancy depth exceeded for Object.AbsoluteSizeChanged".** The fit search listened to the text's own `AbsoluteSize`, so each trial scale it wrote queued another search. Under Deferred signals (Roblox's default) those queued events ran after the re-entry guard was released and read stale widths, so the searches never settled, and an `AutomaticSize` parent spread the loop to every `shrinkToFit` sibling. A search now runs only when the available width (parent content width, or `maxWidth`) changes, or when the text, font, weight, size, min/max text size, `letterSpacing`, `RichText`, UI scale or `shrinkMinScale` changes. The text's own size changes no longer start one, so its writes can't loop under Immediate or Deferred signals.
+- **Each fit does a bounded amount of work.** The first trial comes from a `TextService` width estimate, the search makes at most 5 trial writes, and a check on the following frames (at most 2) steps the scale down if the rendered text still overflows. It never steps back up from its own check.
+- **Textarea: `onChange` no longer fires on mount under Deferred signals.** Under Deferred signals (Roblox's default), the `Text` change from the mount value is queued and runs after the `Change.Text` listener is connected, so it reached `onChange` as if the user had typed. The Textarea now keeps the last text it wrote to the box. While the box isn't focused, a `Text` change that matches that text isn't reported. Typed edits always report, and the `maxLength` trim works as before.
+- **Input: `onChange` no longer fires on mount under Deferred signals, and no longer reports the same value twice.** `<Input>` had the same cause as the Textarea. It now skips its own writes the same way: while unfocused, a `Text` change matching the text it last wrote isn't reported, and while focused, a change matching the last accepted text isn't reported. What validation accepts or rejects is unchanged.
+
+### Behaviour changes
+
+- Fits are kept within 0.5px of the available width, as before. When the follow-up check has to step down, the text can end up to about one text-size step narrower than the largest fit.
+- The first fit waits for the `TextService` measurement. This normally finishes in the same frame but can take longer while a font loads, and until then the text stays at scale 1. When a correction is needed, it lands 1–2 frames later.
+- A size change of the text itself, for example a `UIPadding` child edited after mount, no longer triggers a re-fit by itself. It is picked up on the next change of any input listed above.
+- Props are unchanged: `shrinkToFit`, `shrinkMinScale`, and `maxWidth` as the shrink width. As in 2.0.4, there is still no work after unmount, and the forwarded ref is still assigned on the letter-spaced path.
+- **Textarea: `onChange` now reports only the user's edits, under both signal modes.** Before, a controlled `value` update and the sync after blur each fired `onChange` once, as an echo of the component writing `Text`. They no longer do. Writing `TextBox.Text` through the forwarded ref while unfocused still fires `onChange` unless the text equals the current value.
+- **Input: `onChange` now reports only the user's edits, under both signal modes.**
+  - A controlled `value` update while unfocused, and the sync after blur, no longer fire it.
+  - A rejected keystroke reports nothing. Before, the revert reported the last valid text again.
+  - The `min`/`max` clamp on blur is reported once, with the clamped text, instead of twice.
+  - An invalid controlled `value` is still reverted and reported once, so the parent learns it was rejected.
+  - If the parent changes `value` while the box is focused and the user then types a rejected character, the box's last valid text is no longer reported back. The box shows the parent's value on blur.
+
 ## 2.5.1
 
 ### Fixes
