@@ -1,5 +1,5 @@
 import { ScaleSize, ScaleSizes } from "../Interfaces";
-import { TypographyStyle, ScaledTypographyStyle, ThemeTemplate } from "../Theme";
+import { ThemeFont, TypographyStyle, ScaledTypographyStyle, ThemeTemplate } from "../Theme";
 
 export class TypographyHelper {
     public static getTypography(
@@ -26,6 +26,10 @@ export class TypographyHelper {
                 ...typography,
                 ...componentTypography,
             };
+
+            if (componentTypography.font !== undefined && componentTypography.fontFace === undefined) {
+                typography.fontFace = undefined;
+            }
         }
 
         return typography;
@@ -74,7 +78,11 @@ export class TypographyHelper {
         return digits !== undefined ? tonumber(digits) : undefined;
     }
 
-    public static toFontFace(font: Enum.Font, weight?: Enum.FontWeight, style?: Enum.FontStyle): Font {
+    public static toFontFace(font: ThemeFont, weight?: Enum.FontWeight, style?: Enum.FontStyle): Font {
+        if (typeIs(font, "Font")) {
+            return new Font(font.Family, weight ?? font.Weight, style ?? font.Style);
+        }
+
         const resolvedWeight = weight ?? Enum.FontWeight.Regular;
         const resolvedStyle = style ?? Enum.FontStyle.Normal;
         const [success, family] = pcall(() => Font.fromEnum(font).Family);

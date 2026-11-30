@@ -355,6 +355,7 @@ export const DefaultTheme: ThemeTemplate = {
             borderColor: Color3.fromHex("#D9DEE8"),
             borderThickness: 1,
             cornerRadius: 8,
+            disabledTransparency: 0.5,
             spacing: {
                 xs: 1,
                 sm: 2,

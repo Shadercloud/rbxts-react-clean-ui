@@ -6,7 +6,7 @@ import { Text } from "../Typography";
 import { CssHelper, SpacingHelper, TypographyHelper } from "../../Helpers";
 import { ScaleSize } from "../../Interfaces";
 
-type PieLabel = {
+export type PieLabel = {
     text?: string;
     spacing?: ScaleSize | "None";
     content?: React.ReactNode;
@@ -14,18 +14,19 @@ type PieLabel = {
     BorderColor3?: Color3;
 }
 
-type PieValue = {
+export type PieValue = {
     value: number;
     color?: Color3;
     label?: string | PieLabel;
 };
 
-interface PieProps {
+export interface PieProps {
     key?: string;
     name?: string;
     values: PieValue[];
     ['label-distance']?: number;
     ['label-hover']?: boolean;
+    ['label-hidden']?: boolean;
     ['Label-hidden']?: boolean;
     ['label-spacing']?: ScaleSize | "None";
     ['hover-darken']?: number;
@@ -120,7 +121,11 @@ export function Pie(props: PieProps) {
     let section: Section = "Top";
     let sectionRemaining: number = 1;
     let totalPercent = 0
+    const hasTotal = totalValue > 0;
+    const labelsHidden = props['label-hidden'] ?? props['Label-hidden'] ?? false;
     props.values.forEach((v: PieValue, index: number) => {
+        if (!hasTotal) return;
+
         const percent = v.value / totalValue;
 
         totalPercent += (percent / 2)
@@ -140,7 +145,7 @@ export function Pie(props: PieProps) {
                 segments.push(<Segment section={section} color={color} fill={-sectionRemaining} />);
             sectionRemaining = 1 + sectionRemaining;
         }
-        if (!props["Label-hidden"] && v.label !== undefined && v.label !== "" && (!props["label-hover"] || state.hover === index)) {
+        if (!labelsHidden && v.label !== undefined && v.label !== "" && (!props["label-hover"] || state.hover === index)) {
             const label = v.label;
             const isTextLabel = typeIs(label, "string") || label.text !== undefined;
 
@@ -302,6 +307,11 @@ export function Pie(props: PieProps) {
 
                         let normalized = angle / (math.pi * 2);
                         normalized = (normalized + 0.5) % 1;
+
+                        if (!hasTotal) {
+                            changeHover(-1)
+                            return;
+                        }
 
                         let running = 0;
 

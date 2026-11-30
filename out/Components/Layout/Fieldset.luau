@@ -27,6 +27,9 @@ local function FieldsetLabel(props)
 		AutomaticSize = Enum.AutomaticSize.XY,
 		Event = {
 			Activated = function()
+				if context.disabled then
+					return nil
+				end
 				context.labelActivated:Fire()
 			end,
 		},

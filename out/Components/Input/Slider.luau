@@ -1,6 +1,7 @@
 -- Compiled with roblox-ts v3.0.0
 local TS = _G[script]
 local React = TS.import(script, TS.getModule(script, "@rbxts", "react"))
+local GroupContext = TS.import(script, script.Parent.Parent, "Layout").GroupContext
 local CustomInputService = TS.import(script, script.Parent.Parent.Parent, "Helpers").CustomInputService
 local CleanThemeContext = TS.import(script, script.Parent.Parent.Parent, "Contexts").CleanThemeContext
 local SizeHelper = TS.import(script, script.Parent.Parent.Parent, "Helpers").SizeHelper
@@ -8,6 +9,22 @@ local BoxShadow = TS.import(script, script.Parent.Parent, "Decorator").BoxShadow
 local Slider = React.forwardRef(function(props, ref)
 	local rootTheme = React.useContext(CleanThemeContext)
 	local theme = rootTheme.components.slider
+	local group = React.useContext(GroupContext)
+	local _result
+	if props.group == true then
+		local _result_1 = group
+		if _result_1 ~= nil then
+			_result_1 = _result_1.size.X
+		end
+		local _condition = _result_1
+		if _condition == nil then
+			_condition = 0
+		end
+		_result = _condition
+	else
+		_result = 0
+	end
+	local groupWidth = _result
 	local containerRef = React.useRef()
 	local isDraggingRef = React.useRef(false)
 	local activeHandleRef = React.useRef()
@@ -34,30 +51,30 @@ local Slider = React.forwardRef(function(props, ref)
 		if props.controlled then
 			if props.range then
 				local _value = props.value
-				local _result
+				local _result_1
 				if typeof(_value) == "Vector2" then
-					_result = props.value
+					_result_1 = props.value
 				else
 					local _condition = props["min-value"]
 					if _condition == nil then
 						_condition = 0
 					end
-					_result = Vector2.new(_condition, props["max-value"])
+					_result_1 = Vector2.new(_condition, props["max-value"])
 				end
-				return _result
+				return _result_1
 			end
 			local _value = props.value
-			local _result
+			local _result_1
 			if type(_value) == "number" then
-				_result = props.value
+				_result_1 = props.value
 			else
 				local _condition = props["min-value"]
 				if _condition == nil then
 					_condition = 0
 				end
-				_result = _condition
+				_result_1 = _condition
 			end
-			return _result
+			return _result_1
 		end
 		return value
 	end, { props.controlled, props.range, props.value, props["min-value"], props["max-value"], value })
@@ -109,17 +126,17 @@ local Slider = React.forwardRef(function(props, ref)
 			return inputValue
 		end
 		local _current = currentValueRef.current
-		local _result
+		local _result_1
 		if typeof(_current) == "Vector2" then
-			_result = currentValueRef.current
+			_result_1 = currentValueRef.current
 		else
 			local _condition = currentProps["min-value"]
 			if _condition == nil then
 				_condition = 0
 			end
-			_result = Vector2.new(_condition, currentProps["max-value"])
+			_result_1 = Vector2.new(_condition, currentProps["max-value"])
 		end
-		local rangeValue = _result
+		local rangeValue = _result_1
 		if activeHandleRef.current == 0 then
 			return Vector2.new(math.min(inputValue, rangeValue.Y), rangeValue.Y)
 		end
@@ -138,9 +155,9 @@ local Slider = React.forwardRef(function(props, ref)
 		setDragging(true)
 		if nextValue ~= nil then
 			updateValue(nextValue)
-			local _result = propsRef.current.onDragged
-			if _result ~= nil then
-				_result(nextValue)
+			local _result_1 = propsRef.current.onDragged
+			if _result_1 ~= nil then
+				_result_1(nextValue)
 			end
 		end
 	end, { getValueFromInput, updateValue })
@@ -157,9 +174,9 @@ local Slider = React.forwardRef(function(props, ref)
 				return nil
 			end
 			updateValue(nextValue)
-			local _result = propsRef.current.onDragged
-			if _result ~= nil then
-				_result(nextValue)
+			local _result_1 = propsRef.current.onDragged
+			if _result_1 ~= nil then
+				_result_1(nextValue)
 			end
 		end)
 		local inputEndedListener = CustomInputService.InputEnded:Connect(function(input)
@@ -176,9 +193,9 @@ local Slider = React.forwardRef(function(props, ref)
 			setHoveredHandle(nil)
 			if nextValue ~= nil then
 				updateValue(nextValue)
-				local _result = propsRef.current.onChanged
-				if _result ~= nil then
-					_result(nextValue)
+				local _result_1 = propsRef.current.onChanged
+				if _result_1 ~= nil then
+					_result_1(nextValue)
 				end
 			end
 		end)
@@ -264,7 +281,7 @@ local Slider = React.forwardRef(function(props, ref)
 	local _left = "width"
 	local _condition_3 = props.width
 	if _condition_3 == nil then
-		_condition_3 = "100%"
+		_condition_3 = (if groupWidth > 0 then groupWidth else "100%")
 	end
 	_object[_left] = _condition_3
 	local _left_1 = "height"
@@ -322,31 +339,31 @@ local Slider = React.forwardRef(function(props, ref)
 			BackgroundTransparency = theme.bar.highlight.backgroundTransparency,
 			BorderSizePixel = 0,
 		}
-		local _result
+		local _result_1
 		if props.highlight == "start" then
 			local _exp_3 = UDim2.fromScale(0, 0.5)
 			local _uDim2_1 = UDim2.new(padding, UDim.new(0, 0))
-			_result = _exp_3 - _uDim2_1
+			_result_1 = _exp_3 - _uDim2_1
 		else
-			local _result_1
+			local _result_2
 			if props.highlight == "end" then
 				local _exp_3 = UDim2.fromScale(1, 0.5)
 				local _uDim2_1 = UDim2.new(padding, UDim.new(0, 0))
-				_result_1 = _exp_3 + _uDim2_1
+				_result_2 = _exp_3 + _uDim2_1
 			else
-				_result_1 = UDim2.fromScale(firstPosition, 0.5)
+				_result_2 = UDim2.fromScale(firstPosition, 0.5)
 			end
-			_result = _result_1
+			_result_1 = _result_2
 		end
-		_attributes_2.Position = _result
+		_attributes_2.Position = _result_1
 		_attributes_2.AnchorPoint = if props.highlight == "end" then Vector2.new(1, 0.5) else Vector2.new(0, 0.5)
-		local _result_1
+		local _result_2
 		if props.highlight == "start" then
 			local _uDim2_1 = UDim2.new(UDim.new(firstPosition, 0), SizeHelper:toUDim(theme.bar.height))
 			local _uDim2_2 = UDim2.new(padding, UDim.new(0, 0))
-			_result_1 = _uDim2_1 + _uDim2_2
+			_result_2 = _uDim2_1 + _uDim2_2
 		else
-			local _result_2
+			local _result_3
 			if props.highlight == "end" then
 				local _condition_6 = secondPosition
 				if _condition_6 == nil then
@@ -354,17 +371,17 @@ local Slider = React.forwardRef(function(props, ref)
 				end
 				local _uDim2_1 = UDim2.new(UDim.new(1 - _condition_6, 0), SizeHelper:toUDim(theme.bar.height))
 				local _uDim2_2 = UDim2.new(padding, UDim.new(0, 0))
-				_result_2 = _uDim2_1 + _uDim2_2
+				_result_3 = _uDim2_1 + _uDim2_2
 			else
 				local _condition_6 = secondPosition
 				if _condition_6 == nil then
 					_condition_6 = 0
 				end
-				_result_2 = UDim2.new(UDim.new(_condition_6 - firstPosition, 0), SizeHelper:toUDim(theme.bar.height))
+				_result_3 = UDim2.new(UDim.new(_condition_6 - firstPosition, 0), SizeHelper:toUDim(theme.bar.height))
 			end
-			_result_1 = _result_2
+			_result_2 = _result_3
 		end
-		_attributes_2.Size = _result_1
+		_attributes_2.Size = _result_2
 		_condition_5 = (React.createElement("frame", _attributes_2, React.createElement("uistroke", {
 			key = "Stroke",
 			Thickness = theme.bar.borderThickness,

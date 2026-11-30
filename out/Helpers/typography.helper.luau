@@ -31,6 +31,9 @@ do
 				_object_1[_k] = _v
 			end
 			typography = _object_1
+			if componentTypography.font ~= nil and componentTypography.fontFace == nil then
+				typography.fontFace = nil
+			end
 		end
 		return typography
 	end
@@ -88,6 +91,10 @@ do
 		return if digits ~= nil then tonumber(digits) else nil
 	end
 	function TypographyHelper:toFontFace(font, weight, style)
+		local _font = font
+		if typeof(_font) == "Font" then
+			return Font.new(font.Family, weight or font.Weight, style or font.Style)
+		end
 		local resolvedWeight = weight or Enum.FontWeight.Regular
 		local resolvedStyle = style or Enum.FontStyle.Normal
 		local success, family = pcall(function()

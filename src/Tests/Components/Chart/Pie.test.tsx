@@ -1,14 +1,16 @@
 import React from "@rbxts/react";
 import { Test, Assert, Decorators, Runtime, Tag, DisplayName } from "@rbxts/lunit";
 
-const { Skip } = Decorators;
-import { Pie } from "../../../Components/Chart/Pie";
+const { Skip, Each } = Decorators;
+import { Pie, PieLabel, PieProps, PieValue } from "../../../Components/Chart/Pie";
 import {
 	STUDIO_SKIP_MESSAGE,
 	assertContained,
 	assertNonZeroSize,
 	findDescendant,
+	settleFrames,
 	waitForGuiObject,
+	waitForLayout,
 	withMounted,
 } from "../../Helpers/layout";
 
@@ -28,6 +30,32 @@ function getWedges(hitArea: Instance): Frame[] {
 
 function waitForHitArea(host: Instance): Frame {
 	return waitForGuiObject<Frame>(host, "HitArea");
+}
+
+function waitForWedges(host: Instance, count: number): Frame {
+	const hitArea = waitForHitArea(host);
+	waitForLayout(
+		() => (getWedges(hitArea).size() === count ? true : undefined),
+		`Timed out waiting for ${count} SegmentWedge frames`,
+	);
+	return hitArea;
+}
+
+function labelCount(pie: Instance): number {
+	let count = 0;
+	for (const descendant of pie.GetDescendants()) {
+		if (descendant.Name.sub(1, 9) === "PieLabel-") count += 1;
+	}
+	return count;
+}
+
+function hiddenPie(variant: string) {
+	if (variant === "lowercase") return <Pie values={VALUES} label-hidden={true} />;
+	return <Pie values={VALUES} Label-hidden={true} />;
+}
+
+function emptyValues(variant: string): PieValue[] {
+	return variant === "empty" ? [] : [{ value: 0, label: "Zero" }, { value: 0, label: "Nil" }];
 }
 
 @Tag("Studio")
@@ -90,6 +118,64 @@ class PieMountValidation {
 				Assert.equal(text.Text, VALUES[index].label, `Expected PieLabel-${index} to show "${VALUES[index].label}"`);
 				assertContained(label, pie, `pie label ${index}`);
 			}
+		});
+	}
+
+	@Skip(!Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	@Each([["lowercase"], ["legacy"]])
+	@DisplayName("label-hidden, and the deprecated Label-hidden, render the slices with no PieLabel frames")
+	@Test
+	public labelsHidden(variant: string) {
+		withMounted(300, 300, hiddenPie(variant), (mounted) => {
+			const pie = waitForGuiObject<Frame>(mounted.host, "Pie");
+			waitForWedges(pie, VALUES.size());
+			settleFrames(2);
+
+			Assert.equal(labelCount(pie), 0, `${variant}: expected no PieLabel-N frames`);
+		});
+	}
+
+	@Skip(!Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	@DisplayName("label-hidden={false} wins over Label-hidden, so every label is shown")
+	@Test
+	public lowercaseWins() {
+		withMounted(300, 300, <Pie values={VALUES} label-hidden={false} Label-hidden={true} />, (mounted) => {
+			const pie = waitForGuiObject<Frame>(mounted.host, "Pie");
+
+			for (let index = 0; index < VALUES.size(); index++) {
+				waitForGuiObject<Frame>(pie, `PieLabel-${index}`);
+			}
+		});
+	}
+
+	@Skip(!Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	@Each([["empty"], ["zero"]])
+	@DisplayName("Empty or all-zero values mount an empty Pie with no slices or labels and no error")
+	@Test
+	public zeroTotalEmpty(variant: string) {
+		withMounted(300, 300, <Pie values={emptyValues(variant)} />, (mounted) => {
+			const pie = waitForGuiObject<Frame>(mounted.host, "Pie");
+			const hitArea = waitForHitArea(pie);
+			settleFrames(2);
+
+			Assert.equal(getWedges(hitArea).size(), 0, `${variant}: expected no SegmentWedge`);
+			Assert.equal(labelCount(pie), 0, `${variant}: expected no PieLabel-N`);
+			Assert.notUndefined(mounted.host.FindFirstChild("Pie", true), `${variant}: expected the Pie to stay mounted`);
+		});
+	}
+
+	@Skip(!Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	@DisplayName("Props typed with the exported PieProps, PieValue and PieLabel render a labelled slice")
+	@Test
+	public exportedTypes() {
+		const label: PieLabel = { text: "Typed" };
+		const values: PieValue[] = [{ value: 1, label }];
+		const props: PieProps = { values };
+
+		withMounted(300, 300, <Pie {...props} />, (mounted) => {
+			const pieLabel = waitForGuiObject<Frame>(mounted.host, "PieLabel-0");
+
+			Assert.equal(findDescendant<TextLabel>(pieLabel, "PieLabelText").Text, "Typed");
 		});
 	}
 }

@@ -106,6 +106,14 @@ function Select(props: { screenshot?: boolean; searchable?: boolean; grouped?: b
                         <SelectComponent.Option text="Medium length option" />
                     </SelectComponent>
                 </Container>
+                <Text text="Options with a custom BackgroundColor3" />
+                <SelectComponent max-height="200px" searchable={searchable} disabled={disabled}>
+                    <SelectComponent.Option text="Common" />
+                    <SelectComponent.Option text="Uncommon" BackgroundColor3={Color3.fromHex("#CDEFD6")} />
+                    <SelectComponent.Option text="Rare" BackgroundColor3={Color3.fromHex("#CFE0FA")} />
+                    <SelectComponent.Option text="Epic" BackgroundColor3={Color3.fromHex("#E6D4F7")} />
+                    <SelectComponent.Option text="Legendary" BackgroundColor3={Color3.fromHex("#FBE3B8")} />
+                </SelectComponent>
             </VStack>
         </Container>
     );

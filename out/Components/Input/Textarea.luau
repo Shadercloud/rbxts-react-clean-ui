@@ -51,6 +51,15 @@ local FALLBACK_FRAMES = 3
 local Textarea = React.forwardRef(function(props, forwardedRef)
 	local theme = React.useContext(CleanThemeContext)
 	local fieldset = React.useContext(FieldsetContext)
+	local _condition = props.disabled == true
+	if not _condition then
+		local _result = fieldset
+		if _result ~= nil then
+			_result = _result.disabled
+		end
+		_condition = _result == true
+	end
+	local disabled = _condition
 	local uiScale = useUiScale()
 	local _labelActivated = fieldset
 	if _labelActivated ~= nil then
@@ -80,23 +89,23 @@ local Textarea = React.forwardRef(function(props, forwardedRef)
 	local heldText = useRef()
 	local reportedTexts = useRef({})
 	local sourceText = if props.controlled then props.value else value
-	local _condition = heldText.current
-	if _condition == nil then
-		_condition = sourceText
+	local _condition_1 = heldText.current
+	if _condition_1 == nil then
+		_condition_1 = sourceText
 	end
-	local displayText = _condition
+	local displayText = _condition_1
 	local writtenText = useRef()
 	if not focusedRef.current then
 		writtenText.current = displayText
 	end
 	local inputTheme = theme.components.input
 	local textareaTheme = theme.components.textarea
-	local stateStyle = resolveFieldStateStyle(inputTheme.states, resolveFieldState(props.disabled, focused, hovered))
-	local _condition_1 = stateStyle.borderThickness
-	if _condition_1 == nil then
-		_condition_1 = inputTheme.borderThickness
+	local stateStyle = resolveFieldStateStyle(inputTheme.states, resolveFieldState(disabled, focused, hovered))
+	local _condition_2 = stateStyle.borderThickness
+	if _condition_2 == nil then
+		_condition_2 = inputTheme.borderThickness
 	end
-	local borderThickness = _condition_1
+	local borderThickness = _condition_2
 	local typography = TypographyHelper:getTypography(theme, props.scale, inputTheme.typography)
 	local placeholderTypography = TypographyHelper:getTypography(theme, props.scale, inputTheme.placeholder)
 	local _exp = props.scale
@@ -105,29 +114,29 @@ local Textarea = React.forwardRef(function(props, forwardedRef)
 		_result = _result.counter
 	end
 	local counterTypography = TypographyHelper:getTypography(theme, _exp, _result)
-	local fontFace = TypographyHelper:toFontFace(typography.font, typography.weight or Enum.FontWeight.Regular)
-	local _condition_2 = TypographyHelper:toTextSize(typography.size)
-	if _condition_2 == nil then
-		_condition_2 = 14
-	end
-	local _condition_3 = typography.lineHeight
+	local fontFace = TypographyHelper:toFontFace(typography.fontFace or typography.font, typography.weight or Enum.FontWeight.Regular)
+	local _condition_3 = TypographyHelper:toTextSize(typography.size)
 	if _condition_3 == nil then
-		_condition_3 = 1
+		_condition_3 = 14
 	end
-	local lineHeight = _condition_2 * _condition_3
+	local _condition_4 = typography.lineHeight
+	if _condition_4 == nil then
+		_condition_4 = 1
+	end
+	local lineHeight = _condition_3 * _condition_4
 	local backgroundImage = CssHelper:resolveBackgroundImage(inputTheme.backgroundImage)
 	local padding = SpacingHelper:GetResolvedPadding(theme, props)
 	local scrollerTheme = theme.components.scroller
-	local _condition_4 = scrollerTheme.thickness
-	if _condition_4 == nil then
-		_condition_4 = DEFAULT_SCROLLBAR_THICKNESS
-	end
-	local thickness = math.max(0, _condition_4)
-	local _condition_5 = scrollerTheme.gutter
+	local _condition_5 = scrollerTheme.thickness
 	if _condition_5 == nil then
-		_condition_5 = thickness
+		_condition_5 = DEFAULT_SCROLLBAR_THICKNESS
 	end
-	local gutter = math.max(0, _condition_5)
+	local thickness = math.max(0, _condition_5)
+	local _condition_6 = scrollerTheme.gutter
+	if _condition_6 == nil then
+		_condition_6 = thickness
+	end
+	local gutter = math.max(0, _condition_6)
 	local widthConstraint = SizeHelper:GetSizeConstraint({
 		minWidth = props.minWidth,
 		maxWidth = props.maxWidth,
@@ -137,35 +146,35 @@ local Textarea = React.forwardRef(function(props, forwardedRef)
 		maxHeight = props.maxHeight,
 	})
 	local _exp_1 = if props.height ~= nil then SizeHelper:toUDim(props.height).Offset else nil
-	local _condition_6 = props.rows
-	if _condition_6 == nil then
+	local _condition_7 = props.rows
+	if _condition_7 == nil then
 		local _result_1 = textareaTheme
 		if _result_1 ~= nil then
 			_result_1 = _result_1.rows
 		end
-		_condition_6 = _result_1
-		if _condition_6 == nil then
-			_condition_6 = TEXTAREA_DEFAULT_ROWS
+		_condition_7 = _result_1
+		if _condition_7 == nil then
+			_condition_7 = TEXTAREA_DEFAULT_ROWS
 		end
 	end
-	local _exp_2 = resolveTextareaHeight(_exp_1, _condition_6, lineHeight, padding.top, padding.bottom)
+	local _exp_2 = resolveTextareaHeight(_exp_1, _condition_7, lineHeight, padding.top, padding.bottom)
 	local _result_1 = heightConstraint
 	if _result_1 ~= nil then
 		_result_1 = _result_1.MinSize.Y
 	end
-	local _condition_7 = _result_1
-	if _condition_7 == nil then
-		_condition_7 = 0
+	local _condition_8 = _result_1
+	if _condition_8 == nil then
+		_condition_8 = 0
 	end
 	local _result_2 = heightConstraint
 	if _result_2 ~= nil then
 		_result_2 = _result_2.MaxSize.Y
 	end
-	local _condition_8 = _result_2
-	if _condition_8 == nil then
-		_condition_8 = math.huge
+	local _condition_9 = _result_2
+	if _condition_9 == nil then
+		_condition_9 = math.huge
 	end
-	local fieldHeight = resolveTextareaWholePixels(math.clamp(_exp_2, _condition_7, _condition_8))
+	local fieldHeight = resolveTextareaWholePixels(math.clamp(_exp_2, _condition_8, _condition_9))
 	local screenScale = resolveTextareaScreenScale(screenFieldSize.Y, fieldHeight, uiScale)
 	local wrapWidth = if screenTextBoxWidth > 0 then math.round(screenTextBoxWidth / screenScale) else resolveTextareaWrapWidth(math.floor(screenFieldSize.X / screenScale), padding.left, padding.right, gutter)
 	local canvasHeight = resolveTextareaWholePixels(resolveTextareaCanvasHeight(textHeight, padding.top, padding.bottom, fieldHeight, screenScale))
@@ -173,15 +182,15 @@ local Textarea = React.forwardRef(function(props, forwardedRef)
 	local textBoxSizeRef = useRef(textBoxSize)
 	textBoxSizeRef.current = textBoxSize
 	local counterGap = resolveTextareaWholePixels(SpacingHelper:GetPadding(theme, "xs"))
-	local _condition_9 = TypographyHelper:toTextSize(counterTypography.size)
-	if _condition_9 == nil then
-		_condition_9 = 14
-	end
-	local _condition_10 = counterTypography.lineHeight
+	local _condition_10 = TypographyHelper:toTextSize(counterTypography.size)
 	if _condition_10 == nil then
-		_condition_10 = 1
+		_condition_10 = 14
 	end
-	local counterHeight = resolveTextareaWholePixels(_condition_9 * _condition_10)
+	local _condition_11 = counterTypography.lineHeight
+	if _condition_11 == nil then
+		_condition_11 = 1
+	end
+	local counterHeight = resolveTextareaWholePixels(_condition_10 * _condition_11)
 	local rootHeight = fieldHeight + (if props.showCount == true then counterGap + counterHeight else 0)
 	local rootWidth = if props.width == nil then UDim.new(1, 0) else (SizeHelper:GetSize({
 		width = props.width,
@@ -194,11 +203,11 @@ local Textarea = React.forwardRef(function(props, forwardedRef)
 		font = typography.font,
 	}
 	local _left = "textSize"
-	local _condition_11 = TypographyHelper:toTextSize(typography.size)
-	if _condition_11 == nil then
-		_condition_11 = 14
+	local _condition_12 = TypographyHelper:toTextSize(typography.size)
+	if _condition_12 == nil then
+		_condition_12 = 14
 	end
-	_object[_left] = _condition_11
+	_object[_left] = _condition_12
 	local layout = _object
 	local layoutRef = useRef(layout)
 	layoutRef.current = layout
@@ -208,11 +217,11 @@ local Textarea = React.forwardRef(function(props, forwardedRef)
 		if _result_3 ~= nil then
 			_result_3 = _result_3.AbsoluteSize.Y
 		end
-		local _condition_12 = _result_3
-		if _condition_12 == nil then
-			_condition_12 = 0
+		local _condition_13 = _result_3
+		if _condition_13 == nil then
+			_condition_13 = 0
 		end
-		return resolveTextareaScreenScale(_condition_12, layoutRef.current.fieldHeight, layoutRef.current.uiScale)
+		return resolveTextareaScreenScale(_condition_13, layoutRef.current.fieldHeight, layoutRef.current.uiScale)
 	end
 	local estimateTextHeight = function()
 		local measure = measureRef.current
@@ -372,11 +381,11 @@ local Textarea = React.forwardRef(function(props, forwardedRef)
 	followCaretRef.current = followCaret
 	local currentScaleRef = useRef(currentScale)
 	currentScaleRef.current = currentScale
-	local _condition_12 = props.PlaceholderText
-	if _condition_12 == nil then
-		_condition_12 = props.placeholder
+	local _condition_13 = props.PlaceholderText
+	if _condition_13 == nil then
+		_condition_13 = props.placeholder
 	end
-	local placeholderText = _condition_12
+	local placeholderText = _condition_13
 	local measureText = function(text)
 		local measure = measureRef.current
 		if measure == nil then
@@ -390,11 +399,11 @@ local Textarea = React.forwardRef(function(props, forwardedRef)
 			if _result_4 ~= nil then
 				_result_4 = _result_4.PlaceholderText
 			end
-			local _condition_13 = _result_4
-			if _condition_13 == nil then
-				_condition_13 = ""
+			local _condition_14 = _result_4
+			if _condition_14 == nil then
+				_condition_14 = ""
 			end
-			_result_3 = _condition_13
+			_result_3 = _condition_14
 		end
 		measure.Text = _result_3
 		updateTextHeight()
@@ -404,12 +413,12 @@ local Textarea = React.forwardRef(function(props, forwardedRef)
 		if _result_3 ~= nil then
 			_result_3 = _result_3.Text
 		end
-		local _condition_13 = _result_3
-		if _condition_13 == nil then
-			_condition_13 = displayText
+		local _condition_14 = _result_3
+		if _condition_14 == nil then
+			_condition_14 = displayText
 		end
-		measureText(_condition_13)
-	end, { placeholderText, wrapWidth, screenScale, typography.size, typography.font, typography.lineHeight })
+		measureText(_condition_14)
+	end, { placeholderText, wrapWidth, screenScale, typography.size, typography.font, typography.fontFace, typography.lineHeight })
 	React.useEffect(function()
 		local field = fieldRef.current
 		if field ~= nil then
@@ -433,7 +442,7 @@ local Textarea = React.forwardRef(function(props, forwardedRef)
 			return nil
 		end
 		local connection = labelActivated.Event:Connect(function()
-			if props.disabled then
+			if disabled then
 				return nil
 			end
 			local _result_3 = ref.current
@@ -444,15 +453,15 @@ local Textarea = React.forwardRef(function(props, forwardedRef)
 		return function()
 			return connection:Disconnect()
 		end
-	end, { labelActivated, ref, props.disabled })
+	end, { labelActivated, ref, disabled })
 	React.useEffect(function()
-		if props.disabled then
+		if disabled then
 			local _result_3 = ref.current
 			if _result_3 ~= nil then
 				_result_3:ReleaseFocus()
 			end
 		end
-	end, { props.disabled })
+	end, { disabled })
 	React.useEffect(function()
 		local textBox = ref.current
 		if focusedRef.current or heldText.current == nil or textBox == nil then
@@ -488,11 +497,11 @@ local Textarea = React.forwardRef(function(props, forwardedRef)
 	end
 	local _exp_4 = inputTheme.innerShadow == nil
 	local _exp_5 = scrollerTheme.trackColor ~= nil
-	local _condition_13 = scrollerTheme.thumbBorderThickness
-	if _condition_13 == nil then
-		_condition_13 = 0
+	local _condition_14 = scrollerTheme.thumbBorderThickness
+	if _condition_14 == nil then
+		_condition_14 = 0
 	end
-	React.useEffect(_exp_3, { _exp_4, _exp_5, _condition_13 > 0 })
+	React.useEffect(_exp_3, { _exp_4, _exp_5, _condition_14 > 0 })
 	React.useEffect(function()
 		if not focused then
 			return nil
@@ -562,11 +571,11 @@ local Textarea = React.forwardRef(function(props, forwardedRef)
 		Text = displayText,
 		TextColor3 = props.TextColor3 or typography.color or theme.colors.intents.primary.default.textColor,
 	}
-	local _condition_14 = props.TextTransparency
-	if _condition_14 == nil then
-		_condition_14 = typography.transparency
+	local _condition_15 = props.TextTransparency
+	if _condition_15 == nil then
+		_condition_15 = typography.transparency
 	end
-	_attributes.TextTransparency = _condition_14
+	_attributes.TextTransparency = _condition_15
 	_attributes.Active = props.Active
 	_attributes.Archivable = props.Archivable
 	_attributes.BorderColor3 = props.BorderColor3
@@ -587,8 +596,8 @@ local Textarea = React.forwardRef(function(props, forwardedRef)
 	_attributes.CursorPosition = props.CursorPosition
 	_attributes.SelectionStart = props.SelectionStart
 	_attributes.ShowNativeInput = props.ShowNativeInput
-	_attributes.TextEditable = if props.disabled then false else props.TextEditable
-	_attributes.Interactable = if props.disabled then false else nil
+	_attributes.TextEditable = if disabled then false else props.TextEditable
+	_attributes.Interactable = if disabled then false else nil
 	_attributes.RichText = props.RichText
 	local _object_1 = {}
 	local _spread = props.Event
@@ -702,7 +711,7 @@ local Textarea = React.forwardRef(function(props, forwardedRef)
 		Selectable = false,
 		Event = {
 			Activated = function()
-				if not props.disabled then
+				if not disabled then
 					local _result_3 = ref.current
 					if _result_3 ~= nil then
 						_result_3:CaptureFocus()
@@ -720,14 +729,14 @@ local Textarea = React.forwardRef(function(props, forwardedRef)
 		LayoutOrder = 1,
 		BackgroundColor3 = stateStyle.backgroundColor or inputTheme.backgroundColor,
 	}
-	local _condition_15 = stateStyle.backgroundTransparency
-	if _condition_15 == nil then
-		_condition_15 = inputTheme.backgroundTransparency
-		if _condition_15 == nil then
-			_condition_15 = 1
+	local _condition_16 = stateStyle.backgroundTransparency
+	if _condition_16 == nil then
+		_condition_16 = inputTheme.backgroundTransparency
+		if _condition_16 == nil then
+			_condition_16 = 1
 		end
 	end
-	_attributes_1.BackgroundTransparency = _condition_15
+	_attributes_1.BackgroundTransparency = _condition_16
 	_attributes_1.BorderSizePixel = 0
 	_attributes_1.Image = backgroundImage.Image
 	_attributes_1.ImageColor3 = backgroundImage.ImageColor3
@@ -788,11 +797,11 @@ local Textarea = React.forwardRef(function(props, forwardedRef)
 		end,
 	}), measureLabel("LineProbe", lineProbeRef, nil, " "))))
 	local _attributes_2 = {}
-	local _condition_16 = props.name
-	if _condition_16 == nil then
-		_condition_16 = "Textarea"
+	local _condition_17 = props.name
+	if _condition_17 == nil then
+		_condition_17 = "Textarea"
 	end
-	_attributes_2.key = _condition_16
+	_attributes_2.key = _condition_17
 	_attributes_2.Size = UDim2.new(rootWidth, UDim.new(0, rootHeight))
 	_attributes_2.AnchorPoint = props.AnchorPoint
 	_attributes_2.Position = props.Position

@@ -19,7 +19,7 @@ local function SpinningIcon(props)
 	React.useEffect(function()
 		tween:setGoal(360)
 		tween:start()
-	end)
+	end, {})
 	local _attributes = {}
 	local _condition_1 = props.name
 	if _condition_1 == nil then

@@ -129,6 +129,37 @@ export function FillingColumnExample() {
 
 The `FlexItem` grows to fill the row beside the button, and the `VStack` inside it stacks the text with the theme's gap. With `layout={false}`, `align`, `HorizontalFlex`, and `direction` have no effect. Use `direction="vertical"` instead when you don't need a gap.
 
+## Grouped sizing
+
+Set `group` (inherited from `Container`) on a `FlexItem` inside a `Group` to size it like a grouped `Container`: without `Size`, `width`, or `height`, its default width is the group's shared width, and its children are measured and reported to the group. The flex behaviour still works with `group`:
+
+* `mode`, `GrowRatio`, `ShrinkRatio`, and `ItemLineAlignment` apply as without `group`, so a grouped `FlexItem` can still grow or fill its row from the group's width.
+* `align` still positions the content inside the item's flexed width.
+* `HorizontalFlex` has no visible effect with `group`, because it only acts on the content-hugging frame that is measured for the group, where there is no free space to distribute.
+* With `layout={false}`, there is no internal layout at any level, and children bring their own.
+
+```tsx
+import React from "@rbxts/react";
+import { FlexItem, Group, HStack, Text } from "@rbxts/react-clean-ui";
+
+export function GroupedFlexItemExample() {
+    return (
+        <Group>
+            <HStack>
+                <FlexItem group mode="Fill" align="Center" LayoutOrder={1}>
+                    <Text text="Health" />
+                </FlexItem>
+                <FlexItem group mode="Fill" align="Center" LayoutOrder={2}>
+                    <Text text="Stamina" />
+                </FlexItem>
+            </HStack>
+        </Group>
+    );
+}
+```
+
+Without `group`, or without a `Group` ancestor, `FlexItem` renders exactly as it does ungrouped.
+
 ## Props
 
 ### FlexItem-specific props
@@ -156,11 +187,11 @@ The `FlexItem` grows to fill the row beside the button, and the `VStack` inside 
 | `ZIndexElementProps` | Configures render order via `ZIndex` (inherited via `Container`). |
 | `React.InstanceProps<ImageLabel>` | Native `ImageLabel` properties, including `Event` and `Change` (inherited via `Container`). |
 
-`Container`-only props such as `group`, `backgroundImage`, and `backgroundGradient` are also inherited and forwarded unchanged — see [Container](/components/layout/container) for details.
+`Container`-only props such as `backgroundImage` and `backgroundGradient` are also inherited and forwarded unchanged — see [Container](/components/layout/container) for details. `group` is handled by `FlexItem` itself (see [Grouped sizing](#grouped-sizing)).
 
 ## Behaviour
 
 * `FlexItem` always renders a `UIFlexItem` and, unless `layout={false}`, a `UIListLayout` as siblings of `children`, inside the `Container` it wraps. With the default `direction`, multiple children passed to a single `FlexItem` are laid out in a row; with `direction="vertical"` they are stacked with no gap.
 * With `layout={false}` there is no internal `UIListLayout`, so children are positioned only by their own layout (for example a child `VStack`). Don't put a `VStack`/`HStack` inside a `FlexItem` without `layout={false}`: the two `UIListLayout`s on one frame lay out unpredictably.
 * The `UIFlexItem` only has a visible effect while `FlexItem` is a direct child of a frame governed by a `UIListLayout`. Placed elsewhere, `mode`/`GrowRatio`/`ShrinkRatio` are inert.
-* Enabling `group` (inherited from `Container`) moves `FlexItem`'s children — including its own `UIFlexItem` and internal `UIListLayout` — onto the inner measurement frame that `Container` creates for grouped sizing, rather than leaving them on the outer frame that actually participates in the parent's layout. In this combination `mode`/`GrowRatio`/`ShrinkRatio` most likely stop applying to the object the parent layout actually sees, so avoid combining `group` with flex sizing on the same `FlexItem`. This applies to the internal `UIListLayout` too, unless `layout={false}`.
+* With `group` and a `Group` ancestor, the `UIFlexItem` stays on the outer frame that takes part in the parent's layout, and only the children are wrapped in the group's measurement frame. Unless `layout={false}`, the outer frame keeps a `UIListLayout` (`direction`, `align`) that places the measurement frame, and the measurement frame holds a second `UIListLayout` (`direction`, `HorizontalFlex`) that lays out the children.

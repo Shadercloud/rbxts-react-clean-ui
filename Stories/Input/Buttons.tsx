@@ -11,6 +11,7 @@ function Buttons(props: {disabled?: boolean; screenshot?: boolean}) {
             <Button icon="info" text="Info" intent="info" disabled={props.disabled} />
             <Button icon="exclamation" text="Warning" intent="warning" disabled={props.disabled} />
             <Button icon="times" text="Danger" intent="danger" disabled={props.disabled} />
+            <Button icon="bold" text="Bold fontWeight" fontWeight={Enum.FontWeight.Bold} disabled={props.disabled} />
         </VStack>
     );
 

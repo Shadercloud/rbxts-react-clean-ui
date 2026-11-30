@@ -54,6 +54,28 @@ function ToolTip(props: { screenshot?: boolean } = {}) {
             <TooltipComponent content="Opens on the side with the most room" placement="Auto">
                 <Button text="Tooltip Auto" />
             </TooltipComponent>
+            <HStack>
+                <TooltipComponent
+                    content="This long sentence wraps because the tooltip has a maxWidth of 180 pixels instead of growing wider."
+                    placement="Bottom"
+                    maxWidth={180}
+                >
+                    <Button text="maxWidth={180}" />
+                </TooltipComponent>
+                <TooltipComponent
+                    content="Fixed width, the height follows the text."
+                    placement="Bottom"
+                    width={150}
+                >
+                    <Button text="width={150}" />
+                </TooltipComponent>
+                <TooltipComponent
+                    content="Unsized, the tooltip hugs its text."
+                    placement="Bottom"
+                >
+                    <Button text="Unsized" />
+                </TooltipComponent>
+            </HStack>
         </VStack>
     );
 

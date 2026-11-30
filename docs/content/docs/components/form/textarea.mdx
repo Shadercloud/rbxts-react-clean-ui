@@ -139,6 +139,8 @@ Set `disabled` to stop the field from being edited or focused.
 
 A disabled textarea forces `TextEditable` and `Interactable` to `false` on the `TextBox`, ignores activation of a paired `Fieldset.Label`, and takes the theme's `input.states.disabled` look, if one is set.
 
+A disabled [`Fieldset`](/components/form/fieldset#disabled-state) disables the textarea exactly like its own `disabled` prop. Either one disables it, so `disabled={false}` on the textarea can't re-enable it inside a disabled `Fieldset`.
+
 ## Focusing through the ref
 
 The forwarded ref is the inner `TextBox`, so you can focus or blur the field yourself.
@@ -232,7 +234,7 @@ Use `height` instead of `rows` for a fixed pixel height.
 | `controlled`  | `boolean`                      | `false`         | Displays `value` directly instead of managing the text internally.                               |
 | `onChange`    | `(value: string) => void`      | `undefined`     | Called whenever the text changes.                                                                 |
 | `placeholder` | `string`                       | `undefined`     | Placeholder text shown while the field is empty.                                                  |
-| `disabled`    | `boolean`                      | `false`         | Prevents editing and focus, and applies the theme's `input.states.disabled` look.                 |
+| `disabled`    | `boolean`                      | `false`         | Prevents editing and focus, and applies the theme's `input.states.disabled` look. A disabled `Fieldset` has the same effect. |
 | `height`      | `CssPixelSize`                 | `undefined`     | The field's height in pixels. Takes priority over `rows`.                                         |
 | `rows`        | `number`                       | Theme, or `4`   | The number of visible lines, used when `height` is unset.                                         |
 | `maxLength`   | `number`                       | `undefined`     | The most characters the user can type or paste, counted in code points.                          |
@@ -271,7 +273,7 @@ The textarea also supports props inherited from the following interfaces.
 * `maxLength` only trims what the user types or pastes. A longer `value` set by the parent is shown in full until the user edits it. A trimmed edit is never cut through the middle of a character, and `onChange` only reports the trimmed text.
 * `maxLength` and the counter count Unicode code points, not bytes or graphemes. An emoji made of several code points counts as several characters.
 * The counter always groups digits with `,`, whatever the locale.
-* Activating a paired `Fieldset.Label` focuses the field, unless `disabled` is set.
+* Activating a paired `Fieldset.Label` focuses the field, unless the textarea or the `Fieldset` is disabled.
 
 ### Known limits
 

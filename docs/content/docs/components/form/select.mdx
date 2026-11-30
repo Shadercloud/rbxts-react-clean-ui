@@ -277,7 +277,7 @@ The component preserves its internal hover and selection behaviour while calling
 
 ## Option Background Colour
 
-Use `BackgroundColor3` to provide a custom base colour for an option.
+Use `BackgroundColor3` to provide a custom base colour for an option. It applies while the option is in its default state.
 
 ```tsx
 <Select>
@@ -293,7 +293,7 @@ Use `BackgroundColor3` to provide a custom base colour for an option.
 </Select>
 ```
 
-Hover and selected-state colours may still be adjusted by the active theme.
+While the option is hovered, or is the selected option, the theme's hover/selected intent background is used instead, so hover and selection stay visible on a custom-coloured option. The option's text colour always comes from the theme's intents.
 
 ## Width
 
@@ -460,7 +460,7 @@ A disabled select:
 * closes its dropdown if it was open when `disabled` became `true`
 * takes the theme's `states.disabled` look, if one is set (see [Theme Values](#theme-values))
 
-When `disabled` is unset or `false`, the select behaves as before. `disabled` must be set on the `Select` itself: it isn't read from a surrounding `Fieldset`.
+When `disabled` is unset or `false`, the select behaves as before. A select inside a [`Fieldset`](/components/form/fieldset#disabled-state) with `disabled` set is disabled the same way, even if its own `disabled` is `false`.
 
 ## Native ImageLabel Properties
 
@@ -496,7 +496,7 @@ See the `Container` documentation for the full set of native `ImageLabel` proper
 | `backgroundGradient` | `CssBackgroundGradient` | Theme default | Sets the gradient layered over the closed select control's background. |
 | `searchable` | `boolean`                   | `false`       | Renders a filter textbox above the option list when the dropdown is open. |
 | `searchPlaceholder` | `string`              | `"Search"`    | Placeholder text for the search textbox. Only used when `searchable` is `true`. |
-| `disabled`   | `boolean`                   | `false`       | Prevents the dropdown from opening and applies the theme's `states.disabled` look. |
+| `disabled`   | `boolean`                   | `false`       | Prevents the dropdown from opening and applies the theme's `states.disabled` look. A disabled `Fieldset` has the same effect. |
 | `children`   | `React.ReactNode`           | —             | The `Select.Option` and `Select.OptGroup` components displayed in the dropdown. |
 
 ### Shared and native properties
@@ -516,7 +516,7 @@ All other compatible native `ImageLabel` properties inherited from `React.Instan
 | `children`         | `React.ReactNode`                  | —            | Additional custom content rendered inside the option.   |
 | `value`            | `string`                           | `undefined`  | Passed as the second argument to `Select`'s `onChange` when this option is selected. |
 | `Event`            | `React.InstanceEvent<ImageButton>` | —            | Roblox events for the option button.                    |
-| `BackgroundColor3` | `Color3`                           | Theme colour | Overrides the option's base background colour.          |
+| `BackgroundColor3` | `Color3`                           | Theme colour | Overrides the option's background colour in its default state (not while hovered or selected). |
 
 The `index` property is assigned internally by `Select` and should not be set manually.
 
@@ -656,7 +656,7 @@ select: {
 
 | State      | Active when                                  |
 | ---------- | -------------------------------------------- |
-| `disabled` | The `disabled` prop is `true`.               |
+| `disabled` | The select is disabled (its `disabled` prop or a disabled `Fieldset`). |
 | `focus`    | The dropdown is open.                        |
 | `hover`    | The pointer is over the closed control.      |
 

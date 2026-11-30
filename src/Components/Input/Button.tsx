@@ -20,7 +20,8 @@ import { Icon, IconProps } from "../Surface";
 import { HStack } from "../Layout";
 import { Group, GroupContext } from "../Layout/";
 import { ThemeTemplate } from "../../Theme/theme.template";
-import { isPointerPress, PressOn, PressReleaseCallback, usePressRelease } from "./Button.press";
+import { PressOn, PressReleaseCallback } from "./Button.press";
+import { HoverButton, HoverButtonContext } from "./HoverButton";
 
 export type ButtonStyleOverride = Partial<ThemeTemplate["components"]["button"]>;
 
@@ -67,6 +68,7 @@ export interface ButtonProps extends
 export interface ButtonTextProps extends ScalableElementProps, IntentElementProps {
     children?: string;
     text: string;
+    fontWeight?: Enum.FontWeight;
     disabled?: boolean;
     styleOverride?: ButtonStyleOverride;
     LayoutOrder?: number;
@@ -85,6 +87,7 @@ function ButtonText(props: ButtonTextProps) {
                 { ...theme.components.button.typography, ...props.styleOverride?.typography }
             )}
             LayoutOrder={props.LayoutOrder}
+            weight={props.fontWeight}
             TextColor3={
                 ColorHelper.getIntentColors(
                     theme,
@@ -131,138 +134,124 @@ type ButtonComponent = React.ForwardRefExoticComponent<
     Icon: typeof ButtonIcon;
 };
 
+interface ButtonSurfaceProps extends IntentElementProps {
+    disabled?: boolean;
+    styleOverride?: ButtonStyleOverride;
+}
+
+function ButtonSurface(props: ButtonSurfaceProps) {
+    const theme = React.useContext(CleanThemeContext);
+    const hoverButton = React.useContext(HoverButtonContext);
+
+    const intentColors = ColorHelper.getIntentColors(
+        theme,
+        props.intent,
+        props.disabled ? "disabled" : hoverButton?.hover ? "hover" : "default",
+        theme.components.button.intents,
+        props.styleOverride?.intents,
+    );
+
+    return (
+        <>
+            <uistroke
+                key="Stroke"
+                Thickness={intentColors.borderThickness ?? props.styleOverride?.borderThickness ?? theme.components.button.borderThickness}
+                BorderStrokePosition={Enum.BorderStrokePosition.Inner}
+                Color={intentColors.borderColor}
+            />
+            <Gradient value={intentColors.backgroundGradient} />
+        </>
+    );
+}
+
 const Button = React.forwardRef<ImageButton, ButtonProps>(
     (props, ref) => {
         const theme = React.useContext(CleanThemeContext);
-        const [hover, setHover] = React.useState(false);
-
-        React.useEffect(() => {
-            if (props.disabled) {
-                setHover(false);
-            }
-        }, [props.disabled]);
 
         const group = React.useContext(GroupContext)
-        const trackRelease = usePressRelease(props.onRelease);
-        const pressDown = props.pressOn === "down";
 
         const padding = SpacingHelper.GetResolvedPadding(theme, props);
 
-        const state = props.disabled ? "disabled" : hover ? "hover" : "default";
+        const resolveSurface = (state: ButtonFlag): React.InstanceProps<ImageButton> => {
+            const intentColors = ColorHelper.getIntentColors(
+                theme,
+                props.intent,
+                state,
+                theme.components.button.intents,
+                props.styleOverride?.intents,
+            );
 
-        const intentColors = ColorHelper.getIntentColors(
-            theme,
-            props.intent,
-            state,
-            theme.components.button.intents,
-            props.styleOverride?.intents,
-        );
+            const backgroundImage = CssHelper.resolveBackgroundImage(intentColors.backgroundImage);
 
-        const backgroundImage = CssHelper.resolveBackgroundImage(intentColors.backgroundImage);
+            const intentBackgroundTransparency = resolveOwnIntentTransparency(
+                props.intent,
+                state,
+                props.styleOverride?.intents,
+            ) ?? resolveOwnIntentTransparency(
+                props.intent,
+                state,
+                theme.components.button.intents,
+            );
 
-        const intentBackgroundTransparency = resolveOwnIntentTransparency(
-            props.intent,
-            state,
-            props.styleOverride?.intents,
-        ) ?? resolveOwnIntentTransparency(
-            props.intent,
-            state,
-            theme.components.button.intents,
-        );
+            return {
+                BackgroundTransparency:
+                    props.BackgroundTransparency ??
+                    props.styleOverride?.backgroundTransparency ??
+                    intentBackgroundTransparency ??
+                    theme.components.button.backgroundTransparency,
+                BackgroundColor3: intentColors.backgroundColor,
+                Image: backgroundImage.Image,
+                ImageColor3: backgroundImage.ImageColor3,
+                ImageTransparency: backgroundImage.ImageTransparency,
+                ScaleType: backgroundImage.ScaleType,
+                SliceCenter: backgroundImage.SliceCenter,
+                SliceScale: backgroundImage.SliceScale,
+                TileSize: backgroundImage.TileSize,
+            };
+        };
 
         return (
-            <imagebutton
-                key={props.name ?? "Button"}
+            <HoverButton
+                name={props.name ?? "Button"}
                 ref={ref}
-                Active={!props.disabled}
-                Modal={props.modal ?? false}
+                disableHover={props.disabled}
+                pressOn={props.pressOn}
+                onRelease={props.onRelease}
                 Event={{
                     ...props.Event,
-
-                    MouseEnter: (button, x, y) => {
-                        if (!props.disabled) {
-                            setHover(true);
-                        }
-
-                        props.Event?.MouseEnter?.(button, x, y);
-                    },
-
-                    MouseLeave: (button, x, y) => {
-                        if (!props.disabled) {
-                            setHover(false);
-                        }
-
-                        props.Event?.MouseLeave?.(button, x, y);
-                    },
 
                     Activated: (button, inputObject, clickCount) => {
                         if (props.disabled) {
                             return;
                         }
 
-                        if (pressDown && isPointerPress(inputObject)) {
-                            return;
-                        }
-
                         props.Event?.Activated?.(button, inputObject, clickCount);
                     },
-
-                    ...(pressDown ? {
-                        InputBegan: (button: ImageButton, inputObject: InputObject) => {
-                            props.Event?.InputBegan?.(button, inputObject);
-
-                            if (props.disabled || !isPointerPress(inputObject)) {
-                                return;
-                            }
-
-                            props.Event?.Activated?.(button, inputObject, 1);
-
-                            if (props.onRelease !== undefined) {
-                                trackRelease(button, inputObject);
-                            }
-                        },
-                    } : {}),
                 }}
-
-                Size={props.width !== undefined
-                    ? SizeHelper.GetSize({ width: props.width })
-                    : UDim2.fromOffset(props.group ? group?.size?.X ?? 0 : 0, 0)}
-                AutomaticSize={props.width !== undefined
-                    ? SizeHelper.GetAutoSize({ width: props.width })
-                    : props.fill ? Enum.AutomaticSize.Y : Enum.AutomaticSize.XY}
-                BackgroundTransparency={
-                    props.BackgroundTransparency ??
-                    props.styleOverride?.backgroundTransparency ??
-                    intentBackgroundTransparency ??
-                    theme.components.button.backgroundTransparency
-                }
-                BackgroundColor3={intentColors.backgroundColor}
-                AutoButtonColor={false}
-                LayoutOrder={props.LayoutOrder}
-                ZIndex={props.ZIndex}
-                BorderSizePixel={0}
-
-                Image={backgroundImage.Image}
-                ImageColor3={backgroundImage.ImageColor3}
-                ImageTransparency={backgroundImage.ImageTransparency}
-                ScaleType={backgroundImage.ScaleType}
-                SliceCenter={backgroundImage.SliceCenter}
-                SliceScale={backgroundImage.SliceScale}
-                TileSize={backgroundImage.TileSize}
+                default={{
+                    ...resolveSurface(props.disabled ? "disabled" : "default"),
+                    Active: !props.disabled,
+                    Modal: props.modal ?? false,
+                    Size: props.width !== undefined
+                        ? SizeHelper.GetSize({ width: props.width })
+                        : UDim2.fromOffset(props.group ? group?.size?.X ?? 0 : 0, 0),
+                    AutomaticSize: props.width !== undefined
+                        ? SizeHelper.GetAutoSize({ width: props.width })
+                        : props.fill ? Enum.AutomaticSize.Y : Enum.AutomaticSize.XY,
+                    AutoButtonColor: false,
+                    LayoutOrder: props.LayoutOrder,
+                    ZIndex: props.ZIndex,
+                    BorderSizePixel: 0,
+                }}
+                hover={props.disabled ? undefined : resolveSurface("hover")}
             >
                 <Corners radius={props.styleOverride?.cornerRadius ?? theme.components.button.cornerRadius} />
 
                 {props.fill && <uiflexitem key="FlexItem" FlexMode={Enum.UIFlexMode.Fill} />}
 
-                <uistroke
-                    key="Stroke"
-                    Thickness={intentColors.borderThickness ?? props.styleOverride?.borderThickness ?? theme.components.button.borderThickness}
-                    BorderStrokePosition={Enum.BorderStrokePosition.Inner}
-                    Color={intentColors.borderColor}
-                />
+                <ButtonSurface intent={props.intent} disabled={props.disabled} styleOverride={props.styleOverride} />
 
                 <BoxShadow {...props} value={props.styleOverride?.boxShadow ?? theme.components.button.boxShadow} />
-                <Gradient value={intentColors.backgroundGradient} />
                 <Padding {...props} />
                 <Group.Element enabled={props.group} padding={padding}>
 
@@ -286,6 +275,7 @@ const Button = React.forwardRef<ImageButton, ButtonProps>(
                                 <ButtonText
                                     LayoutOrder={2}
                                     text={props.text}
+                                    fontWeight={props.fontWeight}
                                     intent={props.intent}
                                     disabled={props.disabled}
                                     scale={props.scale}
@@ -296,7 +286,7 @@ const Button = React.forwardRef<ImageButton, ButtonProps>(
 
                     {props.children}
                 </Group.Element>
-            </imagebutton>
+            </HoverButton>
         );
     }) as ButtonComponent
 

@@ -122,6 +122,8 @@ Set `disabled` to prevent interaction. The track and thumb render at a flat, dim
 
 A disabled switch never calls `onChange`. A controlled switch can still be changed through `checked` while disabled.
 
+A disabled [`Fieldset`](/components/form/fieldset#disabled-state) disables the switch exactly like its own `disabled` prop, including the dimmed look. Either one disables it, so `disabled={false}` on the switch can't re-enable it inside a disabled `Fieldset`.
+
 ## Ordering in a layout
 
 Use `LayoutOrder` to position the switch inside a list layout such as `VStack` or `HStack`. When unset, Roblox's default (`0`) is used.
@@ -143,7 +145,7 @@ Use `LayoutOrder` to position the switch inside a list layout such as `VStack` o
 | `checked`  | `boolean`                   | `undefined` | Controlled checked state. When set, the switch always shows this value.                   |
 | `defaultChecked` | `boolean`             | `false`     | Starting state when uncontrolled (`checked` unset). Only read on mount.                   |
 | `onChange` | `(value: boolean) => void`  | `undefined` | Called with the new value when the user toggles the switch. Never called on mount or when `checked` changes. |
-| `disabled` | `boolean`                   | `false`     | Disables interaction and renders a dimmed appearance.                                     |
+| `disabled` | `boolean`                   | `false`     | Disables interaction and renders a dimmed appearance. A disabled `Fieldset` has the same effect. |
 | `name`     | `string`                    | `"Switch"`  | Sets the rendered instance's `Name`.                                                      |
 | `LayoutOrder` | `number`                 | `undefined` | Native Roblox layout order. Unset leaves Roblox's default `0`.                            |
 
@@ -161,7 +163,7 @@ The switch also supports props inherited from the following interfaces.
 
 * The switch is off by default.
 * With `checked` set, the switch is controlled: it shows `checked`, and a click calls `onChange(!checked)` without changing anything internally. Without `checked`, it starts at `defaultChecked` and flips its own state on each click before calling `onChange`.
-* Clicking the switch, or a paired `Fieldset.Label`, toggles it, unless `disabled`.
+* Clicking the switch, or a paired `Fieldset.Label`, toggles it, unless the switch or its `Fieldset` is disabled.
 * `onChange` only fires in response to a user toggle. It never fires on mount, never fires when a controlled `checked` prop changes, and never fires while `disabled`.
 * The thumb's horizontal position and the track's background/border colors animate together, driven by a single tween progress value, over `theme.components.switch.animation.duration` seconds. A duration of `0` snaps instantly instead of animating.
 * The on-state track/border colors are resolved from `intent` (layered over `theme.colors.intents`); the off-state colors are always the theme's static, non-intent colors.

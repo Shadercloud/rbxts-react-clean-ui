@@ -3,5 +3,6 @@ declare class IconMountValidation {
     scaleSize(scale: "sm" | "lg" | "xl", expected: number): void;
     explicitSize(): void;
     spinningWrapped(): void;
+    spinSurvivesRerender(): void;
 }
 export = IconMountValidation;

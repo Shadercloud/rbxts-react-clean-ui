@@ -123,6 +123,36 @@ The `content` prop can contain any React element, allowing you to build richer t
 </Tooltip>
 ```
 
+## Size
+
+The size props, `width`, `height`, `Size`, `minWidth`, `maxWidth`, `minHeight` and `maxHeight`, size the tooltip's popup surface (its background, border and padding). Without them the popup sizes to its content.
+
+Use `maxWidth` to keep long text tooltips narrow. String `content` wraps so the popup is never wider than `maxWidth`, padding included.
+
+```tsx
+<Tooltip
+    maxWidth={200}
+    content="Restores 50 health over 10 seconds. Can't be used while in combat."
+>
+    <Button text="Potion" />
+</Tooltip>
+```
+
+A fixed `width` also wraps string content. `width` alone lets the height follow the content, and `height` alone does the reverse.
+
+```tsx
+<Tooltip width={150} content="This tooltip is always 150 pixels wide">
+    <Button text="Fixed width" />
+</Tooltip>
+```
+
+### Size limitations
+
+- Use pixel sizes. The popup sits in an auto-sized wrapper with no size of its own, so `%` sizes don't give a useful result.
+- `maxHeight` only caps an explicit `height`. It doesn't shrink a popup that sizes to its content. Text that doesn't fit a fixed `height` overflows the popup rather than being clipped.
+- With custom (non-string) `content`, `maxWidth` only caps an explicit `width`. The content itself isn't wrapped or clipped.
+- `minWidth` and `minHeight` apply inside the popup's padding, so the padding is added on top: a content-sized popup with `minWidth={200}` and 8px left and right padding is 216 pixels wide.
+
 ## Disabling
 
 Set `disabled` to stop the tooltip from showing. If it is already open, it fades out.
@@ -253,6 +283,8 @@ Only the topmost tooltip reacts to the pointer. When the pointer is over an open
 | `longPress` | `boolean`                                                      | `false`     | On touch, holding a finger on the target shows the tooltip while held. Ignored when `open` is set. |
 | `children`  | `React.ReactElement`                                           | Required    | The element that triggers the tooltip when hovered. Can be a component or a native element. |
 
+`Tooltip` also accepts the [`Box`](/components/surface/box) props, which style the popup rather than the wrapped element: border, shadow, background, z-index and the size props described under [Size](#size).
+
 ## Behaviour
 
 - The tooltip is rendered through the nearest overlay provider, so it appears above surrounding content and is not clipped by the target's ancestors. Without an overlay provider it never renders.
@@ -261,7 +293,8 @@ Only the topmost tooltip reacts to the pointer. When the pointer is over an open
 - Tooltips inside a `Draggable`'s drag preview never open, and tooltips inside the element being dragged close for the duration of the drag.
 - After being suppressed (by `disabled` or a drag), a hover-driven tooltip does not pop back open on its own. It reopens on the next hover. Suppression also clears any pin or long press.
 - Interactive and `pinOnPress` tooltips are `Active`, so clicks on them don't pass through to elements behind them.
-- The popup always sizes to its content. Size props (`Size`, `width`, `height`, `minWidth`, `maxWidth`, `minHeight`, `maxHeight`) are currently ignored.
+- With no size props, the popup sizes to its content. Size props size the popup surface (see [Size](#size)). Before 2.6.0 they were ignored.
+- Placement measures the sized popup, so flipping, shifting and the pointer follow its size.
 
 ## Theme values
 

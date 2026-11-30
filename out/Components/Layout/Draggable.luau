@@ -113,7 +113,7 @@ local function Placeholder(props)
 		radius = theme.components.draggable.placeholder.cornerRadius,
 	}))
 end
-local Draggable = React.forwardRef(function(props, _ref)
+local Draggable = React.forwardRef(function(props, ref)
 	local dragging, setDragging = React.useState(false)
 	local overlayPosition, setOverlayPosition = React.useState(Vector2.zero)
 	local overlaySize, setOverlaySize = React.useState(Vector2.zero)
@@ -127,6 +127,10 @@ local Draggable = React.forwardRef(function(props, _ref)
 	local parentDragState = React.useContext(DragStateContext)
 	local uiScale = useUiScale()
 	local rootRef = React.useRef()
+	local setRoot = React.useCallback(function(instance)
+		rootRef.current = instance
+		ElementHelper:assignRef(ref, instance)
+	end, { ref })
 	local placeholderRef = React.useRef()
 	local dragInformationRef = React.useRef()
 	local hoveredRef = React.useRef()
@@ -359,7 +363,7 @@ local Draggable = React.forwardRef(function(props, _ref)
 		}
 	end, { parentDragState.preview, parentDragState.dragging, dragging })
 	local original = React.cloneElement(props.children, {
-		ref = rootRef,
+		ref = setRoot,
 		Visible = not dragging,
 	})
 	local designOverlaySize = toDesignPixels(overlaySize, uiScale)
@@ -369,7 +373,6 @@ local Draggable = React.forwardRef(function(props, _ref)
 		AnchorPoint = placeholderPosition.AnchorPoint,
 		Size = UDim2.fromOffset(designOverlaySize.X, designOverlaySize.Y),
 		AutomaticSize = Enum.AutomaticSize.None,
-		BackgroundTransparency = 0.3,
 		LayoutOrder = placeholderPosition.LayoutOrder,
 		ZIndex = placeholderPosition.ZIndex,
 	}))

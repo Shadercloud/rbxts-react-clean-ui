@@ -241,6 +241,7 @@ This allows the draggable to inspect the target `id`, while the droppable can wo
 | `onStartDrag`    | `(info: DragEventInfo) => void`                                             | —                                                            | Called once when dragging begins.                                                    |
 | `onDragged`      | `(droppable: DroppableRegistration \| undefined, info: DragEventInfo) => void` | —                                                         | Called on every move with the topmost droppable under the pointer.                   |
 | `onDropped`      | `(droppable: DroppableRegistration \| undefined, info: DragEventInfo) => void` | —                                                         | Called once when the drag ends, with the topmost droppable at the release point.     |
+| `ref`            | `React.Ref<Frame>`                                                          | —                                                            | Resolves to the instance rendered by `children` (see [Behaviour](#behaviour)).       |
 
 ### Draggable.Handle props
 
@@ -271,6 +272,7 @@ This allows the draggable to inspect the target `id`, while the droppable can wo
 - The drag preview is inert: `Draggable.Handle`s inside it start nothing, `Droppable`s and nested `Draggable`s inside it don't register, and `Tooltip`s inside it never open. An item can't be dropped onto its own preview.
 - Tooltips inside the dragged element close for the duration of the drag, and only reopen on the next hover.
 - The drag preview is positioned using absolute screen coordinates and rendered through the nearest overlay provider. Without an overlay provider there is no preview, but the drag still works. When `retainPosition` is enabled, the final absolute position is converted back into an offset relative to the original parent.
+- `Draggable` has no root frame of its own, so its `ref` resolves to the instance rendered by `children` (the original element, not the drag preview or placeholder). The ref is typed `Frame` but holds whatever `GuiObject` the child renders. A `ref` set on the child element itself is replaced by `Draggable`'s.
 - Neither component needs a registry provider. If one is present, registrations are also added to it.
 
 ## Theme values

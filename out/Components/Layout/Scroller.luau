@@ -56,7 +56,7 @@ local Scroller = React.forwardRef(function(props, forwardedRef)
 				return nil
 			end
 			local length = math.min(windowHeight, math.max(thickness, (windowHeight * windowHeight) / canvasHeight))
-			local progress = math.clamp(frame.CanvasPosition.Y / maxScroll, 0, 1)
+			local progress = math.clamp(toDesignPixels(frame.CanvasPosition.Y, uiScale) / maxScroll, 0, 1)
 			thumb.Size = UDim2.new(0, thickness, 0, length)
 			thumb.Position = UDim2.new(1, -thickness, 0, progress * (windowHeight - length))
 			thumb.Visible = true
@@ -71,7 +71,7 @@ local Scroller = React.forwardRef(function(props, forwardedRef)
 				nearEndArmed = true
 			end
 			lastCanvasHeight = canvasHeight
-			local distance = canvasHeight - toDesignPixels(frame.AbsoluteWindowSize.Y, uiScale) - frame.CanvasPosition.Y
+			local distance = canvasHeight - toDesignPixels(frame.AbsoluteWindowSize.Y, uiScale) - toDesignPixels(frame.CanvasPosition.Y, uiScale)
 			local _condition_2 = propsRef.current.nearEndThreshold
 			if _condition_2 == nil then
 				_condition_2 = 0

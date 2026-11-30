@@ -14,8 +14,11 @@ This is `src/Components/Layout/Fieldset.tsx`, exported from the package root.
 ## Label / control coordination
 
 - `Fieldset.Label` renders its children inside an invisible, auto-sized `ImageButton` that fires a shared `labelActivated` `BindableEvent` (created and owned by the parent `Fieldset`, one per `Fieldset` instance) when activated. Clicking/activating the label does not change any state inside `Fieldset` itself.
-- `Fieldset` provides `FieldsetContext` (`disabled`, `checkbox`, `labelActivated`) to its subtree. Compatible controls placed inside `Fieldset.Control` — currently `Checkbox`, `Input`, and `Select` — read this context directly (not through `Fieldset.Control` itself) and connect to `labelActivated` so that activating the label also activates/toggles the control (e.g. clicking a checkbox's label toggles the checkbox; clicking a select's label opens it). This is how "click the label to activate the control" behavior is implemented — `Fieldset` itself has no knowledge of which control is present.
-- `disabled` is exposed on `FieldsetContext` but, as of this implementation, no consumer (`Fieldset.Label`, `Fieldset.Control`, `Checkbox`, `Input`, or `Select`) reads it — setting `disabled` has no observable effect today. Treat it as a documented no-op rather than inferring visual/behavioral disabling that isn't implemented.
+- `Fieldset` provides `FieldsetContext` (`disabled`, `checkbox`, `labelActivated`) to its subtree. Compatible controls placed inside `Fieldset.Control` — currently `Checkbox`, `Input`, `Select`, `Switch`, and `Textarea` — read this context directly (not through `Fieldset.Control` itself) and connect to `labelActivated` so that activating the label also activates/toggles the control (e.g. clicking a checkbox's label toggles the checkbox; clicking a select's label opens it). This is how "click the label to activate the control" behavior is implemented — `Fieldset` itself has no knowledge of which control is present.
+- `disabled` (provided on `FieldsetContext`):
+  - `Fieldset.Label` stops firing `labelActivated`, so clicking the label activates nothing. The label looks the same (it only renders the caller's children).
+  - `Checkbox`, `Input`, `Select`, `Switch`, and `Textarea` combine it with their own `disabled` (either disables), per [Input → Fieldset disabled](../input/index.md#fieldset-disabled), so they are inert and take their disabled look.
+  - `Fieldset.Control` changes nothing itself; it only sizes the slot. Caller-built content inside it (anything other than the controls above) is not disabled.
 - `checkbox` changes only the flex sizing of `Fieldset.Control` (see Layout below); it does not change `Fieldset.Label`'s behavior or force any particular child order.
 
 ## Layout
@@ -36,6 +39,7 @@ The story should demonstrate:
 - A standard label + text `Input` pairing and a label + `Select` pairing, both showing the label click activating/opening the control.
 - A `checkbox`-mode `Fieldset` (`Control` before `Label`) showing that clicking the label toggles the checkbox.
 - Resizing the containing width across the `wrap` breakpoint to show the row switching between inline and stacked layouts (e.g. via a numeric width control on the story, similar to other layout stories).
+- A `disabled` toggle on the `Fieldset` that greys out its `Input`/`Select`/`Checkbox` controls and stops label clicks from activating them.
 
 ## Loom
 
@@ -43,4 +47,6 @@ The story should demonstrate:
 
 ## Implementation notes
 
+- `Fieldset.Control` does not set `Interactable`/`Active` on its slot to disable arbitrary children: whether an ancestor's `Interactable` blocks input to descendants wasn't verified, and the library controls read `FieldsetContext.disabled` themselves.
+- `Fieldset.Label`'s guard is in its `Activated` handler, not in the controls' `labelActivated` listeners alone, so a caller listening to `labelActivated` directly also sees nothing while disabled.
 - The `Change.AbsoluteSize` handler stores the raw screen width. The breakpoint resolves against `toDesignPixels(width, useUiScale())` at render, so a [UiScaleRoot](./uiscaleroot.md) can't push the fieldset into a roomier (non-wrapping) layout.

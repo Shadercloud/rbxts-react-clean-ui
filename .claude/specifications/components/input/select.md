@@ -22,7 +22,8 @@
 - The dropdown is rendered via `ReactRoblox.createPortal` into `OverlayContext.overlay`. If the dropdown is opened while no overlay is available (`overlay.overlay === undefined`), the component `warn`s but still attempts to render nothing extra (the portal is skipped for that render).
 - The dropdown's content height is tracked via the inner `VStack`'s `AbsoluteContentSize` (the option list only — the search row, when present, sits above it and isn't counted); the dropdown's rendered height is `math.min(contentHeight, resolvedMaxHeight)`, where `resolvedMaxHeight` comes from `'max-height'` if supplied (via `SizeHelper.toUDim(...).Offset`) or otherwise `theme.components.select.maxDropDownHeight`. The dropdown's option list is wrapped in a `Scroller`, so content taller than the max height scrolls; the search row (if present) stays fixed above the scrollable area.
 - Each `Select.Option`'s background/text color reflects three states: `focus` when it is the currently selected option, `hover` when the pointer is over it, otherwise `default` — resolved via `ColorHelper.getIntentColors(theme, "primary", state, theme.components.select.intents)`. Intent is hardcoded to `"primary"`; `Select`/`Select.Option` do not expose an `intent` prop.
-- An option can override its own base background via `BackgroundColor3`, but the component ultimately still recomputes the state-driven `BackgroundColor3` from the theme on the rendered `imagebutton`, so a caller-supplied `BackgroundColor3` on `Select.Option` is accepted as a prop but not actually applied to the rendered background (the option's declared `BackgroundColor3` prop is otherwise unused in the render).
+- `Select.Option`'s `BackgroundColor3` replaces the option's background in the `default` state only (not hovered, not selected). While the option is hovered or is the selected one, the theme's `hover`/`focus` intent background is used as above, so hover and selection stay visible on a custom-coloured option. Text colour always comes from the intents. Unset = the intent colours in every state, as before.
+- `disabled` also comes from a `disabled` `Fieldset` (either one disables; see [Fieldset disabled](./index.md#fieldset-disabled)).
 
 ### Search (`searchable`)
 
@@ -92,9 +93,11 @@ select: {
 
 ## Story
 
-Worth demonstrating: default (uncontrolled) selection, a controlled selection that reads back through `onChange`, options with custom `children` in addition to `text`, enough options to trigger the scrollable/max-height dropdown behavior, `searchable` filtering, `Select.OptGroup` sectioning (including a mix of grouped and ungrouped options, and searching within groups), `disabled`, and a themed sunk field (inner/outer shadow, focus border while open, caret cap, dropdown gap/shadow). Requires wrapping the story in an `OverlayProvider` for the dropdown to render.
+Worth demonstrating: default (uncontrolled) selection, a controlled selection that reads back through `onChange`, options with custom `children` in addition to `text`, enough options to trigger the scrollable/max-height dropdown behavior, `searchable` filtering, options with a custom `BackgroundColor3` (still showing hover/selected colours), `Select.OptGroup` sectioning (including a mix of grouped and ungrouped options, and searching within groups), `disabled`, and a themed sunk field (inner/outer shadow, focus border while open, caret cap, dropdown gap/shadow). Requires wrapping the story in an `OverlayProvider` for the dropdown to render.
 
 ## Implementation notes
+
+- `Select.Option`'s `BackgroundColor3` deliberately loses to the `hover`/`focus` intent colours. Letting it win in every state was rejected: a custom-coloured option would then show no hover feedback and the selected option would be indistinguishable, which is what the docs' "Hover and selected-state colours may still be adjusted by the active theme" rules out.
 
 - The root `Corners` is gated on the *theme* `backgroundTransparency` only, not the instance prop. Adding a `uicorner` whenever a caller passes `BackgroundTransparency` would round callers' existing square fills, and adding it unconditionally would round a theme's `backgroundImage` that is square today.
 - `textColor` is a dedicated key rather than `typography.color`, because `Text` ignores `typography.color`, and wiring it through would recolour Select for any theme whose base `typography.body.color` is set.

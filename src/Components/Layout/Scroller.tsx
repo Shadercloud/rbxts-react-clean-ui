@@ -62,7 +62,7 @@ export const Scroller = React.forwardRef<ScrollingFrame, ScrollerProps>((props, 
             }
 
             const length = math.min(windowHeight, math.max(thickness, (windowHeight * windowHeight) / canvasHeight));
-            const progress = math.clamp(frame.CanvasPosition.Y / maxScroll, 0, 1);
+            const progress = math.clamp(toDesignPixels(frame.CanvasPosition.Y, uiScale) / maxScroll, 0, 1);
 
             thumb.Size = new UDim2(0, thickness, 0, length);
             thumb.Position = new UDim2(1, -thickness, 0, progress * (windowHeight - length));
@@ -77,7 +77,7 @@ export const Scroller = React.forwardRef<ScrollingFrame, ScrollerProps>((props, 
             if (canvasHeight > lastCanvasHeight) nearEndArmed = true;
             lastCanvasHeight = canvasHeight;
 
-            const distance = canvasHeight - toDesignPixels(frame.AbsoluteWindowSize.Y, uiScale) - frame.CanvasPosition.Y;
+            const distance = canvasHeight - toDesignPixels(frame.AbsoluteWindowSize.Y, uiScale) - toDesignPixels(frame.CanvasPosition.Y, uiScale);
             const threshold = math.max(0, propsRef.current.nearEndThreshold ?? 0);
 
             if (distance <= threshold) {

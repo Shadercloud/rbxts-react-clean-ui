@@ -1,5 +1,7 @@
 import React, { Binding } from "@rbxts/react";
 import { Container, ContainerProps } from "./Container";
+import { Group, GroupContext } from "./Group";
+import { SizeHelper } from "../../Helpers/";
 
 interface FlexItemProps extends ContainerProps {
     children?: React.ReactNode;
@@ -15,24 +17,63 @@ interface FlexItemProps extends ContainerProps {
 }
 export const FlexItem = React.forwardRef<ImageLabel, FlexItemProps>(
     (props, ref) => {
+        const group = React.useContext(GroupContext);
+
+        const flexItem = (
+            <uiflexitem
+                key="FlexItemConstraint"
+                FlexMode={props.mode ?? "Grow"}
+                GrowRatio={props.GrowRatio}
+                ShrinkRatio={props.ShrinkRatio}
+                ItemLineAlignment={props.ItemLineAlignment}
+            />
+        );
+
+        const fillDirection = props.direction === "vertical" ? Enum.FillDirection.Vertical : Enum.FillDirection.Horizontal;
+
+        if (props.group !== true || group === undefined) {
+            return (
+                <Container {...props} ref={ref} name={props.name ?? "FlexItem"}>
+                    {flexItem}
+                    {props.layout !== false && (
+                        <uilistlayout
+                            key="FlexItemLayout"
+                            HorizontalFlex={props.HorizontalFlex}
+                            FillDirection={fillDirection}
+                            HorizontalAlignment={props.align} />
+                    )}
+                    {props.children}
+                </Container>
+            );
+        }
+
+        const usesGroupWidth = props.Size === undefined && props.width === undefined && props.height === undefined;
 
         return (
-            <Container {...props} ref={ref} name={props.name ?? "FlexItem"}>
-                <uiflexitem
-                    key="FlexItemConstraint"
-                    FlexMode={props.mode ?? "Grow"}
-                    GrowRatio={props.GrowRatio}
-                    ShrinkRatio={props.ShrinkRatio}
-                    ItemLineAlignment={props.ItemLineAlignment}
-                />
+            <Container
+                {...props}
+                ref={ref}
+                name={props.name ?? "FlexItem"}
+                group={false}
+                Size={usesGroupWidth ? UDim2.fromOffset(group.size.X, 0) : props.Size}
+                AutomaticSize={usesGroupWidth ? SizeHelper.GetAutoSize(props) : props.AutomaticSize}
+            >
+                {flexItem}
                 {props.layout !== false && (
                     <uilistlayout
                         key="FlexItemLayout"
-                        HorizontalFlex={props.HorizontalFlex}
-                        FillDirection={props.direction === "vertical" ? Enum.FillDirection.Vertical : Enum.FillDirection.Horizontal}
+                        FillDirection={fillDirection}
                         HorizontalAlignment={props.align} />
                 )}
-                {props.children}
+                <Group.Element enabled={true}>
+                    {props.layout !== false && (
+                        <uilistlayout
+                            key="FlexItemContentLayout"
+                            HorizontalFlex={props.HorizontalFlex}
+                            FillDirection={fillDirection} />
+                    )}
+                    {props.children}
+                </Group.Element>
             </Container>
         );
     })

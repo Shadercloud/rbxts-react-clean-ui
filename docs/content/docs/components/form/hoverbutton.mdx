@@ -4,7 +4,7 @@ description: A low-level button primitive that swaps its props between default, 
 icon: Pointer
 ---
 
-`HoverButton` is an unthemed primitive built on Roblox's native [`ImageButton`](https://create.roblox.com/docs/reference/engine/classes/ImageButton). You give it one set of `ImageButton` properties for each state (`default`, `hover`, and `focus`), and it renders whichever set matches the current hover or selected state. Clean UI uses it inside interactive controls such as `Accordion` headers and `Tabs` triggers. Use it when you need full control over a button's appearance. For a ready-styled button, use [`Button`](/components/form/button).
+`HoverButton` is an unthemed primitive built on Roblox's native [`ImageButton`](https://create.roblox.com/docs/reference/engine/classes/ImageButton). You give it one set of `ImageButton` properties for each state (`default`, `hover`, and `focus`), and it renders whichever set matches the current hover or selected state. Clean UI uses it inside interactive controls such as [`Button`](/components/form/button), `Accordion` headers, and `Tabs` triggers. Use it when you need full control over a button's appearance. For a ready-styled button, use [`Button`](/components/form/button).
 
 ## Import
 
@@ -103,7 +103,7 @@ export function HoverButtonExample() {
 The active state is chosen in this order:
 
 1. `focus` while `isSelected` is `true`, wherever the pointer is.
-2. `hover` while the pointer is over the button.
+2. `hover` while the pointer is over the button and `disableHover` isn't set.
 3. `default` alone otherwise.
 
 The rendered props are `{ ...default, ...activeState }`.
@@ -126,6 +126,32 @@ The rendered props are `{ ...default, ...activeState }`.
 ```
 
 Set `AutoButtonColor: false` in `default`. Otherwise Roblox's built-in hover and press tinting is applied on top of your own `hover` and `focus` styling.
+
+## Disabling hover
+
+Set `disableHover` to stop the pointer from switching the button to its `hover` set, for example while your own control is disabled.
+
+```tsx
+<HoverButton
+    disableHover={disabled}
+    default={{
+        Size: UDim2.fromOffset(120, 40),
+        BackgroundColor3: Color3.fromHex("#F4F5F7"),
+        BackgroundTransparency: disabled ? 0.5 : 0,
+        AutoButtonColor: false,
+        Active: !disabled,
+    }}
+    hover={{ BackgroundColor3: Color3.fromHex("#E1E4E8") }}
+/>
+```
+
+While `disableHover` is `true`:
+
+* `MouseEnter` and `MouseLeave` don't change the hover state. Your own `MouseEnter`/`MouseLeave` handlers still run.
+* A hover that was active when it became `true` is cleared, and `HoverButtonContext.hover` reads `false`.
+* `isSelected` still selects the `focus` set.
+
+After `disableHover` is cleared, the `hover` set only applies again on the next `MouseEnter`, so the button never shows a stale hover. `Button` uses this for its `disabled` prop.
 
 ## Borders
 
@@ -157,6 +183,8 @@ You can set the border props on `HoverButton` itself, inside `default`, `hover`,
 ## Reacting to state in children
 
 `HoverButton` gives its `children` a `HoverButtonContext` holding `{ hover: boolean; isSelected: boolean }`. Nested content can read the button's current state from it without tracking hover itself.
+
+Because [`Button`](/components/form/button) is built on `HoverButton`, content passed as a `Button`'s `children` can read the same context. Inside a `Button`, `isSelected` is always `false`.
 
 ```tsx
 import React, { useContext } from "@rbxts/react";
@@ -221,6 +249,7 @@ Together, these let a `HoverButton` be the direct child of a [`Tooltip`](/compon
 | `hover`      | `HoverButtonStateProps`  | `undefined`     | Properties layered over `default` while the pointer is over the button and it is not selected. |
 | `focus`      | `HoverButtonStateProps`  | `undefined`     | Properties layered over `default` while `isSelected` is `true`.                               |
 | `isSelected` | `boolean`                | `false`         | Forces the `focus` state, whatever the hover state is.                                        |
+| `disableHover` | `boolean`              | `false`         | Ignores `MouseEnter`/`MouseLeave` for hover tracking and clears any current hover, so the `hover` set doesn't apply. |
 | `name`       | `string`                 | `"HoverButton"` | Name of the rendered `ImageButton` instance.                                                  |
 | `pressOn`    | `"down" \| "up"`         | `"up"`          | When a mouse/touch press activates the button: on release (`"up"`) or as soon as it begins (`"down"`). |
 | `onRelease`  | `(button: ImageButton, input: InputObject) => void` | `undefined` | With `pressOn="down"`, called when a mouse/touch press that activated the button ends or is cancelled. |
@@ -255,10 +284,10 @@ The button also supports props inherited from the following interfaces.
 * `Event` handlers are merged as `{ ...default.Event, ...activeState.Event }`. `MouseEnter` and `MouseLeave` are always wrapped internally to track hover. The wrapper still calls the active state's handler, and also the `default` state's handler when the two differ.
 * The top-level `Event` prop is merged on top of the state sets' events. For an event both define, the state set's handler runs first, then the top-level handler.
 * `ref` is forwarded to the rendered `ImageButton`.
-* Hover is tracked in local state through `MouseEnter` and `MouseLeave`.
+* Hover is tracked in local state through `MouseEnter` and `MouseLeave`, except while `disableHover` is set.
 * The border props are never forwarded to the `ImageButton`. When drawn, the stroke is a `UIStroke` named `Stroke`, rendered as the button's first child.
 * Without `pressOn="down"`, the event table is built exactly as described above. With it, `Activated` skips mouse and touch input, and an internal `InputBegan` handler runs the active state's own `InputBegan` first, then activates the button unless the merged `Active` is `false`.
-* There is no `disabled` state. To show a disabled look, put it in your own `default`, `hover`, and `focus` sets, for example by setting `Active: false` and matching colours.
+* There is no `disabled` state. To show a disabled look, put it in your own `default`, `hover`, and `focus` sets, for example by setting `Active: false` and matching colours, and set `disableHover` so the pointer can't switch to `hover`.
 
 ## Theme values
 

@@ -1,7 +1,15 @@
 import { Test, Assert, Tag, DisplayName, Decorators } from "@rbxts/lunit";
 import { TypographyHelper } from "../../Helpers/typography.helper";
+import { DefaultTheme, extendTheme } from "../../Theme";
 
 const { Each } = Decorators;
+
+const FACE_FAMILY = "rbxasset://fonts/families/Merriweather.json";
+const OTHER_FAMILY = "rbxasset://fonts/families/Balthazar.json";
+
+function face(): Font {
+	return new Font(FACE_FAMILY, Enum.FontWeight.Bold, Enum.FontStyle.Italic);
+}
 
 function assertFamilyEndsWith(face: Font, suffix: string, label: string) {
 	Assert.equal(
@@ -72,6 +80,65 @@ class TypographyFontFace {
 
 		Assert.true(ok, `Expected toFontFace(Unknown) not to throw, got ${result}`);
 		Assert.equal(typeOf(result), "Font", `Expected a Font, got ${typeOf(result)}`);
+	}
+
+	@DisplayName("A Font keeps its Family and takes the caller's weight and style when both are passed")
+	@Test
+	public fontCallerWeight() {
+		const result = TypographyHelper.toFontFace(face(), Enum.FontWeight.Light, Enum.FontStyle.Normal);
+
+		Assert.equal(result.Family, FACE_FAMILY);
+		Assert.equal(result.Weight, Enum.FontWeight.Light);
+		Assert.equal(result.Style, Enum.FontStyle.Normal);
+	}
+
+	@DisplayName("A Font with no weight or style passed keeps its own Bold weight and Italic style")
+	@Test
+	public fontOwnWeight() {
+		const result = TypographyHelper.toFontFace(face());
+
+		Assert.equal(result.Family, FACE_FAMILY);
+		Assert.equal(result.Weight, Enum.FontWeight.Bold);
+		Assert.equal(result.Style, Enum.FontStyle.Italic);
+	}
+
+	@DisplayName("An Enum.Font still resolves to the Font.fromEnum family with the requested weight")
+	@Test
+	public enumUnchanged() {
+		const result = TypographyHelper.toFontFace(Enum.Font.Merriweather, Enum.FontWeight.Bold);
+
+		Assert.equal(result.Family, Font.fromEnum(Enum.Font.Merriweather).Family);
+		Assert.equal(result.Weight, Enum.FontWeight.Bold);
+		Assert.equal(result.Style, Enum.FontStyle.Normal);
+	}
+
+	@DisplayName("A component typography that sets font without fontFace clears the theme-wide fontFace")
+	@Test
+	public componentFontClears() {
+		const theme = extendTheme(DefaultTheme, { typography: { font: face() } });
+		const result = TypographyHelper.getTypography(theme, undefined, { font: Enum.Font.Arcade });
+
+		Assert.equal(result.font, Enum.Font.Arcade);
+		Assert.undefined(result.fontFace, "Expected the inherited fontFace to be cleared");
+	}
+
+	@DisplayName("A component typography that sets both font and fontFace keeps its own fontFace")
+	@Test
+	public componentFaceKept() {
+		const theme = extendTheme(DefaultTheme, { typography: { font: face() } });
+		const other = new Font(OTHER_FAMILY);
+		const result = TypographyHelper.getTypography(theme, undefined, { font: Enum.Font.Arcade, fontFace: other });
+
+		Assert.equal(result.fontFace?.Family, OTHER_FAMILY);
+	}
+
+	@DisplayName("A component typography without a font keeps the theme-wide fontFace")
+	@Test
+	public componentWeightKeepsFace() {
+		const theme = extendTheme(DefaultTheme, { typography: { font: face() } });
+		const result = TypographyHelper.getTypography(theme, undefined, { weight: Enum.FontWeight.Bold });
+
+		Assert.equal(result.fontFace?.Family, FACE_FAMILY);
 	}
 }
 

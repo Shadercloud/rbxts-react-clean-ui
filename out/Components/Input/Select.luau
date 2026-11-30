@@ -43,6 +43,7 @@ local function SelectOption(props)
 	assert(_arg0, "Select.Option must be used inside a Select")
 	local _arg0_1 = props.index ~= nil
 	assert(_arg0_1, "Select.Option must be a direct child of Select or Select.OptGroup")
+	local state = if context.selected == props.index then "focus" elseif hover then "hover" else "default"
 	local _attributes = {
 		key = "Option",
 	}
@@ -82,14 +83,14 @@ local function SelectOption(props)
 	_attributes.AutomaticSize = Enum.AutomaticSize.Y
 	_attributes.BackgroundTransparency = 0
 	_attributes.BorderSizePixel = 0
-	_attributes.BackgroundColor3 = ColorHelper:getIntentColors(theme, "primary", if context.selected == props.index then "focus" elseif hover then "hover" else "default", theme.components.select.intents).backgroundColor
+	_attributes.BackgroundColor3 = if state == "default" and props.BackgroundColor3 ~= nil then props.BackgroundColor3 else ColorHelper:getIntentColors(theme, "primary", state, theme.components.select.intents).backgroundColor
 	_attributes.AutoButtonColor = false
 	local _attributes_1 = table.clone(props)
 	setmetatable(_attributes_1, nil)
 	return React.createElement("imagebutton", _attributes, React.createElement(Padding, _attributes_1), props.text ~= nil and props.children == nil and React.createElement(Text, {
 		name = "OptionText",
 		text = props.text,
-		TextColor3 = ColorHelper:getIntentColors(theme, "primary", if context.selected == props.index then "focus" elseif hover then "hover" else "default", theme.components.select.intents).textColor,
+		TextColor3 = ColorHelper:getIntentColors(theme, "primary", state, theme.components.select.intents).textColor,
 	}), props.children)
 end
 local function SelectOptGroup(_props)
@@ -309,12 +310,21 @@ local Select = React.forwardRef(function(props, ref)
 	local theme = React.useContext(CleanThemeContext)
 	local overlay = React.useContext(OverlayContext)
 	local fieldset = React.useContext(FieldsetContext)
-	local uiScale = useUiScale()
-	local _condition = props.selected
-	if _condition == nil then
-		_condition = 0
+	local _condition = props.disabled == true
+	if not _condition then
+		local _result = fieldset
+		if _result ~= nil then
+			_result = _result.disabled
+		end
+		_condition = _result == true
 	end
-	local selected, setSelected = React.useState(_condition)
+	local disabled = _condition
+	local uiScale = useUiScale()
+	local _condition_1 = props.selected
+	if _condition_1 == nil then
+		_condition_1 = 0
+	end
+	local selected, setSelected = React.useState(_condition_1)
 	local open, setOpen = React.useState(false)
 	local dropdownSize, setDropdownSize = React.useState(UDim2.fromOffset(0, 0))
 	local dropdownPosition, setDropdownPosition = React.useState(UDim2.fromOffset(0, 0))
@@ -322,21 +332,21 @@ local Select = React.forwardRef(function(props, ref)
 	local query, setQuery = React.useState("")
 	local hovered, setHovered = React.useState(false)
 	local selectTheme = theme.components.select
-	local stateStyle = resolveFieldStateStyle(selectTheme.states, resolveFieldState(props.disabled, open, hovered))
-	local _condition_1 = stateStyle.borderThickness
-	if _condition_1 == nil then
-		_condition_1 = selectTheme.borderThickness
+	local stateStyle = resolveFieldStateStyle(selectTheme.states, resolveFieldState(disabled, open, hovered))
+	local _condition_2 = stateStyle.borderThickness
+	if _condition_2 == nil then
+		_condition_2 = selectTheme.borderThickness
 	end
-	local borderThickness = _condition_1
+	local borderThickness = _condition_2
 	local _result = selectTheme.dropDown
 	if _result ~= nil then
 		_result = _result.gap
 	end
-	local _condition_2 = _result
-	if _condition_2 == nil then
-		_condition_2 = 0
+	local _condition_3 = _result
+	if _condition_3 == nil then
+		_condition_3 = 0
 	end
-	local dropDownGap = _condition_2
+	local dropDownGap = _condition_3
 	local buttonRef = React.useRef()
 	local context = React.useMemo(function()
 		return {
@@ -377,15 +387,15 @@ local Select = React.forwardRef(function(props, ref)
 	if _result_1 ~= nil then
 		_result_1 = _result_1.element
 	end
-	local _condition_3 = _result_1
-	if _condition_3 == nil then
+	local _condition_4 = _result_1
+	if _condition_4 == nil then
 		local _result_2 = flatOptions[1]
 		if _result_2 ~= nil then
 			_result_2 = _result_2.element
 		end
-		_condition_3 = _result_2
+		_condition_4 = _result_2
 	end
-	local selectedOption = _condition_3
+	local selectedOption = _condition_4
 	React.useEffect(function()
 		if not open then
 			setQuery("")
@@ -458,8 +468,8 @@ local Select = React.forwardRef(function(props, ref)
 		-- ▲ ReadonlyArray.map ▲
 		return _newValue
 	end
-	local _condition_4 = not props.searchable or query == ""
-	if not _condition_4 then
+	local _condition_5 = not props.searchable or query == ""
+	if not _condition_5 then
 		-- ▼ ReadonlyArray.some ▼
 		local _result_2 = false
 		local _callback = function(option)
@@ -472,14 +482,14 @@ local Select = React.forwardRef(function(props, ref)
 			end
 		end
 		-- ▲ ReadonlyArray.some ▲
-		_condition_4 = _result_2
+		_condition_5 = _result_2
 	end
-	local hasVisibleOptions = _condition_4
+	local hasVisibleOptions = _condition_5
 	local dropdownHeight = math.min(toDesignPixels(contentHeight, uiScale), if props["max-height"] ~= nil then SizeHelper:toUDim(props["max-height"]).Offset else theme.components.select.maxDropDownHeight)
 	local activateSelect = React.useCallback(function()
 		local button = buttonRef.current
 		local overlayInstance = overlay.overlay
-		if not button or not overlayInstance or props.disabled then
+		if not button or not overlayInstance or disabled then
 			return nil
 		end
 		if open then
@@ -493,12 +503,12 @@ local Select = React.forwardRef(function(props, ref)
 		setDropdownPosition(UDim2.fromOffset(localPosition.X, localPosition.Y))
 		setDropdownSize(UDim2.fromOffset(buttonSize.X, buttonSize.Y))
 		setOpen(true)
-	end, { open, overlay.overlay, props.disabled, uiScale })
+	end, { open, overlay.overlay, disabled, uiScale })
 	React.useEffect(function()
-		if props.disabled then
+		if disabled then
 			setOpen(false)
 		end
-	end, { props.disabled })
+	end, { disabled })
 	local _exp = function()
 		local _labelActivated = fieldset
 		if _labelActivated ~= nil then
@@ -518,34 +528,34 @@ local Select = React.forwardRef(function(props, ref)
 		_result_2 = _result_2.labelActivated
 	end
 	React.useEffect(_exp, { _result_2, activateSelect })
-	local _condition_5 = stateStyle.backgroundTransparency
-	if _condition_5 == nil then
-		_condition_5 = selectTheme.backgroundTransparency
-		if _condition_5 == nil then
-			_condition_5 = 1
+	local _condition_6 = stateStyle.backgroundTransparency
+	if _condition_6 == nil then
+		_condition_6 = selectTheme.backgroundTransparency
+		if _condition_6 == nil then
+			_condition_6 = 1
 		end
 	end
-	local themeBackgroundTransparency = _condition_5
+	local themeBackgroundTransparency = _condition_6
 	local _result_3 = selectTheme.caret
 	if _result_3 ~= nil then
 		_result_3 = _result_3.iconColor
 	end
-	local _condition_6 = _result_3
-	if _condition_6 == nil then
-		_condition_6 = selectTheme.iconColor or theme.colors.intents.primary.default.textColor
+	local _condition_7 = _result_3
+	if _condition_7 == nil then
+		_condition_7 = selectTheme.iconColor or theme.colors.intents.primary.default.textColor
 	end
-	local caretColor = _condition_6
+	local caretColor = _condition_7
 	local fieldPadding = SpacingHelper:GetResolvedPadding(theme, props)
 	local capInset = fieldPadding.top + fieldPadding.bottom - 2 * selectTheme.borderThickness
 	if open and overlay.overlay == nil then
 		warn("You have used a Select component without using the Overlay Provider")
 	end
 	local _attributes = {}
-	local _condition_7 = props.name
-	if _condition_7 == nil then
-		_condition_7 = "Select"
+	local _condition_8 = props.name
+	if _condition_8 == nil then
+		_condition_8 = "Select"
 	end
-	_attributes.name = _condition_7
+	_attributes.name = _condition_8
 	_attributes.ref = ref
 	for _k, _v in props do
 		_attributes[_k] = _v
@@ -553,11 +563,11 @@ local Select = React.forwardRef(function(props, ref)
 	_attributes.Size = if props.width ~= nil then nil else UDim2.fromScale(1, 0)
 	_attributes.AutomaticSize = Enum.AutomaticSize.Y
 	_attributes.BackgroundColor3 = props.BackgroundColor3 or stateStyle.backgroundColor or selectTheme.backgroundColor
-	local _condition_8 = props.BackgroundTransparency
-	if _condition_8 == nil then
-		_condition_8 = themeBackgroundTransparency
+	local _condition_9 = props.BackgroundTransparency
+	if _condition_9 == nil then
+		_condition_9 = themeBackgroundTransparency
 	end
-	_attributes.BackgroundTransparency = _condition_8
+	_attributes.BackgroundTransparency = _condition_9
 	_attributes.backgroundImage = props.backgroundImage or theme.components.select.backgroundImage
 	local _exp_1 = themeBackgroundTransparency < 1 and React.createElement(Corners, {
 		radius = theme.components.select.cornerRadius,
@@ -602,11 +612,11 @@ local Select = React.forwardRef(function(props, ref)
 	if _result_5 ~= nil then
 		_result_5 = _result_5.props.text
 	end
-	local _condition_9 = _result_5
-	if _condition_9 == nil then
-		_condition_9 = "No Options"
+	local _condition_10 = _result_5
+	if _condition_10 == nil then
+		_condition_10 = "No Options"
 	end
-	_attributes_3.text = _condition_9
+	_attributes_3.text = _condition_10
 	_attributes_3.typography = typography
 	_attributes_3.TextColor3 = theme.components.select.textColor
 	_attributes_3.Size = UDim2.fromScale(1, 0)
@@ -624,8 +634,8 @@ local Select = React.forwardRef(function(props, ref)
 		color = caretColor,
 		inset = capInset,
 	}))
-	local _condition_10 = open and overlay.overlay ~= nil
-	if _condition_10 then
+	local _condition_11 = open and overlay.overlay ~= nil
+	if _condition_11 then
 		local _attributes_4 = {
 			key = "SelectDropdown",
 			BackgroundTransparency = 0,
@@ -645,32 +655,32 @@ local Select = React.forwardRef(function(props, ref)
 		if _result_6 ~= nil then
 			_result_6 = _result_6.borderThickness
 		end
-		local _condition_11 = _result_6
-		if _condition_11 == nil then
-			_condition_11 = selectTheme.borderThickness
+		local _condition_12 = _result_6
+		if _condition_12 == nil then
+			_condition_12 = selectTheme.borderThickness
 		end
-		_attributes_5.Thickness = _condition_11
+		_attributes_5.Thickness = _condition_12
 		_attributes_5.BorderStrokePosition = Enum.BorderStrokePosition.Outer
 		local _result_7 = selectTheme.dropDown
 		if _result_7 ~= nil then
 			_result_7 = _result_7.borderColor
 		end
-		local _condition_12 = _result_7
-		if _condition_12 == nil then
-			_condition_12 = selectTheme.borderColor
+		local _condition_13 = _result_7
+		if _condition_13 == nil then
+			_condition_13 = selectTheme.borderColor
 		end
-		_attributes_5.Color = _condition_12
+		_attributes_5.Color = _condition_13
 		local _exp_9 = React.createElement("uistroke", _attributes_5)
 		local _attributes_6 = {}
 		local _result_8 = selectTheme.dropDown
 		if _result_8 ~= nil then
 			_result_8 = _result_8.cornerRadius
 		end
-		local _condition_13 = _result_8
-		if _condition_13 == nil then
-			_condition_13 = selectTheme.cornerRadius
+		local _condition_14 = _result_8
+		if _condition_14 == nil then
+			_condition_14 = selectTheme.cornerRadius
 		end
-		_attributes_6.radius = _condition_13
+		_attributes_6.radius = _condition_14
 		local _exp_10 = React.createElement(Corners, _attributes_6)
 		local _attributes_7 = {}
 		local _result_9 = selectTheme.dropDown
@@ -678,7 +688,7 @@ local Select = React.forwardRef(function(props, ref)
 			_result_9 = _result_9.boxShadow
 		end
 		_attributes_7.value = _result_9
-		_condition_10 = ReactRoblox.createPortal(React.createElement(OverlayScaleFrame, nil, React.createElement("frame", _attributes_4, _exp_9, _exp_10, React.createElement(FieldBoxShadow, _attributes_7), React.createElement(VStack, {
+		_condition_11 = ReactRoblox.createPortal(React.createElement(OverlayScaleFrame, nil, React.createElement("frame", _attributes_4, _exp_9, _exp_10, React.createElement(FieldBoxShadow, _attributes_7), React.createElement(VStack, {
 			spacing = "None",
 		}, props.searchable and (React.createElement(SelectSearchInput, {
 			value = query,
@@ -720,7 +730,7 @@ local Select = React.forwardRef(function(props, ref)
 				return setHovered(false)
 			end,
 		},
-	}, _exp_5, _exp_6, _exp_7, _exp_8, _condition_10)))
+	}, _exp_5, _exp_6, _exp_7, _exp_8, _condition_11)))
 end)
 Select.Option = SelectOption
 Select.OptGroup = SelectOptGroup

@@ -162,7 +162,14 @@ Use the `disabled` prop to provide a disabled state to the fieldset and its chil
 </Fieldset>
 ```
 
-The disabled value is provided through the fieldset context, allowing controls inside the fieldset to respond to the shared state.
+The disabled value is provided through the fieldset context. While it is `true`:
+
+* Activating `Fieldset.Label` does nothing: it no longer focuses, opens, or toggles the paired control. The label looks the same.
+* [`Checkbox`](/components/form/checkbox), [`Input`](/components/form/input), [`Select`](/components/form/select), [`Switch`](/components/form/switch), and [`Textarea`](/components/form/textarea) inside the fieldset are disabled exactly as if their own `disabled` prop were set, including their disabled look. Either one disables the control, so `disabled={false}` on a control can't re-enable it inside a disabled fieldset.
+* [`Button`](/components/form/button) and [`Slider`](/components/form/slider) ignore the fieldset's `disabled`; set their own `disabled` if they should be inert too.
+* `Fieldset.Control` doesn't disable anything itself. Custom content you place in it (anything other than the controls above) stays interactive.
+
+When `disabled` is unset or `false`, the fieldset and its controls behave as before.
 
 ## Fieldset.Label
 
@@ -226,7 +233,7 @@ When the parent `Fieldset` has `checkbox` set, `Fieldset.Control` instead keeps 
 
 | Prop          | Type                      | Default     | Description                                                     |
 | ------------- | ------------------------- | ----------- | --------------------------------------------------------------- |
-| `disabled`    | `boolean`                 | `false`     | Provides a disabled state to the fieldset context.              |
+| `disabled`    | `boolean`                 | `false`     | Stops `Fieldset.Label` activation and disables the `Checkbox`, `Input`, `Select`, `Switch`, and `Textarea` inside the fieldset. |
 | `checkbox`    | `boolean`                 | `false`     | Marks the fieldset as pairing a checkbox with its label, so `Fieldset.Control` sizes to its content instead of growing/shrinking. |
 | `wrap`        | `Breakpoint`              | `"lg"`      | The highest breakpoint at which the label and control may wrap. |
 | `breakpoints` | `BreakpointValue<number>` | Theme value | Overrides the theme breakpoint widths.                          |

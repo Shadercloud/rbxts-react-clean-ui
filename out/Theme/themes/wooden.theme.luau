@@ -637,6 +637,7 @@ local WoodenTheme = createTheme({
 			cornerRadius = 4,
 			borderThickness = 3,
 			borderTransparency = 0,
+			backgroundTransparency = 0,
 			backgroundImage = {
 				image = 84686427750506,
 				tintColor = Color3.fromHex("#A16B30"),
@@ -644,6 +645,7 @@ local WoodenTheme = createTheme({
 			intents = {
 				primary = {
 					default = {
+						backgroundColor = Color3.fromHex("#A16B30"),
 						borderColor = Color3.fromHex("#3D2712"),
 						textColor = Color3.fromHex("#FFF7CF"),
 					},

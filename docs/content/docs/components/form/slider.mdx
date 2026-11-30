@@ -129,6 +129,27 @@ The `highlight` prop controls which part of the slider track is highlighted.
 
 `"middle"` is primarily intended for range sliders.
 
+## Grouped width
+
+By default the slider fills the full width available to it (`100%`). Set `group` on a slider inside a `Group` to give it the group's shared width instead, so it lines up with grouped [`Button`](/components/form/button#grouped-buttons)s and `Container`s.
+
+```tsx
+import { Button, Group, Slider, VStack } from "@rbxts/react-clean-ui";
+
+<Group>
+    <VStack>
+        <Button group text="Save" intent="primary" />
+        <Button group text="Save and continue" intent="primary" />
+        <Slider group max-value={100} value={50} />
+    </VStack>
+</Group>
+```
+
+* The shared width is the widest width reported by the group's other members, in pixels.
+* `width` and `Size` still win over the group width. The height is unaffected.
+* The slider only reads the group width; it doesn't report a width of its own. While the group's width is `0` (no member has reported yet, or the group holds only sliders), the slider falls back to `100%`.
+* Without `group`, or without a `Group` ancestor, the slider sizes as before.
+
 ## Native properties
 
 `Slider` is built on [`Container`](/components/layout/container)'s sizing and positioning props (`SizeElementProps`, `PositionElementProps`), but its root is a native Roblox `Frame` rather than `Container`'s `ImageLabel`, so it accepts native `Frame` properties directly, including `Position`, `AnchorPoint`, `BackgroundColor3`, `ZIndex`, `Change`, and `Event`.
@@ -162,6 +183,7 @@ The `highlight` prop controls which part of the slider track is highlighted.
 | `highlight` | `"start" \| "end" \| "middle"` | — | Selects the highlighted section of the track. |
 | `onDragged` | `(value: number \| Vector2) => void` | — | Called while a handle is dragged. |
 | `onChanged` | `(value: number \| Vector2) => void` | — | Called when dragging finishes. |
+| `group` | `boolean` | `false` | Inside a `Group`, uses the group's shared width as the default width (falls back to `100%` while it is `0`). |
 
 ### Shared props
 

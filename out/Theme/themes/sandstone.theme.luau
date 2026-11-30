@@ -339,6 +339,7 @@ local SandstoneTheme = createTheme({
 			borderColor = Color3.fromHex("#CDBFA8"),
 			borderThickness = 1,
 			cornerRadius = 4,
+			disabledTransparency = 0.5,
 			spacing = {
 				xs = 1,
 				sm = 2,

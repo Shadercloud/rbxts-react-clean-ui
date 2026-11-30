@@ -25,7 +25,14 @@ end
 local HoverButton = React.forwardRef(function(propSet, ref)
 	local hovering, setHovering = React.useState(false)
 	local trackRelease = usePressRelease(propSet.onRelease)
-	local state = if propSet.isSelected then "focus" elseif hovering then "hover" else "default"
+	local disableHover = propSet.disableHover == true
+	React.useEffect(function()
+		if disableHover then
+			setHovering(false)
+		end
+	end, { disableHover })
+	local hover = hovering and not disableHover
+	local state = if propSet.isSelected then "focus" elseif hover then "hover" else "default"
 	local stateProps = propSet[state]
 	local _object = table.clone(propSet.default)
 	setmetatable(_object, nil)
@@ -114,7 +121,9 @@ local HoverButton = React.forwardRef(function(propSet, ref)
 	local _object_2 = table.clone(events)
 	setmetatable(_object_2, nil)
 	_object_2.MouseEnter = function(button, x, y)
-		setHovering(true)
+		if not disableHover then
+			setHovering(true)
+		end
 		local _result = stateEvents
 		if _result ~= nil then
 			_result = _result.MouseEnter
@@ -140,7 +149,9 @@ local HoverButton = React.forwardRef(function(propSet, ref)
 		end
 	end
 	_object_2.MouseLeave = function(button, x, y)
-		setHovering(false)
+		if not disableHover then
+			setHovering(false)
+		end
 		local _result = stateEvents
 		if _result ~= nil then
 			_result = _result.MouseLeave
@@ -214,7 +225,7 @@ local HoverButton = React.forwardRef(function(propSet, ref)
 	end
 	return React.createElement(HoverButtonContext.Provider, {
 		value = {
-			hover = hovering,
+			hover = hover,
 			isSelected = propSet.isSelected == true,
 		},
 	}, React.createElement("imagebutton", _attributes, _condition_2, propSet.children))

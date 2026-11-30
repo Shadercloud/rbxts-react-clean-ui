@@ -78,6 +78,8 @@ function SelectOption(props: SelectOptionProps) {
 
     assert(props.index !== undefined, "Select.Option must be a direct child of Select or Select.OptGroup",);
 
+    const state = context.selected === props.index ? "focus" : hover ? "hover" : "default";
+
     return (
         <imagebutton
             key="Option"
@@ -106,19 +108,21 @@ function SelectOption(props: SelectOptionProps) {
             AutomaticSize={Enum.AutomaticSize.Y}
             BackgroundTransparency={0}
             BorderSizePixel={0}
-            BackgroundColor3={ColorHelper.getIntentColors(
-                theme,
-                "primary",
-                context.selected === props.index ? "focus" : hover ? "hover" : "default",
-                theme.components.select.intents,
-            ).backgroundColor}
+            BackgroundColor3={state === "default" && props.BackgroundColor3 !== undefined
+                ? props.BackgroundColor3
+                : ColorHelper.getIntentColors(
+                    theme,
+                    "primary",
+                    state,
+                    theme.components.select.intents,
+                ).backgroundColor}
             AutoButtonColor={false}
         >
             <Padding {...props} />
             {props.text !== undefined && props.children === undefined && <Text name="OptionText" text={props.text} TextColor3={ColorHelper.getIntentColors(
                 theme,
                 "primary",
-                context.selected === props.index ? "focus" : hover ? "hover" : "default",
+                state,
                 theme.components.select.intents,
             ).textColor} />}
             {props.children}
@@ -329,6 +333,7 @@ const Select = React.forwardRef<ImageLabel, SelectProps>((props, ref) => {
     const theme = React.useContext(CleanThemeContext);
     const overlay = React.useContext(OverlayContext);
     const fieldset = React.useContext(FieldsetContext);
+    const disabled = props.disabled === true || fieldset?.disabled === true;
     const uiScale = useUiScale();
 
     const [selected, setSelected] = React.useState(props.selected ?? 0);
@@ -344,7 +349,7 @@ const Select = React.forwardRef<ImageLabel, SelectProps>((props, ref) => {
     const [hovered, setHovered] = React.useState(false);
 
     const selectTheme = theme.components.select;
-    const stateStyle = resolveFieldStateStyle(selectTheme.states, resolveFieldState(props.disabled, open, hovered));
+    const stateStyle = resolveFieldStateStyle(selectTheme.states, resolveFieldState(disabled, open, hovered));
     const borderThickness = stateStyle.borderThickness ?? selectTheme.borderThickness;
     const dropDownGap = selectTheme.dropDown?.gap ?? 0;
 
@@ -448,7 +453,7 @@ const Select = React.forwardRef<ImageLabel, SelectProps>((props, ref) => {
         const button = buttonRef.current;
         const overlayInstance = overlay.overlay;
 
-        if (!button || !overlayInstance || props.disabled) {
+        if (!button || !overlayInstance || disabled) {
             return;
         }
 
@@ -474,11 +479,11 @@ const Select = React.forwardRef<ImageLabel, SelectProps>((props, ref) => {
         ));
 
         setOpen(true);
-    }, [open, overlay.overlay, props.disabled, uiScale]);
+    }, [open, overlay.overlay, disabled, uiScale]);
 
     React.useEffect(() => {
-        if (props.disabled) setOpen(false);
-    }, [props.disabled]);
+        if (disabled) setOpen(false);
+    }, [disabled]);
 
     React.useEffect(() => {
         const labelActivated = fieldset?.labelActivated;

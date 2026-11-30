@@ -13,7 +13,7 @@
   - `range?: boolean` — enables a second handle and `Vector2` values.
   - `highlight?: "start" | "end" | "middle"` — which section of the track is drawn with the highlight styling.
 - `BackgroundTransparency` defaults to `1` (the root frame is otherwise invisible; only the track/handle sub-frames are drawn). The slider's height defaults to `theme.components.slider.height` unless `Size`/`height` overrides it, and its width defaults to `100%` unless `Size`/`width` overrides it. Each axis falls back on its own, so `width` alone keeps the theme height and `height` alone keeps the full width.
-- `ContainerProps` includes a `group?: boolean` field (used by `Container` to align widths within a `Group`), but `Slider` builds its own root frame rather than rendering through `Container`, and never reads `props.group` or `GroupContext`. `group` is inert on `Slider`.
+- `group?: boolean` (from `ContainerProps`): with `group` set and a [`Group`](../layout/group.md) ancestor, the slider's default width becomes the group's shared width (the widest member's reported width, in pixels) instead of `100%`, so it lines up with grouped `Container`s/`Button`s, matching `Container`'s group-derived default width. `width`/`Size` still win, and the height is unaffected. While the group's width is `0` (no member has reported yet, or no other member reports), the default stays `100%`. The slider never reports a width itself (it has no content width). Without `group` or without a `Group` ancestor, sizing is unchanged.
 - `minWidth`/`maxWidth`/`minHeight`/`maxHeight` follow [Min and max size](../index.md#min-and-max-size); the `UISizeConstraint` is a direct child of the root `Frame`. The track and handles are scale-sized inside it, so they follow the clamped width. The other `ContainerProps` extras (`padding`, `cornerRadius`, `border*`) remain inert on `Slider`.
 
 ## Interaction
@@ -42,9 +42,11 @@
 
 ## Story
 
-Worth demonstrating: a single-value slider with `onDragged`/`onChanged` wired to visible state, a `step` example, a `range` slider with `highlight="middle"`, and the three `highlight` options on non-range sliders.
+Worth demonstrating: a `Group` with a couple of `group` buttons above a `group` slider that matches their width, a single-value slider with `onDragged`/`onChanged` wired to visible state, a `step` example, a `range` slider with `highlight="middle"`, and the three `highlight` options on non-range sliders.
 
 ## Implementation notes
+
+- `group` only consumes the group width; it doesn't wrap anything in `Group.Element`. The track and handles are scale-sized, so a content-hugging measurement frame around them would measure 0, and reporting the root's own width while also adopting the group width would feed back into itself. The `100%` fallback at a group width of `0` keeps a group of only sliders from collapsing to 0 px.
 
 - On drag end, `isDraggingRef` is cleared synchronously before `setDragging(false)`, so `InputChanged` events that arrive before React re-renders stop moving the handle straight away. Gate movement on the ref, not on the `dragging` state.
 - The root `Size` passes `width ?? "100%"` and `height ?? theme.height` to `SizeHelper.GetSize` rather than using its `defaultSize` argument. `GetSize` only uses `defaultSize` when *both* `width` and `height` are unset, so `<Slider width="100%" />` used to get a 0 px tall root: the track and handles collapsed (seen in the docs' Loom preview, and the same in Roblox).

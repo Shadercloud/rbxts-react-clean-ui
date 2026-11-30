@@ -8,5 +8,7 @@ declare class HoverButtonMountValidation {
     stateBorderWins(): void;
     hoverBorderColor(): void;
     focusAddsBorder(): void;
+    disableHoverClears(): void;
+    disableHoverIgnoresEnter(): void;
 }
 export = HoverButtonMountValidation;

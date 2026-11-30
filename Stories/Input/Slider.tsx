@@ -1,5 +1,5 @@
 import React from "@rbxts/react";
-import { Container, Fieldset, Input, Slider as SliderComponent, Text, VStack } from "@rbxts/react-clean-ui";
+import { Button, Container, Fieldset, Group, Input, Slider as SliderComponent, Text, VStack } from "@rbxts/react-clean-ui";
 import { ScreenshotFrame } from "../ScreenshotFrame";
 
 function Slider(props: { screenshot?: boolean } = {}) {
@@ -92,6 +92,14 @@ function Slider(props: { screenshot?: boolean } = {}) {
                         />
                     </Fieldset.Control>
                 </Fieldset>
+                <Text text="Grouped with buttons (slider takes the group's width):" />
+                <Group>
+                    <VStack>
+                        <Button group text="Play" icon="play" />
+                        <Button group text="Settings and Controls" icon="cog" />
+                        <SliderComponent group min-value={0} max-value={100} value={50} />
+                    </VStack>
+                </Group>
             </VStack>
         </Container>
     );

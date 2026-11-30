@@ -29,6 +29,15 @@ local resolveValidatedText = _Input_validation.resolveValidatedText
 local function Input(props)
 	local theme = React.useContext(CleanThemeContext)
 	local fieldset = React.useContext(FieldsetContext)
+	local _condition = props.disabled == true
+	if not _condition then
+		local _result = fieldset
+		if _result ~= nil then
+			_result = _result.disabled
+		end
+		_condition = _result == true
+	end
+	local disabled = _condition
 	local _labelActivated = fieldset
 	if _labelActivated ~= nil then
 		_labelActivated = _labelActivated.labelActivated
@@ -43,22 +52,22 @@ local function Input(props)
 	local heldText = useRef()
 	local reportedTexts = useRef({})
 	local sourceText = if props.controlled then props.value else value
-	local _condition = heldText.current
-	if _condition == nil then
-		_condition = sourceText
+	local _condition_1 = heldText.current
+	if _condition_1 == nil then
+		_condition_1 = sourceText
 	end
-	local displayText = _condition
+	local displayText = _condition_1
 	local writtenText = useRef()
 	if not focusedRef.current and heldText.current == nil then
 		writtenText.current = displayText
 	end
 	local inputTheme = theme.components.input
-	local stateStyle = resolveFieldStateStyle(inputTheme.states, resolveFieldState(props.disabled, focused, hovered))
-	local _condition_1 = stateStyle.borderThickness
-	if _condition_1 == nil then
-		_condition_1 = inputTheme.borderThickness
+	local stateStyle = resolveFieldStateStyle(inputTheme.states, resolveFieldState(disabled, focused, hovered))
+	local _condition_2 = stateStyle.borderThickness
+	if _condition_2 == nil then
+		_condition_2 = inputTheme.borderThickness
 	end
-	local borderThickness = _condition_1
+	local borderThickness = _condition_2
 	local typography = TypographyHelper:getTypography(theme, props.scale, theme.components.input.typography)
 	local placeholderTypography = TypographyHelper:getTypography(theme, props.scale, theme.components.input.placeholder)
 	local backgroundImage = CssHelper:resolveBackgroundImage(theme.components.input.backgroundImage)
@@ -67,7 +76,7 @@ local function Input(props)
 			return nil
 		end
 		local connection = labelActivated.Event:Connect(function()
-			if props.disabled then
+			if disabled then
 				return nil
 			end
 			local _result = ref.current
@@ -78,15 +87,15 @@ local function Input(props)
 		return function()
 			return connection:Disconnect()
 		end
-	end, { labelActivated, ref, props.disabled })
+	end, { labelActivated, ref, disabled })
 	React.useEffect(function()
-		if props.disabled then
+		if disabled then
 			local _result = ref.current
 			if _result ~= nil then
 				_result:ReleaseFocus()
 			end
 		end
-	end, { props.disabled })
+	end, { disabled })
 	React.useEffect(function()
 		local textBox = ref.current
 		if focusedRef.current or heldText.current == nil or textBox == nil then
@@ -116,24 +125,24 @@ local function Input(props)
 		BackgroundTransparency = 1,
 		AutomaticSize = Enum.AutomaticSize.Y,
 		TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left,
-		FontFace = TypographyHelper:toFontFace(typography.font, typography.weight or Enum.FontWeight.Regular),
+		FontFace = TypographyHelper:toFontFace(typography.fontFace or typography.font, typography.weight or Enum.FontWeight.Regular),
 		FontSize = typography.size,
 	}
-	local _condition_2 = props.PlaceholderText
-	if _condition_2 == nil then
-		_condition_2 = props.placeholder
+	local _condition_3 = props.PlaceholderText
+	if _condition_3 == nil then
+		_condition_3 = props.placeholder
 	end
-	_attributes_1.PlaceholderText = _condition_2
+	_attributes_1.PlaceholderText = _condition_3
 	_attributes_1.PlaceholderColor3 = props.PlaceholderColor3 or placeholderTypography.color
 	_attributes_1.TextScaled = props.TextScaled
 	_attributes_1.LineHeight = typography.lineHeight
 	_attributes_1.Text = displayText
 	_attributes_1.TextColor3 = props.TextColor3 or typography.color or theme.colors.intents.primary.default.textColor
-	local _condition_3 = props.TextTransparency
-	if _condition_3 == nil then
-		_condition_3 = typography.transparency
+	local _condition_4 = props.TextTransparency
+	if _condition_4 == nil then
+		_condition_4 = typography.transparency
 	end
-	_attributes_1.TextTransparency = _condition_3
+	_attributes_1.TextTransparency = _condition_4
 	_attributes_1.Active = props.Active
 	_attributes_1.Archivable = props.Archivable
 	_attributes_1.BorderColor3 = props.BorderColor3
@@ -153,17 +162,17 @@ local function Input(props)
 	_attributes_1.NextSelectionUp = props.NextSelectionUp
 	_attributes_1.SelectionGroup = props.SelectionGroup
 	_attributes_1.SelectionOrder = props.SelectionOrder
-	local _condition_4 = props.ClearTextOnFocus
-	if _condition_4 == nil then
-		_condition_4 = false
+	local _condition_5 = props.ClearTextOnFocus
+	if _condition_5 == nil then
+		_condition_5 = false
 	end
-	_attributes_1.ClearTextOnFocus = _condition_4
+	_attributes_1.ClearTextOnFocus = _condition_5
 	_attributes_1.CursorPosition = props.CursorPosition
 	_attributes_1.MultiLine = props.MultiLine
 	_attributes_1.SelectionStart = props.SelectionStart
 	_attributes_1.ShowNativeInput = props.ShowNativeInput
-	_attributes_1.TextEditable = if props.disabled then false else props.TextEditable
-	_attributes_1.Interactable = if props.disabled then false else nil
+	_attributes_1.TextEditable = if disabled then false else props.TextEditable
+	_attributes_1.Interactable = if disabled then false else nil
 	_attributes_1.TextTruncate = props.TextTruncate
 	_attributes_1.RichText = props.RichText
 	local _object = {}
@@ -253,22 +262,22 @@ local function Input(props)
 		scaled = props.TextScaled,
 	}))))))
 	local _attributes_2 = {}
-	local _condition_5 = props.name
-	if _condition_5 == nil then
-		_condition_5 = "Input"
+	local _condition_6 = props.name
+	if _condition_6 == nil then
+		_condition_6 = "Input"
 	end
-	_attributes_2.key = _condition_5
+	_attributes_2.key = _condition_6
 	_attributes_2.Size = props.Size or UDim2.fromScale(1, 0)
 	_attributes_2.AutomaticSize = Enum.AutomaticSize.Y
 	_attributes_2.BackgroundColor3 = stateStyle.backgroundColor or inputTheme.backgroundColor
-	local _condition_6 = stateStyle.backgroundTransparency
-	if _condition_6 == nil then
-		_condition_6 = inputTheme.backgroundTransparency
-		if _condition_6 == nil then
-			_condition_6 = 1
+	local _condition_7 = stateStyle.backgroundTransparency
+	if _condition_7 == nil then
+		_condition_7 = inputTheme.backgroundTransparency
+		if _condition_7 == nil then
+			_condition_7 = 1
 		end
 	end
-	_attributes_2.BackgroundTransparency = _condition_6
+	_attributes_2.BackgroundTransparency = _condition_7
 	_attributes_2.AnchorPoint = props.AnchorPoint
 	_attributes_2.Position = props.Position
 	_attributes_2.LayoutOrder = props.LayoutOrder

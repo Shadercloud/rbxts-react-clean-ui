@@ -13,6 +13,13 @@ import {
 } from "../../Helpers/layout";
 
 const DEFAULT_SCALE_SIZE = 20;
+const SPIN_SECONDS = 2;
+const RERENDER_FRAMES = 36;
+const COLORS = [Color3.fromRGB(255, 0, 0), Color3.fromRGB(0, 0, 255)];
+
+function spinningIcon(frame: number) {
+	return <Icon icon="check" spinning={true} speed={SPIN_SECONDS} color={COLORS[frame % 2]} />;
+}
 
 @Tag("Studio")
 class IconMountValidation {
@@ -70,6 +77,35 @@ class IconMountValidation {
 			assertSizeApprox(inner, 24, 24, 0, "spinning inner icon");
 			assertSizeApprox(wrapper, 24, 24, 1, "spinning wrapper");
 			assertContained(inner, wrapper, "spinning inner icon");
+		});
+	}
+
+	@Skip(!Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	@DisplayName("A spinning Icon keeps turning forward while its parent re-renders it every frame")
+	@Test
+	public spinSurvivesRerender() {
+		withMounted(200, 200, spinningIcon(0), (mounted) => {
+			const wrapper = waitForGuiObject<Frame>(mounted.host, "Icon");
+			const inner = findDescendant<ImageLabel>(wrapper, "Icon");
+
+			let previous = inner.Rotation;
+			let advanced = 0;
+			const started = os.clock();
+
+			for (let frame = 1; frame <= RERENDER_FRAMES; frame++) {
+				mounted.update(spinningIcon(frame));
+
+				const step = (inner.Rotation - previous) % 360;
+				Assert.true(step < 180, `Expected the rotation to keep moving forward, jumped from ${previous} to ${inner.Rotation} on re-render ${frame}`);
+				advanced += step;
+				previous = inner.Rotation;
+			}
+
+			const expected = ((os.clock() - started) / SPIN_SECONDS) * 360;
+			Assert.true(
+				advanced >= expected * 0.5,
+				`Expected about ${expected} degrees of rotation across ${RERENDER_FRAMES} re-renders, got ${advanced}`,
+			);
 		});
 	}
 }

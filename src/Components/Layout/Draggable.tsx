@@ -155,7 +155,7 @@ type DraggableComponent = React.ForwardRefExoticComponent<
 };
 
 const Draggable = React.forwardRef<Frame, DraggableProps>(
-    (props, _ref) => {
+    (props, ref) => {
         const [dragging, setDragging] = React.useState<boolean>(false);
         const [overlayPosition, setOverlayPosition] = React.useState<Vector2>(Vector2.zero);
         const [overlaySize, setOverlaySize] = React.useState<Vector2>(Vector2.zero);
@@ -173,6 +173,12 @@ const Draggable = React.forwardRef<Frame, DraggableProps>(
         const uiScale = useUiScale();
 
         const rootRef = React.useRef<GuiObject>();
+
+        const setRoot = React.useCallback((instance: GuiObject | undefined) => {
+            rootRef.current = instance;
+
+            ElementHelper.assignRef(ref, instance as Frame | undefined);
+        }, [ref]);
 
         const placeholderRef = React.useRef<Frame>();
 
@@ -423,7 +429,7 @@ const Draggable = React.forwardRef<Frame, DraggableProps>(
         }), [parentDragState.preview, parentDragState.dragging, dragging]);
 
         const original = React.cloneElement(props.children, {
-            ref: rootRef,
+            ref: setRoot,
             Visible: !dragging
         })
 
@@ -439,7 +445,6 @@ const Draggable = React.forwardRef<Frame, DraggableProps>(
                     designOverlaySize.Y,
                 )}
                 AutomaticSize={Enum.AutomaticSize.None}
-                BackgroundTransparency={0.3}
                 LayoutOrder={placeholderPosition.LayoutOrder}
                 ZIndex={placeholderPosition.ZIndex}
             />

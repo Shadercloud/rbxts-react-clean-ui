@@ -11,7 +11,12 @@ interface MenuItemProps extends ButtonProps {
 export function MenuItem(props: MenuItemProps) {
     const context = React.useContext(NavigationContext);
     return (
-        <Button name="MenuItem" text={!context.collapsed ? props.title : undefined} icon={props.icon} Event={props.Event} group />
+        <Button
+            {...props}
+            name={props.name ?? "MenuItem"}
+            text={!context.collapsed ? props.title : undefined}
+            group={props.group ?? true}
+        />
     );
 }
 

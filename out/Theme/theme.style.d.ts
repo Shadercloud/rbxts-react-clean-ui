@@ -5,8 +5,10 @@ export interface TypographyOutline {
     thickness?: number;
     transparency?: number;
 }
+export type ThemeFont = Enum.Font | Font;
 export interface TypographyStyle {
     font: Enum.Font;
+    fontFace?: Font;
     size: Enum.FontSize;
     weight?: Enum.FontWeight;
     lineHeight?: number;

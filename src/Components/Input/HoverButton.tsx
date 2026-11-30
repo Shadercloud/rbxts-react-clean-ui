@@ -41,6 +41,7 @@ interface HoverButtonProps extends BorderElementProps {
     hover?: HoverButtonStateProps;
     focus?: HoverButtonStateProps;
     isSelected?: boolean;
+    disableHover?: boolean;
     children?: React.ReactNode;
     name?: string;
     pressOn?: PressOn;
@@ -51,10 +52,19 @@ interface HoverButtonProps extends BorderElementProps {
 export const HoverButton = React.forwardRef<ImageButton, HoverButtonProps>((propSet, ref) => {
     const [hovering, setHovering] = React.useState(false);
     const trackRelease = usePressRelease(propSet.onRelease);
+    const disableHover = propSet.disableHover === true;
+
+    React.useEffect(() => {
+        if (disableHover) {
+            setHovering(false);
+        }
+    }, [disableHover]);
+
+    const hover = hovering && !disableHover;
 
     const state: ButtonFlag = propSet.isSelected
         ? "focus"
-        : hovering
+        : hover
             ? "hover"
             : "default";
 
@@ -79,7 +89,7 @@ export const HoverButton = React.forwardRef<ImageButton, HoverButtonProps>((prop
 
     return (
         <HoverButtonContext.Provider value={{
-            hover: hovering,
+            hover,
             isSelected: propSet.isSelected === true
         }}>
             <imagebutton
@@ -128,7 +138,9 @@ export const HoverButton = React.forwardRef<ImageButton, HoverButtonProps>((prop
                     ...events,
 
                     MouseEnter: (button, x, y) => {
-                        setHovering(true);
+                        if (!disableHover) {
+                            setHovering(true);
+                        }
 
                         stateEvents?.MouseEnter?.(button, x, y);
 
@@ -140,7 +152,9 @@ export const HoverButton = React.forwardRef<ImageButton, HoverButtonProps>((prop
                     },
 
                     MouseLeave: (button, x, y) => {
-                        setHovering(false);
+                        if (!disableHover) {
+                            setHovering(false);
+                        }
 
                         stateEvents?.MouseLeave?.(button, x, y);
 

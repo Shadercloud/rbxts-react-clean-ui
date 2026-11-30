@@ -16,16 +16,25 @@ end
 local function Switch(props)
 	local theme = React.useContext(CleanThemeContext)
 	local fieldset = React.useContext(FieldsetContext)
+	local _condition = props.disabled == true
+	if not _condition then
+		local _result = fieldset
+		if _result ~= nil then
+			_result = _result.disabled
+		end
+		_condition = _result == true
+	end
+	local disabled = _condition
 	local switchTheme = theme.components.switch
 	local controlled = props.checked ~= nil
-	local _condition = props.defaultChecked
-	if _condition == nil then
-		_condition = false
+	local _condition_1 = props.defaultChecked
+	if _condition_1 == nil then
+		_condition_1 = false
 	end
-	local internalChecked, setInternalChecked = React.useState(_condition)
+	local internalChecked, setInternalChecked = React.useState(_condition_1)
 	local checked = if controlled then props.checked == true else internalChecked
 	local requestChange = function(value)
-		if props.disabled then
+		if disabled then
 			return nil
 		end
 		if not controlled then
@@ -75,7 +84,7 @@ local function Switch(props)
 		end
 		progressTween:start()
 	end, { checked, duration, progressTween })
-	local onColors = ColorHelper:getIntentColors(theme, props.intent, if props.disabled then "disabled" else "default", switchTheme.track.intents)
+	local onColors = ColorHelper:getIntentColors(theme, props.intent, if disabled then "disabled" else "default", switchTheme.track.intents)
 	local offBackgroundColor = switchTheme.track.backgroundColor
 	local offBorderColor = switchTheme.track.borderColor
 	local trackBackgroundColor = progress:map(function(value)
@@ -95,13 +104,13 @@ local function Switch(props)
 		return UDim2.new(lerpUDim(thumbOffX, thumbOnX, value), UDim.new(0.5, 0))
 	end)
 	local _attributes = {}
-	local _condition_1 = props.name
-	if _condition_1 == nil then
-		_condition_1 = "Switch"
+	local _condition_2 = props.name
+	if _condition_2 == nil then
+		_condition_2 = "Switch"
 	end
-	_attributes.key = _condition_1
-	_attributes.Active = not props.disabled
-	_attributes.Selectable = not props.disabled
+	_attributes.key = _condition_2
+	_attributes.Active = not disabled
+	_attributes.Selectable = not disabled
 	_attributes.AutoButtonColor = false
 	_attributes.Size = UDim2.new(trackWidth, trackHeight)
 	_attributes.ZIndex = props.ZIndex
@@ -109,14 +118,14 @@ local function Switch(props)
 	_attributes.BorderSizePixel = 0
 	_attributes.BackgroundColor3 = trackBackgroundColor
 	local _result
-	if props.disabled then
+	if disabled then
 		_result = switchTheme.disabledTransparency
 	else
-		local _condition_2 = props.BackgroundTransparency
-		if _condition_2 == nil then
-			_condition_2 = switchTheme.track.backgroundTransparency
+		local _condition_3 = props.BackgroundTransparency
+		if _condition_3 == nil then
+			_condition_3 = switchTheme.track.backgroundTransparency
 		end
-		_result = _condition_2
+		_result = _condition_3
 	end
 	_attributes.BackgroundTransparency = _result
 	_attributes.Event = {
@@ -137,7 +146,7 @@ local function Switch(props)
 		AnchorPoint = Vector2.new(0, 0.5),
 		Size = UDim2.new(thumbDiameter, thumbDiameter),
 		BackgroundColor3 = switchTheme.thumb.backgroundColor,
-		BackgroundTransparency = if props.disabled then switchTheme.disabledTransparency else switchTheme.thumb.backgroundTransparency,
+		BackgroundTransparency = if disabled then switchTheme.disabledTransparency else switchTheme.thumb.backgroundTransparency,
 		BorderSizePixel = 0,
 	}, React.createElement("uistroke", {
 		key = "ThumbStroke",

@@ -98,19 +98,31 @@ local function Pie(props)
 	local section = "Top"
 	local sectionRemaining = 1
 	local totalPercent = 0
+	local hasTotal = totalValue > 0
+	local _condition = props["label-hidden"]
+	if _condition == nil then
+		_condition = props["Label-hidden"]
+		if _condition == nil then
+			_condition = false
+		end
+	end
+	local labelsHidden = _condition
 	local _exp_1 = props.values
 	-- ▼ ReadonlyArray.forEach ▼
 	local _callback_1 = function(v, index)
+		if not hasTotal then
+			return nil
+		end
 		local percent = v.value / totalValue
 		totalPercent += (percent / 2)
 		local fill = percent * 2
 		local color = v.color or theme.components.charts.colors[index % #theme.components.charts.colors + 1]
 		if index == state.hover then
-			local _condition = props["hover-darken"]
-			if _condition == nil then
-				_condition = 0.2
+			local _condition_1 = props["hover-darken"]
+			if _condition_1 == nil then
+				_condition_1 = 0.2
 			end
-			local d = _condition
+			local d = _condition_1
 			color = color:Lerp((if d < 0 then Color3.new(1, 1, 1) else Color3.new(0, 0, 0)), math.abs(d))
 		end
 		local _arg0 = React.createElement(Segment, {
@@ -132,7 +144,7 @@ local function Pie(props)
 			end
 			sectionRemaining = 1 + sectionRemaining
 		end
-		if not props["Label-hidden"] and v.label ~= nil and v.label ~= "" and (not props["label-hover"] or state.hover == index) then
+		if not labelsHidden and v.label ~= nil and v.label ~= "" and (not props["label-hover"] or state.hover == index) then
 			local label = v.label
 			local isTextLabel = type(label) == "string" or label.text ~= nil
 			local position = if #props.values == 1 then UDim2.fromScale(0.5, 0.5) else getCirclePosition(totalPercent, props["label-distance"])
@@ -150,31 +162,31 @@ local function Pie(props)
 					BackgroundColor3 = background,
 					BorderSizePixel = 0,
 				}
-				local _condition = theme.components.charts.pie.labels.backgroundTransparency
-				if _condition == nil then
-					_condition = theme.components.box.backgroundTransparency
+				local _condition_1 = theme.components.charts.pie.labels.backgroundTransparency
+				if _condition_1 == nil then
+					_condition_1 = theme.components.box.backgroundTransparency
 				end
-				_attributes.BackgroundTransparency = _condition
+				_attributes.BackgroundTransparency = _condition_1
 				local _exp_2 = React.createElement(Text, {
 					name = "PieLabelText",
 					text = text,
 					typography = TypographyHelper:getTypography(theme, "md", theme.components.charts.pie.labels.typography),
 				})
 				local _attributes_1 = {}
-				local _condition_1 = theme.components.charts.pie.labels.cornerRadius
-				if _condition_1 == nil then
-					_condition_1 = theme.components.box.cornerRadius
+				local _condition_2 = theme.components.charts.pie.labels.cornerRadius
+				if _condition_2 == nil then
+					_condition_2 = theme.components.box.cornerRadius
 				end
-				_attributes_1.radius = _condition_1
+				_attributes_1.radius = _condition_2
 				local _exp_3 = React.createElement(Corners, _attributes_1)
 				local _attributes_2 = {
 					key = "Stroke",
 				}
-				local _condition_2 = theme.components.charts.pie.labels.borderThickness
-				if _condition_2 == nil then
-					_condition_2 = theme.components.box.borderThickness
+				local _condition_3 = theme.components.charts.pie.labels.borderThickness
+				if _condition_3 == nil then
+					_condition_3 = theme.components.box.borderThickness
 				end
-				_attributes_2.Thickness = _condition_2
+				_attributes_2.Thickness = _condition_3
 				_attributes_2.BorderStrokePosition = Enum.BorderStrokePosition.Inner
 				_attributes_2.Color = border
 				local _arg0_1 = React.createElement("frame", _attributes, _exp_2, _exp_3, React.createElement("uistroke", _attributes_2), React.createElement(Padding, {
@@ -218,11 +230,11 @@ local function Pie(props)
 		end
 	end
 	local _attributes = {}
-	local _condition = props.name
-	if _condition == nil then
-		_condition = "Pie"
+	local _condition_1 = props.name
+	if _condition_1 == nil then
+		_condition_1 = "Pie"
 	end
-	_attributes.key = _condition
+	_attributes.key = _condition_1
 	_attributes.BackgroundTransparency = 1
 	_attributes.BorderSizePixel = 0
 	_attributes.Size = UDim2.fromScale(1, 1)
@@ -269,6 +281,10 @@ local function Pie(props)
 				end
 				local normalized = angle / (math.pi * 2)
 				normalized = (normalized + 0.5) % 1
+				if not hasTotal then
+					changeHover(-1)
+					return nil
+				end
 				local running = 0
 				for i = 0, #props.values - 1 do
 					local percent = props.values[i + 1].value / totalValue

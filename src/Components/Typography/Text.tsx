@@ -274,7 +274,7 @@ export const Text = React.forwardRef<TextLabel, TextProps>(
 
             const ancestryConnection = root.AncestryChanged.Connect(bindParent);
 
-            const fontFace = TypographyHelper.toFontFace(style.font, weight);
+            const fontFace = TypographyHelper.toFontFace(style.fontFace ?? style.font, weight);
 
             task.spawn(() => {
                 let width: number | undefined;
@@ -315,7 +315,7 @@ export const Text = React.forwardRef<TextLabel, TextProps>(
                 ancestryConnection.Disconnect();
                 parentConnection?.Disconnect();
             };
-        }, [shrinkToFit, letterSpaced, shrinkWidth, shrinkMinScale, uiScale, props.text, style.font, weight, designTextSize, richText, letterSpacing]);
+        }, [shrinkToFit, letterSpaced, shrinkWidth, shrinkMinScale, uiScale, props.text, style.font, style.fontFace, weight, designTextSize, richText, letterSpacing]);
 
         const sizeConstraint = SizeHelper.GetSizeConstraint({
             minWidth: props.minWidth,
@@ -418,7 +418,7 @@ export const Text = React.forwardRef<TextLabel, TextProps>(
                         TextColor3={props.TextColor3 ?? theme.colors.intents.primary.default.textColor}
                         Text={character}
                         LineHeight={props.LineHeight ?? style.lineHeight}
-                        FontFace={TypographyHelper.toFontFace(style.font, weight)}
+                        FontFace={TypographyHelper.toFontFace(style.fontFace ?? style.font, weight)}
                         FontSize={style.size}
                         RichText={false}
                         TextScaled={props.TextScaled ?? false}
@@ -447,7 +447,7 @@ export const Text = React.forwardRef<TextLabel, TextProps>(
             Position={props.Position}
             TextWrap={textwrapped}
             TextWrapped={textwrapped}
-            FontFace={TypographyHelper.toFontFace(style.font, weight)}
+            FontFace={TypographyHelper.toFontFace(style.fontFace ?? style.font, weight)}
             FontSize={style.size}
             RichText={props.RichText ?? true}
             TextScaled={props.TextScaled ?? false}

@@ -4,16 +4,17 @@
 
 ## Public API
 
-- The component accepts a single required `values: PieValue[]` prop (via `PieProps`), plus `label-distance?`, `label-hover?`, `Label-hidden?`, `label-spacing?`, `hover-darken?`, `onChangeSelected?`, and `onClick?`.
+- The component accepts a single required `values: PieValue[]` prop (via `PieProps`), plus `label-distance?`, `label-hover?`, `label-hidden?`, `Label-hidden?` (deprecated), `label-spacing?`, `hover-darken?`, `onChangeSelected?`, and `onClick?`.
 - `PieValue`: `value: number`, `color?: Color3`, `label?: string | PieLabel`.
 - `PieLabel`: `text?: string`, `spacing?: ScaleSize | "None"`, `content?: React.ReactNode`, `BackgroundColor3?: Color3`, `BorderColor3?: Color3`.
-- `PieProps`, `PieValue`, and `PieLabel` are declared in `Pie.tsx` but are **not exported**, even though `PieProps` is the component's public prop type. This is a gap against the [Charts](./index.md) convention that chart-specific interfaces forming part of a chart's public API should be exported — consumers currently cannot name these types directly when authoring typed `values` arrays outside the same module.
-- The hide-all-labels prop is named `Label-hidden` (capital `L`) in the implementation, not `label-hidden` as shown in the component's `.mdx` documentation. Treat `Label-hidden` as the actual prop name when specifying or testing behavior; the lowercase `label-hidden` used in docs does not exist on the type and has no effect.
+- `PieProps`, `PieValue` and `PieLabel` are exported from `Pie.tsx` and, through the Chart barrel, from the package index (like `BarChart`'s interfaces), per the [Charts](./index.md) interface convention. They are specific to `Pie`, so they stay in its source file.
+- `label-hidden` hides every label. `Label-hidden` (capital `L`) is the pre-2.6.0 name, still accepted but **deprecated**; use `label-hidden`. When both are set, `label-hidden` wins. Neither set = labels shown.
 
 ## Segments
 
 - Segment order follows `values` array order, laid out clockwise starting at 12 o'clock (`Top`).
-- Each value's share of the circle is `value / totalValue` where `totalValue` is the sum of all `values[].value`. If `totalValue` is `0` (e.g. an empty array or all-zero values), the resulting proportions are `NaN` — the component has no explicit guard for this empty/zero-total case, and its rendered output in that situation is not well-defined.
+- Each value's share of the circle is `value / totalValue` where `totalValue` is the sum of all `values[].value`.
+- **Empty or zero total**: when `totalValue` is not above `0` (an empty `values` array, or all values `0`), the Pie renders no segments and no labels (just its empty root and `HitArea`), never computes a `NaN` share, and hovering never selects a segment (`onChangeSelected` only ever reports `-1`). No error is raised.
 - Segments are rendered as a sequence of half-circle radial-gradient masks (one per `Top`/`Bottom` half in use), splitting a single value's wedge across the `Top`/`Bottom` boundary when it doesn't fit within the remaining space of the current half. This is an implementation detail of how proportions become masked colored discs, not a data-facing behavior.
 - Without an explicit `color`, a segment uses `theme.components.charts.colors[index % colors.size()]` (the same shared chart palette [Charts](./index.md) describes for other chart types).
 - The disc is clipped to a circle via a full corner radius on the outer frame; there is no square/other outer shape option.
@@ -28,7 +29,7 @@
 
 ## Labels
 
-- A value renders a label only when `label` is set, `Label-hidden` is not `true`, and (if `label-hover` is `true`) only while that value's segment is the hovered one.
+- A value renders a label only when `label` is set, labels aren't hidden (`label-hidden`, or the deprecated `Label-hidden`), and (if `label-hover` is `true`) only while that value's segment is the hovered one.
 - Label position is the angular midpoint of the segment's wedge, at a radius of `label-distance` (default `0.3`, range conceptually `0`–`1`) from center — except when there is exactly one value, in which case its label is centered.
 - A `string` label, or a `PieLabel` with `text` set, renders as a themed pill: background/border/typography/corner radius/padding each individually overridable per-label (`BackgroundColor3`, `BorderColor3`, `spacing`) and otherwise falling back to `theme.components.charts.pie.labels.*`, which in turn falls back further to the corresponding `theme.components.box.*` value where the pie-label theme field is `undefined`.
 - If a `PieLabel` has both `text` and `content` set, `text` takes precedence and `content` is ignored — the label is never rendered as a hybrid.
@@ -49,9 +50,12 @@ Pie defaults live under `theme.components.charts.pie`:
 
 ## Story
 
-A story should demonstrate: string labels, a custom-styled `PieLabel` (background/border override), a `PieLabel` using `content` for fully custom React content, `label-hover` (labels appearing only on hover), and the `onChangeSelected`/`onClick` callbacks. Do not rely on the documented `label-hidden` prop name — use `Label-hidden` to match the actual implementation.
+A story should demonstrate: string labels, a custom-styled `PieLabel` (background/border override), a `PieLabel` using `content` for fully custom React content, `label-hover` (labels appearing only on hover), and the `onChangeSelected`/`onClick` callbacks. Use `label-hidden` (not the deprecated `Label-hidden`) for a hide-labels toggle, and show an all-zero data set rendering an empty Pie.
 
 ## Implementation notes
+
+- `Label-hidden` is marked deprecated only in this spec and the docs: `src/` has no comments, so the type carries no `@deprecated` JSDoc tag. Remove it in the next major.
+- The zero-total guard (`hasTotal`) skips the whole `values.forEach` (segments and labels) and short-circuits the `MouseMoved` hit-test to `changeHover(-1)`, so `value / totalValue` is never evaluated with a `0` total.
 
 - **The root is a plain `Frame`, not a `CanvasGroup`.** A `CanvasGroup` draws its subtree to an off-screen texture and only re-captures when something inside changes, so a bad first capture (seen on PS5 when the Pie mounted while the GPU was busy: segments cut wrong, colours overlapping) stayed on screen permanently. Each `CanvasGroup` also costs texture memory, which is tight on consoles. It did nothing else useful: the disc shape comes from each `SegmentFill`'s own `UICorner` (0.5) clipped to half by its `ClipsDescendants` `SegmentWedge`, the `UICorner` (1) sits on `HitArea`, nothing sets `GroupTransparency`/`GroupColor3`, and segment colours are opaque. Don't put it back.
 - **The `boxShadow` `UIShadow` now draws unclipped.** Under the old `CanvasGroup` it was clipped to the root's bounds. The `shadowPadding` inset (spread + blur, shifted by the shadow offset) is kept unchanged so the disc's drawn size stays the same for existing users; it now simply leaves room for the shadow inside the Pie's bounds. Labels near the edge (large `label-distance`) are likewise no longer clipped at the root's bounds.

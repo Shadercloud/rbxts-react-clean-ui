@@ -13,13 +13,20 @@ local Text = TS.import(script, script.Parent.Parent, "Typography").Text
 local NavigationContext = TS.import(script, script.Parent.Parent.Parent, "Contexts").NavigationContext
 local function MenuItem(props)
 	local context = React.useContext(NavigationContext)
-	return React.createElement(Button, {
-		name = "MenuItem",
-		text = if not context.collapsed then props.title else nil,
-		icon = props.icon,
-		Event = props.Event,
-		group = true,
-	})
+	local _attributes = table.clone(props)
+	setmetatable(_attributes, nil)
+	local _condition = props.name
+	if _condition == nil then
+		_condition = "MenuItem"
+	end
+	_attributes.name = _condition
+	_attributes.text = if not context.collapsed then props.title else nil
+	local _condition_1 = props.group
+	if _condition_1 == nil then
+		_condition_1 = true
+	end
+	_attributes.group = _condition_1
+	return React.createElement(Button, _attributes)
 end
 local Menu = React.forwardRef(function(props, ref)
 	local _condition = props.collapsed

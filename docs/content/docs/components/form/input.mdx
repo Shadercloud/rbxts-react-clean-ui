@@ -310,7 +310,9 @@ A disabled input:
 * ignores activation of a paired `Fieldset.Label`
 * takes the theme's `states.disabled` look, if one is set (see [Field states](#field-states))
 
-When `disabled` is unset or `false`, the input behaves as before, and a `TextEditable` prop you pass is still applied. `disabled` must be set on the `Input` itself: it isn't read from a surrounding `Fieldset`.
+When `disabled` is unset or `false`, the input behaves as before, and a `TextEditable` prop you pass is still applied.
+
+A disabled [`Fieldset`](/components/form/fieldset#disabled-state) disables the input exactly like its own `disabled` prop, including the `states.disabled` look. Either one disables it, so `disabled={false}` on the input can't re-enable it inside a disabled `Fieldset`.
 
 ## Native TextBox Properties
 
@@ -362,7 +364,7 @@ A `Change` handler can also be supplied to react to native property-changed even
 | `onChange`          | `(value: string) => void`                 | `undefined`              | Called whenever the input value changes.                           |
 | `icon`              | `IconName`                                | `undefined`              | Renders a leading icon before the text field.                      |
 | `controlled`        | `boolean`                                 | `false`                  | Displays `value` directly instead of managing text internally.     |
-| `disabled`          | `boolean`                                 | `false`                  | Prevents editing and focus, and applies the theme's `states.disabled` look. |
+| `disabled`          | `boolean`                                 | `false`                  | Prevents editing and focus, and applies the theme's `states.disabled` look. A disabled `Fieldset` has the same effect. |
 | `Event`             | `React.InstanceEvent<TextBox>`            | `undefined`              | Native Roblox event handlers for the underlying `TextBox`.         |
 | `scale`             | `ScaleSize`                               | Theme default            | Controls the typography scale.                                     |
 | `spacing`           | `SpaceSize`                               | Theme default            | Controls the internal padding.                                     |
@@ -475,7 +477,7 @@ Each state accepts `borderColor`, `borderThickness`, `backgroundColor`, `backgro
 
 | State      | Active when                                 |
 | ---------- | ------------------------------------------- |
-| `disabled` | The `disabled` prop is `true`.              |
+| `disabled` | The input is disabled (its `disabled` prop or a disabled `Fieldset`). |
 | `focus`    | The `TextBox` has focus.                    |
 | `hover`    | The pointer is over the field.              |
 

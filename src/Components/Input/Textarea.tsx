@@ -51,6 +51,7 @@ export interface TextareaProps
 export const Textarea = React.forwardRef<TextBox, TextareaProps>((props, forwardedRef) => {
     const theme = React.useContext(CleanThemeContext);
     const fieldset = React.useContext(FieldsetContext);
+    const disabled = props.disabled === true || fieldset?.disabled === true;
     const uiScale = useUiScale();
 
     const labelActivated = fieldset?.labelActivated;
@@ -89,13 +90,13 @@ export const Textarea = React.forwardRef<TextBox, TextareaProps>((props, forward
 
     const inputTheme = theme.components.input;
     const textareaTheme = theme.components.textarea;
-    const stateStyle = resolveFieldStateStyle(inputTheme.states, resolveFieldState(props.disabled, focused, hovered));
+    const stateStyle = resolveFieldStateStyle(inputTheme.states, resolveFieldState(disabled, focused, hovered));
     const borderThickness = stateStyle.borderThickness ?? inputTheme.borderThickness;
 
     const typography: TypographyStyle = TypographyHelper.getTypography(theme, props.scale, inputTheme.typography);
     const placeholderTypography: TypographyStyle = TypographyHelper.getTypography(theme, props.scale, inputTheme.placeholder);
     const counterTypography: TypographyStyle = TypographyHelper.getTypography(theme, props.scale, textareaTheme?.counter);
-    const fontFace = TypographyHelper.toFontFace(typography.font, typography.weight ?? Enum.FontWeight.Regular);
+    const fontFace = TypographyHelper.toFontFace(typography.fontFace ?? typography.font, typography.weight ?? Enum.FontWeight.Regular);
     const lineHeight = (TypographyHelper.toTextSize(typography.size) ?? 14) * (typography.lineHeight ?? 1);
 
     const backgroundImage = CssHelper.resolveBackgroundImage(inputTheme.backgroundImage);
@@ -367,7 +368,7 @@ export const Textarea = React.forwardRef<TextBox, TextareaProps>((props, forward
 
     React.useEffect(() => {
         measureText(ref.current?.Text ?? displayText);
-    }, [placeholderText, wrapWidth, screenScale, typography.size, typography.font, typography.lineHeight]);
+    }, [placeholderText, wrapWidth, screenScale, typography.size, typography.font, typography.fontFace, typography.lineHeight]);
 
     React.useEffect(() => {
         const field = fieldRef.current;
@@ -390,7 +391,7 @@ export const Textarea = React.forwardRef<TextBox, TextareaProps>((props, forward
         }
 
         const connection = labelActivated.Event.Connect(() => {
-            if (props.disabled) return;
+            if (disabled) return;
 
             ref.current?.CaptureFocus();
         });
@@ -399,14 +400,14 @@ export const Textarea = React.forwardRef<TextBox, TextareaProps>((props, forward
     }, [
         labelActivated,
         ref,
-        props.disabled
+        disabled
     ]);
 
     React.useEffect(() => {
-        if (props.disabled) {
+        if (disabled) {
             ref.current?.ReleaseFocus();
         }
-    }, [props.disabled]);
+    }, [disabled]);
 
     React.useEffect(() => {
         const textBox = ref.current;
@@ -542,7 +543,7 @@ export const Textarea = React.forwardRef<TextBox, TextareaProps>((props, forward
                 Selectable={false}
                 Event={{
                     Activated: () => {
-                        if (!props.disabled) {
+                        if (!disabled) {
                             ref.current?.CaptureFocus();
                         }
                     },
@@ -589,8 +590,8 @@ export const Textarea = React.forwardRef<TextBox, TextareaProps>((props, forward
                     CursorPosition={props.CursorPosition}
                     SelectionStart={props.SelectionStart}
                     ShowNativeInput={props.ShowNativeInput}
-                    TextEditable={props.disabled ? false : props.TextEditable}
-                    Interactable={props.disabled ? false : undefined}
+                    TextEditable={disabled ? false : props.TextEditable}
+                    Interactable={disabled ? false : undefined}
                     RichText={props.RichText}
 
                     Event={{

@@ -1,5 +1,5 @@
 import { CssShadow, CssSize, CssRadius, ScaledCssPadding, Breakpoint, BreakpointValue, ScaleSizeValue, ScaleSize, Intent, IconSet, TextVariant, PositionElementProps, CssBoxShadow, CssBackgroundGradient, CssPadding } from "../Interfaces/";
-import { TypographyStyle, ScaledTypographyStyle, IntentScheme, IntentColors, InlineIntentColors, CssBackgroundImage, CssPosition, CssCornerRadius, FieldStateStyles, InnerShadowStyle } from "./theme.style";
+import { ThemeFont, TypographyStyle, ScaledTypographyStyle, IntentScheme, IntentColors, InlineIntentColors, CssBackgroundImage, CssPosition, CssCornerRadius, FieldStateStyles, InnerShadowStyle } from "./theme.style";
 
 export interface ThemeTemplate {
     colors: {
@@ -23,6 +23,7 @@ export interface ThemeTemplate {
     };
 
     typography: {
+        font?: ThemeFont;
         display: TypographyStyle;
         title: TypographyStyle;
         heading: TypographyStyle;
@@ -165,6 +166,8 @@ export interface ThemeTemplate {
             borderColor: Color3;
             borderThickness: number;
             borderTransparency?: number;
+            backgroundTransparency?: number;
+            disabledTransparency?: number;
             cornerRadius: CssRadius;
             intents?: Partial<Record<Intent, InlineIntentColors>>;
             spacing?: ScaleSizeValue<number>;

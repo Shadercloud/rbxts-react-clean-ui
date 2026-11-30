@@ -10,10 +10,12 @@ export = createStory((props) => (
                 <Text text="Pie Chart Example" variant="heading" />
             </Card.Header>
             <Card.Body>
-                <PieChart labelHover={props.controls.LabelHover} />
+                <PieChart labelHover={props.controls.LabelHover} labelHidden={props.controls.LabelHidden} allZero={props.controls.AllZero} />
             </Card.Body>
         </Card>
     </Container>
 ), {
     LabelHover: Boolean(false),
+    LabelHidden: Boolean(false),
+    AllZero: Boolean(false),
 });

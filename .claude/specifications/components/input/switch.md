@@ -7,7 +7,7 @@
 - `SwitchProps` composes `IntentElementProps`, `BackgroundElementProps`, and `ZIndexElementProps`, plus `checked?: boolean`, `defaultChecked?: boolean`, `onChange?: (value: boolean) => void`, `disabled?: boolean`, `name?: string` (sets the rendered instance's `Name`, default `"Switch"`), and `LayoutOrder?: number` (passed to the root; unset leaves Roblox's default `0`).
 - Controlled/uncontrolled, same contract as [Checkbox](./checkbox.md#public-api): passing `checked` makes the switch controlled (the visual follows the prop, activation calls `onChange(!checked)` and changes nothing internally); leaving it `undefined` makes it uncontrolled, starting at `defaultChecked` (default `false`).
 - `onChange` fires only in response to a user toggle (click or paired `Fieldset.Label`). It never fires on mount and never fires when a controlled `checked` prop changes.
-- `disabled`, unlike `Checkbox` (which has no disabled state), suppresses activation (clicking, and a paired `Fieldset.Label` activation), so `onChange` never fires while disabled, and renders a distinct dimmed visual state, following `Button`'s disabled convention.
+- `disabled` suppresses activation (clicking, and a paired `Fieldset.Label` activation), so `onChange` never fires while disabled, and renders a distinct dimmed visual state, following `Button`'s disabled convention. A `disabled` `Fieldset` has the same effect (see [Fieldset disabled](./index.md#fieldset-disabled)).
 - There is no `Switch.Thumb`/sub-part API; the thumb is internal.
 
 ### Breaking changes (2.0.0)

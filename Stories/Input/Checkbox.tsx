@@ -47,6 +47,30 @@ function Checkbox(props: { screenshot?: boolean } = {}) {
                     <Text text="Custom icons and colors" />
                 </Fieldset.Label>
             </Fieldset>
+            <Fieldset checkbox>
+                <Fieldset.Control>
+                    <CheckboxComponent disabled />
+                </Fieldset.Control>
+                <Fieldset.Label>
+                    <Text text="<b>disabled</b> prop (unchecked)" />
+                </Fieldset.Label>
+            </Fieldset>
+            <Fieldset checkbox>
+                <Fieldset.Control>
+                    <CheckboxComponent disabled defaultChecked />
+                </Fieldset.Control>
+                <Fieldset.Label>
+                    <Text text="<b>disabled</b> prop (checked)" />
+                </Fieldset.Label>
+            </Fieldset>
+            <Fieldset checkbox disabled>
+                <Fieldset.Control>
+                    <CheckboxComponent defaultChecked />
+                </Fieldset.Control>
+                <Fieldset.Label>
+                    <Text text="Inside a <b>disabled</b> Fieldset" />
+                </Fieldset.Label>
+            </Fieldset>
         </VStack>
     );
 

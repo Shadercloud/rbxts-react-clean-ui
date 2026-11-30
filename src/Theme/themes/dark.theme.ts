@@ -395,6 +395,7 @@ export const DarkTheme = createTheme({
             borderColor: Color3.fromHex("#3A4352"),
             borderThickness: 1,
             cornerRadius: 8,
+            disabledTransparency: 0.5,
             intents: {
                 primary: {
                     default: {

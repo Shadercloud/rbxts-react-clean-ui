@@ -4,7 +4,7 @@ description: A clickable button with icons, intents, scaling, and grouped childr
 icon: MousePointerClick
 ---
 
-`Button` is a themed, clickable surface built on Roblox's native [`ImageButton`](https://create.roblox.com/docs/reference/engine/classes/ImageButton). It automatically applies the current Clean UI theme, including background, border, corner radius, and hover styling based on `intent`.
+`Button` is a themed, clickable surface built on Roblox's native [`ImageButton`](https://create.roblox.com/docs/reference/engine/classes/ImageButton). It automatically applies the current Clean UI theme, including background, border, corner radius, and hover styling based on `intent`. Its root is a [`HoverButton`](/components/form/hoverbutton), which renders the `ImageButton` and tracks hover.
 
 ## Import
 
@@ -89,6 +89,25 @@ For layouts beyond an icon and a label, pass `children` instead of `icon`/`text`
 ```
 
 When both `icon`/`text` and `children` are provided, the automatic icon/label row renders first, followed by `children`.
+
+The button provides [`HoverButtonContext`](/components/form/hoverbutton#reacting-to-state-in-children) to its content, so `children` can read whether the button is hovered (`hover`). `isSelected` is always `false` for a `Button`.
+
+## Font weight
+
+Set `fontWeight` to change the weight of the automatic label. It wins over the weight set in `theme.components.button.typography` and `styleOverride.typography`. When unset, the label uses the typography's weight (`Regular` when none is set).
+
+```tsx
+<Button text="Regular" />
+<Button text="Bold" fontWeight={Enum.FontWeight.Bold} />
+```
+
+`fontWeight` only applies to the label rendered from `text`. A `Button.Text` you place in `children` takes its own `fontWeight`:
+
+```tsx
+<Button>
+    <Button.Text text="Bold label" fontWeight={Enum.FontWeight.Bold} />
+</Button>
+```
 
 ## Scaling
 
@@ -242,7 +261,7 @@ Because gamepad presses have no release, don't rely on `onRelease` for gamepad h
 | -------------- | ------------------------------------ | ----------- | ------------------------------------------------------------------- |
 | `text`         | `string`                             | `undefined` | Renders a label using the button's typography and intent color.   |
 | `icon`         | `IconName`                           | `undefined` | Renders a leading icon using the button's intent color.           |
-| `fontWeight`   | `Enum.FontWeight`                    | `undefined` | Overrides the font weight used by the label.                      |
+| `fontWeight`   | `Enum.FontWeight`                    | `undefined` | Sets the weight of the automatic `text` label, winning over the theme and `styleOverride` typography weight. Doesn't reach `Button.Text` in `children`. |
 | `children`     | `React.ReactNode`                    | `undefined` | Custom content rendered after the automatic icon/label row.       |
 | `group`        | `boolean`                            | `false`     | Matches this button's width to the widest button in its `Group`.  |
 | `disabled`     | `boolean`                            | `false`     | Disables hover/click interaction and switches to disabled colors. |
@@ -273,7 +292,7 @@ The button also supports props inherited from the following interfaces.
 ## Behaviour
 
 * Without `width` or `fill`, the button automatically grows to fit its content (`AutomaticSize.XY`). With `width` or `fill`, only the height is automatic, and the icon/label row is centred horizontally.
-* Hovering the button switches its background, border, and text/icon colours to the intent's `hover` state.
+* Hovering the button switches its background, background image, gradient, transparency, and border to the intent's `hover` state. The label and icon colours stay on the `default` (or `disabled`) state.
 * Setting `disabled` sets `Active={false}`, ignores hover and `Activated` events, and switches colours to the intent's `disabled` state (when defined in the theme).
 * When `group` is set and a `Group` ancestor is present, the button's width is fixed to the widest button reporting into that `Group`, unless `width` is set; its height still grows automatically. With `group` and `fill` but no `width`, the group's width is the base the button grows from.
 * With `pressOn="down"`, your own `Event.InputBegan` handler still runs, before the press-down activation. Hover behaviour is the same in both modes.

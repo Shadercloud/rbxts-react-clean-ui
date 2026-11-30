@@ -13,7 +13,7 @@
   - `interactive?: boolean` (default `false`) — the pointer may move from the trigger onto the popup. See Interactive, pinned and long-press tooltips.
   - `pinOnPress?: boolean` (default `false`) — a press (left click or tap) on the trigger pins the popup open.
   - `longPress?: boolean` (default `false`) — on touch, holding a finger on the trigger shows the popup for as long as the finger stays down.
-- Because `TooltipProps` extends `BoxProps`, callers may also pass `spacing`, `'border-thickness'`, `'border-color'`, shadow, size, position, background, and z-index props, which style the popup surface itself (not the wrapped child). Exception: the size props (`Size`, `width`, `height`, and `minWidth`/`maxWidth`/`minHeight`/`maxHeight`) are currently ignored; the popup always sizes to its content (tracked in `.claude/ISSUES.md`).
+- Because `TooltipProps` extends `BoxProps`, callers may also pass `spacing`, `'border-thickness'`, `'border-color'`, shadow, size, position, background, and z-index props, which style the popup surface itself (not the wrapped child). See Popup size for the size props.
 - `Tooltip` clones `children`, attaching a `ref` and adding `MouseEnter`/`MouseLeave`/`InputBegan` handlers (`InputBegan` does nothing unless `pinOnPress` or `longPress` is set). The child's own handlers still run first. The child may be a native element (`<frame>`, `<imagebutton>`, ...) or a component that forwards `ref` and `Event` to an instance (e.g. `HoverButton`, whose top-level `Event` runs after its state sets' handlers).
 
 ## Show/hide behavior
@@ -24,6 +24,16 @@
 - While visible, the popup follows the target's `AbsolutePosition`/`AbsoluteSize` changes.
 - The tooltip is suppressed (treated as `disabled`) when it is inside a `Draggable`'s drag preview, and while the `Draggable` it sits in is being dragged (see [draggable.md](../layout/draggable.md)). Suppression also forgets the hover state, so after it ends the popup only reappears on the next `MouseEnter` (or when `open` says so).
 - The popup only exists in the tree while a target has been captured at least once; it is portaled into the app-wide overlay frame (via `OverlayConsumer` + `ReactRoblox.createPortal`), so it renders above ordinary sibling content and outside any clipping/`ZIndex` ancestor of the trigger. If no `OverlayProvider` is present, the tooltip never renders (`OverlayConsumer` receives `overlay === undefined`).
+
+## Popup size
+
+- The size props (`Size`, `width`, `height`, `AutomaticSize`, `minWidth`/`maxWidth`/`minHeight`/`maxHeight`) size the popup's surface (the `Content` frame that holds the background, border, padding and content), resolved like `Box`'s. With none set, the surface sizes to its content exactly as before 2.6.0.
+- `width` alone fixes the width and lets the height follow the content; `height` alone does the reverse; both fix the size. Use pixel sizes: `%` sizes resolve against the auto-sized popup wrapper, which has no size of its own, so they don't give a useful result.
+- String `content` wraps inside a fixed `width` (measured in Studio: `width={150}` gives a 150px surface with the text wrapped to fit).
+- `maxWidth` with string `content` makes long text wrap at `maxWidth` minus the surface's left and right padding, so the surface is never wider than `maxWidth` (measured: `maxWidth={120}` gives a 120px surface with the text wrapped over several lines). With non-string `content`, `maxWidth` only caps an explicit width, per the shared [Min and max size](../index.md#min-and-max-size) rule: custom content isn't wrapped or clipped.
+- `maxHeight` only caps an explicit `height`; it doesn't shrink content-sized text or content (the engine limit in [Min and max size](../index.md#min-and-max-size)). Text that doesn't fit a fixed `height` overflows the surface; it is not clipped.
+- Minimums raise the surface as described in [Min and max size](../index.md#min-and-max-size).
+- Placement measures the resized surface, so flipping, shifting and the pointer follow the new size.
 
 ## Interactive, pinned and long-press tooltips
 
@@ -91,7 +101,7 @@ Tooltip defaults live under `theme.components.tooltip`:
 
 ## Story
 
-A story should demonstrate every placement (including `Center` and `Auto`) and a tooltip anchored at a screen edge or corner, so the flip and shift can be seen. It should also show an `interactive` tooltip with a clickable control in its content, a `pinOnPress` tooltip, a `longPress` tooltip (for touch emulation), and an interactive tooltip whose content contains a second interactive tooltip whose popup overlaps another trigger, so nesting and the topmost rule can be seen. The loom scene shows `Top`, `Bottom` and `Auto`.
+A story should demonstrate every placement (including `Center` and `Auto`) and a tooltip anchored at a screen edge or corner, so the flip and shift can be seen. It should also show an `interactive` tooltip with a clickable control in its content, a `pinOnPress` tooltip, a `longPress` tooltip (for touch emulation), and an interactive tooltip whose content contains a second interactive tooltip whose popup overlaps another trigger, so nesting and the topmost rule can be seen. Also a `maxWidth` tooltip whose long sentence wraps and a fixed-`width` tooltip, next to an unsized one. The loom scene shows `Top`, `Bottom` and `Auto`.
 
 ## Implementation notes
 
@@ -117,3 +127,6 @@ A story should demonstrate every placement (including `Center` and `Auto`) and a
 - The pointer's cross-axis base offset is `(shadow start - shadow end) / 2` on both axes. `Left`/`Right` used to use `0` vertically, which left the pointer a couple of pixels off the content's centre with an uneven shadow.
 - Under a [UiScaleRoot](../layout/uiscaleroot.md), `TooltipPopup` keeps every rect (target, overlay frame, `topbarBottom`, measured content) in screen pixels in state and converts them with `toDesignPixels(..., useUiScale())` at render, before `computeTooltipLayout` mixes them with `edgeMargin`, `pointerSize`, the shadow and the corner radius. `computeTooltipLayout` works in whatever unit it is given and is unchanged.
 - The popup is wrapped in `OverlayScaleFrame` inside the portal (see the portal notes in `layout/uiscaleroot.md`), so it is sized and placed at the tooltip's scale even when the overlay is outside the root.
+- The size props go on `Content` (not the canvas group or `ShadowPadding`), because `Content` is what `contentRef` measures for placement and what carries the visible background, so the fit/shift maths sees the sized surface. The two outer frames stay auto-sized around it.
+- `maxWidth` on `Content` alone doesn't wrap string content: a `UISizeConstraint` `MaxSize` doesn't stop `AutomaticSize` growth from children. The `TooltipText` gets its own `maxWidth` (`MaxSize.X - padding.left - padding.right`, from the same resolved padding as `Content`'s `UIPadding`), and a `TextLabel`'s own wrapped text does respect `MaxSize`. A fixed `width` needs no help: the text wrapped inside it in Studio.
+- No `SizeConstraint` instance is rendered when none of the four min/max props is set, so unsized tooltips have the same instance tree as before.

@@ -10,6 +10,7 @@ interface CheckboxProps extends IntentElementProps, PaddingProps, BackgroundElem
     'intent-unchecked'?: Intent;
     label?: string;
     name?: string;
+    disabled?: boolean;
 }
 export declare function Checkbox(props: CheckboxProps): React.JSX.Element;
 export {};

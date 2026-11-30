@@ -1,5 +1,40 @@
 # Changelog
 
+## 2.6.0
+
+### Additions
+
+- **Theme fonts can be `Font` objects.** Typography styles take an optional `fontFace?: Font`, which wins over the `Enum.Font` `font` when set. `font` stays an `Enum.Font`, so code that reads it still compiles, and it is still used where Roblox needs an enum to measure text (the `TextService:GetTextSize` fallbacks). The new exported type `ThemeFont = Enum.Font | Font` is accepted by `TypographyHelper.toFontFace`.
+- **A theme-wide font: `typography.font`.** `createTheme` and `extendTheme` apply this optional key, an `Enum.Font` or a `Font`, to every typography style that the same overrides don't give a font of their own. A component's or scale's typography wins over a style's own font in the same overrides, which wins over `typography.font`, which wins over the base theme. No shipped theme sets it.
+- **Checkbox `disabled`.** It blocks every toggle, doesn't fire `onChange`, sets `Active` to false, and fades the box and label by the new optional theme key `components.checkbox.disabledTransparency` (default 0.5). An already transparent part stays transparent.
+- **Checkbox fill transparency theme key.** The new optional `components.checkbox.backgroundTransparency` is read before `components.button.backgroundTransparency`.
+- **`HoverButton` `disableHover`.** While it is set, hover is cleared and ignored. `Button` is now built on `HoverButton` and uses it when disabled.
+- **`Button.Text` `fontWeight`.**
+- **Pie types are exported:** `PieProps`, `PieValue` and `PieLabel`.
+
+### Fixes
+
+These make documented props work that were ignored before. Only UIs that pass them change.
+
+- **`Fieldset disabled` now disables its controls.** Checkbox, Input, Select, Switch and Textarea inside a disabled Fieldset are disabled, together with their own `disabled` prop, and `Fieldset.Label` stops activating its control. Button and Slider ignore it, as their docs say. Custom content in `Fieldset.Control` isn't disabled.
+- **Button `fontWeight` applies to the label**, over the theme and `styleOverride` typography weight.
+- **`Select.Option` `BackgroundColor3` applies** in the default state. Hovered and selected options keep the theme's colours, so both stay visible.
+- **`Menu.Item` forwards every Button prop** (`intent`, `disabled`, `fontWeight` and the rest). Its defaults are kept: `name` "MenuItem", `group` true, and the label from `title`.
+- **`<Slider group>`** inside a `Group` takes the group's shared width. `width` and `Size` still win, and it falls back to `100%` while the group width is 0.
+- **`<FlexItem group>`** inside a `Group` now flexes. `UIFlexItem` stays on the frame the list layout places, and `align` works.
+- **Tooltip size props size the popup.** `maxWidth` wraps string content. `maxHeight` can't cap a popup that grows with its text, which is an engine limit, and `%` sizes have no useful effect because the popup's wrapper sizes to its content.
+- **Pie: lowercase `label-hidden` works**, as the docs say. `Label-hidden` still works but is deprecated, and the lowercase prop wins if both are set. Empty or all-zero `values` now render nothing instead of NaN slices.
+- **Draggable's `ref` points at the rendered child** instead of being dropped.
+- **Scroller under `UiScaleRoot`:** the custom thumb and `onNearEnd` now convert `CanvasPosition` from screen pixels, so they are correct at scales other than 1. Nothing changes at scale 1. A plain `UIScale` outside a `UiScaleRoot` still isn't handled.
+- **Wooden theme checkboxes are visible.** They now have a solid `#A16B30` fill (`checkbox.backgroundTransparency: 0`) under the wood image, instead of no fill. Themes that extend `WoodenTheme` inherit this.
+- **`SpinningIcon` starts its tween once on mount** instead of on every render. The spin looks the same.
+
+### Notes
+
+- Other shipped themes and custom themes that don't set the new keys look the same as in 2.5.2.
+- `Button` now provides `HoverButtonContext` to its children. A child that read an outer `HoverButton`'s hover state through a `Button` now sees the Button's own state.
+- `components.checkbox.borderColor` is still not read. Reading it would recolour every checkbox border, because every theme inherits DefaultTheme's value. It's tracked for the next major version.
+
 ## 2.5.2
 
 ### Fixes

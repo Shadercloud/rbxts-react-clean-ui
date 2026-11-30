@@ -4,6 +4,7 @@ import { ScreenshotFrame } from "../ScreenshotFrame";
 
 interface FieldsetProps {
     width?: number;
+    disabled?: boolean;
     screenshot?: boolean;
 }
 
@@ -11,7 +12,7 @@ function Fieldset(props: FieldsetProps = {}) {
     const content = (
         <Container width={props.width ?? 500}>
             <VStack>
-                <FieldsetComponent>
+                <FieldsetComponent disabled={props.disabled}>
                     <FieldsetComponent.Label>
                         <Text text="Name:" />
                     </FieldsetComponent.Label>
@@ -19,7 +20,7 @@ function Fieldset(props: FieldsetProps = {}) {
                         <Input placeholder="Jane Doe" value="" />
                     </FieldsetComponent.Control>
                 </FieldsetComponent>
-                <FieldsetComponent>
+                <FieldsetComponent disabled={props.disabled}>
                     <FieldsetComponent.Label>
                         <Text text="Country:" />
                     </FieldsetComponent.Label>
@@ -31,7 +32,7 @@ function Fieldset(props: FieldsetProps = {}) {
                         </Select>
                     </FieldsetComponent.Control>
                 </FieldsetComponent>
-                <FieldsetComponent checkbox>
+                <FieldsetComponent checkbox disabled={props.disabled}>
                     <FieldsetComponent.Control>
                         <Checkbox />
                     </FieldsetComponent.Control>

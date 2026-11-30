@@ -27,6 +27,7 @@ export interface InputProps extends ScalableElementProps, SpacedElementProps, Re
 export function Input(props: InputProps) {
     const theme = React.useContext(CleanThemeContext);
     const fieldset = React.useContext(FieldsetContext);
+    const disabled = props.disabled === true || fieldset?.disabled === true;
 
     const labelActivated = fieldset?.labelActivated;
 
@@ -49,7 +50,7 @@ export function Input(props: InputProps) {
     }
 
     const inputTheme = theme.components.input;
-    const stateStyle = resolveFieldStateStyle(inputTheme.states, resolveFieldState(props.disabled, focused, hovered));
+    const stateStyle = resolveFieldStateStyle(inputTheme.states, resolveFieldState(disabled, focused, hovered));
     const borderThickness = stateStyle.borderThickness ?? inputTheme.borderThickness;
 
     const typography: TypographyStyle = TypographyHelper.getTypography(
@@ -72,7 +73,7 @@ export function Input(props: InputProps) {
         }
 
         const connection = labelActivated.Event.Connect(() => {
-            if (props.disabled) return;
+            if (disabled) return;
 
             ref.current?.CaptureFocus();
         });
@@ -81,14 +82,14 @@ export function Input(props: InputProps) {
     }, [
         labelActivated,
         ref,
-        props.disabled
+        disabled
     ]);
 
     React.useEffect(() => {
-        if (props.disabled) {
+        if (disabled) {
             ref.current?.ReleaseFocus();
         }
-    }, [props.disabled]);
+    }, [disabled]);
 
     React.useEffect(() => {
         const textBox = ref.current;
@@ -125,7 +126,7 @@ export function Input(props: InputProps) {
                         BackgroundTransparency={1}
                         AutomaticSize={Enum.AutomaticSize.Y}
                         TextXAlignment={props.TextXAlignment ?? Enum.TextXAlignment.Left}
-                        FontFace={TypographyHelper.toFontFace(typography.font, typography.weight ?? Enum.FontWeight.Regular)}
+                        FontFace={TypographyHelper.toFontFace(typography.fontFace ?? typography.font, typography.weight ?? Enum.FontWeight.Regular)}
                         FontSize={typography.size}
                         PlaceholderText={props.PlaceholderText ?? props.placeholder}
                         PlaceholderColor3={props.PlaceholderColor3 ?? placeholderTypography.color}
@@ -160,8 +161,8 @@ export function Input(props: InputProps) {
                         MultiLine={props.MultiLine}
                         SelectionStart={props.SelectionStart}
                         ShowNativeInput={props.ShowNativeInput}
-                        TextEditable={props.disabled ? false : props.TextEditable}
-                        Interactable={props.disabled ? false : undefined}
+                        TextEditable={disabled ? false : props.TextEditable}
+                        Interactable={disabled ? false : undefined}
                         TextTruncate={props.TextTruncate}
                         RichText={props.RichText}
 

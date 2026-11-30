@@ -20,6 +20,17 @@ local findDescendant = _layout.findDescendant
 local waitForGuiObject = _layout.waitForGuiObject
 local withMounted = _layout.withMounted
 local DEFAULT_SCALE_SIZE = 20
+local SPIN_SECONDS = 2
+local RERENDER_FRAMES = 36
+local COLORS = { Color3.fromRGB(255, 0, 0), Color3.fromRGB(0, 0, 255) }
+local function spinningIcon(frame)
+	return React.createElement(Icon, {
+		icon = "check",
+		spinning = true,
+		speed = SPIN_SECONDS,
+		color = COLORS[frame % 2 + 1],
+	})
+end
 local IconMountValidation
 do
 	IconMountValidation = setmetatable({}, {
@@ -76,6 +87,24 @@ do
 			assertSizeApprox(inner, 24, 24, 0, "spinning inner icon")
 			assertSizeApprox(wrapper, 24, 24, 1, "spinning wrapper")
 			assertContained(inner, wrapper, "spinning inner icon")
+		end)
+	end
+	function IconMountValidation:spinSurvivesRerender()
+		withMounted(200, 200, spinningIcon(0), function(mounted)
+			local wrapper = waitForGuiObject(mounted.host, "Icon")
+			local inner = findDescendant(wrapper, "Icon")
+			local previous = inner.Rotation
+			local advanced = 0
+			local started = os.clock()
+			for frame = 1, RERENDER_FRAMES do
+				mounted.update(spinningIcon(frame))
+				local step = (inner.Rotation - previous) % 360
+				Assert["true"](Assert, step < 180, `Expected the rotation to keep moving forward, jumped from {previous} to {inner.Rotation} on re-render {frame}`)
+				advanced += step
+				previous = inner.Rotation
+			end
+			local expected = ((os.clock() - started) / SPIN_SECONDS) * 360
+			Assert["true"](Assert, advanced >= expected * 0.5, `Expected about {expected} degrees of rotation across {RERENDER_FRAMES} re-renders, got {advanced}`)
 		end)
 	end
 	local _decorator = Skip(not Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
@@ -164,6 +193,26 @@ do
 	})
 	if _descriptor_12 then
 		IconMountValidation.spinningWrapped = _descriptor_12.value
+	end
+	local _decorator_9 = Skip(not Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	local _decorator_10 = DisplayName("A spinning Icon keeps turning forward while its parent re-renders it every frame")
+	local _descriptor_13 = Test(IconMountValidation, "spinSurvivesRerender", {
+		value = IconMountValidation.spinSurvivesRerender,
+	})
+	if _descriptor_13 then
+		IconMountValidation.spinSurvivesRerender = _descriptor_13.value
+	end
+	local _descriptor_14 = _decorator_10(IconMountValidation, "spinSurvivesRerender", {
+		value = IconMountValidation.spinSurvivesRerender,
+	})
+	if _descriptor_14 then
+		IconMountValidation.spinSurvivesRerender = _descriptor_14.value
+	end
+	local _descriptor_15 = _decorator_9(IconMountValidation, "spinSurvivesRerender", {
+		value = IconMountValidation.spinSurvivesRerender,
+	})
+	if _descriptor_15 then
+		IconMountValidation.spinSurvivesRerender = _descriptor_15.value
 	end
 	IconMountValidation = Tag("Studio")(IconMountValidation) or IconMountValidation
 end

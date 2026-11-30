@@ -9,6 +9,7 @@ import {
 	assertAllDescendantsContained,
 	assertSizeApprox,
 	findDescendant,
+	settleFrames,
 	waitForGuiObject,
 	waitForLayout,
 	withMounted,
@@ -18,6 +19,7 @@ const DEFAULT_COLOR = Color3.fromRGB(10, 20, 30);
 const FOCUS_COLOR = Color3.fromRGB(200, 40, 40);
 const BORDER_COLOR = Color3.fromRGB(40, 120, 220);
 const HOVER_BORDER = Color3.fromRGB(240, 200, 40);
+const HOVER_COLOR = Color3.fromRGB(90, 160, 60);
 
 const DEFAULT_PROPS = {
 	Size: UDim2.fromOffset(120, 40),
@@ -40,6 +42,28 @@ function SelectionProbe() {
 	const name = context === undefined ? "ProbeNoContext" : context.isSelected ? "ProbeSelected" : "ProbeUnselected";
 
 	return <frame key={name} BackgroundTransparency={1} Size={UDim2.fromOffset(10, 10)} />;
+}
+
+function HoverProbe() {
+	const context = React.useContext(HoverButtonContext);
+
+	return <frame key={context?.hover ? "ProbeHover" : "ProbeIdle"} BackgroundTransparency={1} Size={UDim2.fromOffset(10, 10)} />;
+}
+
+function hoverable(disableHover: boolean | undefined, log: string[]) {
+	return (
+		<HoverButton
+			default={{ ...DEFAULT_PROPS, Event: { MouseEnter: () => log.push("enter") } }}
+			hover={{ BackgroundColor3: HOVER_COLOR }}
+			disableHover={disableHover}
+		>
+			<HoverProbe />
+		</HoverButton>
+	);
+}
+
+function waitForColor(button: ImageButton, color: Color3, message: string) {
+	waitForLayout(() => (button.BackgroundColor3 === color ? true : undefined), message);
 }
 
 @Tag("Studio")
@@ -241,6 +265,49 @@ class HoverButtonMountValidation {
 				() => (button.FindFirstChildWhichIsA("UIStroke") === undefined ? true : undefined),
 				"Timed out waiting for the focus-only stroke to be removed after isSelected was cleared",
 			);
+		});
+	}
+
+	@Skip(!Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	@DisplayName("Setting disableHover drops an active hover, and the context reports hover=false again")
+	@Test
+	public disableHoverClears() {
+		const log: string[] = [];
+
+		withMounted(400, 200, hoverable(undefined, log), (mounted) => {
+			const button = waitForHoverButton(mounted.host);
+
+			fireHostEvent(mounted, button, "MouseEnter", 0, 0);
+			waitForColor(button, HOVER_COLOR, "Timed out waiting for the hover colour before disableHover");
+			findDescendant(button, "ProbeHover");
+
+			mounted.update(hoverable(true, log));
+			waitForColor(button, DEFAULT_COLOR, "Timed out waiting for disableHover to drop the hover colour");
+			waitForLayout(() => button.FindFirstChild("ProbeIdle"), "Timed out waiting for the context to report hover=false");
+		});
+	}
+
+	@Skip(!Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	@DisplayName("With disableHover a MouseEnter still runs the caller handler but never shows hover, even after re-enabling")
+	@Test
+	public disableHoverIgnoresEnter() {
+		const log: string[] = [];
+
+		withMounted(400, 200, hoverable(true, log), (mounted) => {
+			const button = waitForHoverButton(mounted.host);
+
+			fireHostEvent(mounted, button, "MouseEnter", 0, 0);
+			settleFrames(3);
+
+			Assert.deepEqual(log, ["enter"], "Expected the caller MouseEnter to run while hover is disabled");
+			Assert.equal(button.BackgroundColor3, DEFAULT_COLOR, "Expected no hover colour while disabled");
+
+			mounted.update(hoverable(false, log));
+			settleFrames(3);
+			Assert.equal(button.BackgroundColor3, DEFAULT_COLOR, "Expected no stale hover after re-enabling");
+
+			fireHostEvent(mounted, button, "MouseEnter", 0, 0);
+			waitForColor(button, HOVER_COLOR, "Timed out waiting for a fresh MouseEnter to show the hover colour");
 		});
 	}
 }

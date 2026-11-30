@@ -111,6 +111,98 @@ const MyTheme = extendTheme(DefaultTheme, {
 
 All built-in themes define `secondary`.
 
+## Fonts
+
+Each typography style in `theme.typography` (`display`, `title`, `heading`, `body`, `label`, and `caption`), and any component or per-scale typography under `theme.components`, has two font fields:
+
+* `font` — an `Enum.Font`. Required.
+* `fontFace` — an optional `Font` object. When set, text renders with `fontFace` instead of `font`.
+
+Use `fontFace` for a family that isn't in `Enum.Font`, such as one loaded with `Font.fromId(...)` or `new Font("rbxasset://fonts/families/....json")`. In the examples below, replace `YOUR_FONT_ASSET_ID` with your font's asset ID.
+
+```tsx
+const MyTheme = extendTheme(DefaultTheme, {
+    typography: {
+        title: {
+            fontFace: new Font("rbxasset://fonts/families/Bangers.json"),
+        },
+        body: {
+            fontFace: Font.fromId(YOUR_FONT_ASSET_ID),
+        },
+    },
+});
+```
+
+`font` stays an `Enum.Font` so existing code that reads it keeps compiling. Where Roblox can only measure text with an enum (`TextService:GetTextSize`), components fall back to `font`, so keep it set to something close to your `fontFace`.
+
+The style's `weight` (default `Enum.FontWeight.Regular`) applies to both fields. A `fontFace` created with its own weight, such as `Enum.FontWeight.Bold`, still renders at the style's `weight`, so set `weight` on the style instead.
+
+### Theme-wide font
+
+To change the font of every style at once, set `typography.font` to an `Enum.Font` or a `Font`.
+
+```tsx
+const MyTheme = extendTheme(DefaultTheme, {
+    typography: {
+        font: Font.fromId(YOUR_FONT_ASSET_ID),
+    },
+});
+```
+
+`createTheme()` and `extendTheme()` apply it to each of the six styles that the same overrides object doesn't give its own `font` or `fontFace`:
+
+* An `Enum.Font` becomes that style's `font`, and clears any `fontFace` inherited from the base theme.
+* A `Font` becomes that style's `fontFace`. The style's `font` keeps the base theme's enum, which is used for measurement.
+
+```tsx
+const MyTheme = createTheme({
+    typography: {
+        font: Enum.Font.Roboto,
+        display: {
+            font: Enum.Font.Bangers,
+        },
+    },
+});
+```
+
+Here every style uses Roboto except `display`, which keeps its own Bangers.
+
+From highest to lowest precedence, a piece of text gets its font from:
+
+1. A component's or per-scale typography `font`/`fontFace` (for example `theme.components.badge.typography`).
+2. The style's own `font`/`fontFace`, set in the same overrides object.
+3. `typography.font` in those overrides.
+4. The base theme's style.
+
+The fonts are resolved when the theme is built. A later `extendTheme()` call that doesn't set `typography.font` keeps them. A component typography that sets `font` without `fontFace` clears the base style's `fontFace`, so a component's own enum font isn't hidden by a theme-wide `fontFace`. No built-in theme sets `typography.font`; they set a font per style.
+
+### Converting theme fonts
+
+`ThemeFont` is the exported type `Enum.Font | Font`. `TypographyHelper.toFontFace(font, weight?, style?)` accepts either and returns a `Font` for a `FontFace` property. Use it the way the library's own components do, with `fontFace` first:
+
+```tsx
+import React from "@rbxts/react";
+import { CleanThemeContext, TypographyHelper } from "@rbxts/react-clean-ui";
+
+export function Heading(props: { text: string }) {
+    const theme = React.useContext(CleanThemeContext);
+    const style = theme.typography.heading;
+
+    return (
+        <textlabel
+            Text={props.text}
+            FontFace={TypographyHelper.toFontFace(style.fontFace ?? style.font, style.weight)}
+        />
+    );
+}
+```
+
+For a `Font`, `toFontFace` keeps the object's own weight and style only when you don't pass any. For an `Enum.Font`, it resolves the enum's real font family, so legacy enums such as `Enum.Font.SourceSans` render their own typeface.
+
+<Callout type="info" title="Loom preview">
+    The Loom previews on this site measure text set in a `Font` object with their default font. Measurement-driven sizing, such as `Text`'s `shrinkToFit`, can therefore settle slightly differently in a preview than in Studio.
+</Callout>
+
 ## Typography outline
 
 A typography style in `theme.typography` can set an `outline` (`TypographyOutline`: `color`, `thickness`, and `transparency`, all optional). Text drawn with that style then gets a contextual `UIStroke` around its glyphs, which helps text that sits over the 3D world.

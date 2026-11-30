@@ -36,7 +36,7 @@
 
 ## Fieldset integration
 
-Per the [Input](./index.md) convention, when rendered inside a `Fieldset`, activating the paired `Fieldset.Label` calls `CaptureFocus()` on the underlying `TextBox`.
+Per the [Input](./index.md) convention, when rendered inside a `Fieldset`, activating the paired `Fieldset.Label` calls `CaptureFocus()` on the underlying `TextBox`. Inside a `disabled` `Fieldset` the field behaves and looks exactly as with `disabled` set (see [Fieldset disabled](./index.md#fieldset-disabled)).
 
 ## Theme
 
@@ -87,10 +87,10 @@ input: {
   - The validation revert of an unfocused own write (an invalid controlled `value`) differs from `writtenText`, so it stays reported, as before.
   - **Rejected: a flag set around the write.** Under Deferred the event arrives after the flag is cleared. There are no flag-around-write guards left in `Input`.
 - `FocusLost` clamps (and reports the clamped text) before clearing `focusedRef`/calling `setFocused(false)`, so the render that ends the focus already sees the clamp.
-- `FontFace` is built with `TypographyHelper.toFontFace` (see [shared-modules.md](../../../architecture/shared-modules.md#srchelperstypographyhelperts)), not `Font.fromName(font.Name, ...)`, so legacy `Enum.Font` values whose name differs from their family file (e.g. `Fantasy`, `SourceSans`) render their real typeface instead of falling back to Builder Sans.
+- `FontFace` is built with `TypographyHelper.toFontFace(typography.fontFace ?? typography.font, ...)` (see [shared-modules.md](../../../architecture/shared-modules.md#srchelperstypographyhelperts)), not `Font.fromName(font.Name, ...)`, so legacy `Enum.Font` values whose name differs from their family file (e.g. `Fantasy`, `SourceSans`) render their real typeface instead of falling back to Builder Sans.
 - `innerShadow` cannot be a plain child of the root: `HStack` is a fragment, so its `UIListLayout` sits on the root and would lay the band out as a row item, and the root's `UIPadding` would inset it. When `innerShadow` is set, the root `Padding` + `HStack` move into a transparent `Content` frame (`Size` scale 1x1, `AutomaticSize.Y`, `ZIndex` 2) and the `InnerShadow` frame is its sibling at `ZIndex` 1, so the band draws under the text. When unset, the tree is the original one, so existing descendant paths don't change. The 1x1 scale on `Content` keeps a fixed-height `Size` vertically centring the row. A child scaled on its auto-sized parent's axis is relied on here and should be checked visually in Studio.
 - `FieldInnerShadow` (`Input.field.tsx`, shared with `Select`) fills the whole interior and fades via a `UIGradient` (`Rotation` 90) whose middle keypoint is `size / measuredHeight`. A band only `size` px tall was rejected: `UICorner` clamps its radius to half the frame height, so a short band's top corners would be less round than the field's and poke out past them. The band stays hidden until its `AbsoluteSize` has been measured.
 - The `Focused` handler is added on top of `props.Event` and forwards to `props.Event.Focused`, just as `FocusLost` does; dropping that forwarding would silently swallow a consumer's handler.
-- `disabled` does not read `FieldsetContext.disabled` (see ISSUES.md): wiring it would change how existing disabled fieldsets look.
+- Everything that used to read `props.disabled` reads the local `disabled` (`props.disabled || FieldsetContext.disabled`), including the `labelActivated` guard, the release-focus effect and `resolveFieldState`. Reading the prop directly anywhere would let a disabled `Fieldset` half-enable the field.
 - Multi-line input was considered and skipped: scrolling at a fixed height needs a `ScrollingFrame` around a `TextBox` plus caret-follow scrolling (`CursorPosition` → text bounds), which the current `HStack`/`FlexItem` row doesn't support cleanly. That lives in [Textarea](./textarea.md) instead. The native `MultiLine` prop still passes through.
 - `FieldInnerShadow` keeps its measured height in screen pixels in state and divides by `useUiScale()` at render, because `size` (the fade band) is in design pixels. Under a [UiScaleRoot](../layout/uiscaleroot.md) the band would otherwise shrink by the scale.

@@ -1,5 +1,5 @@
 import React from "@rbxts/react";
-import { ContainerProps } from "../Layout";
+import { ContainerProps, GroupContext } from "../Layout";
 import { CustomInputService } from "../../Helpers";
 import { CleanThemeContext } from "../../Contexts";
 import { SizeHelper } from "../../Helpers";
@@ -31,6 +31,8 @@ export const Slider = React.forwardRef<Frame, SliderProps>(
     (props, ref) => {
         const rootTheme = React.useContext(CleanThemeContext);
         const theme = rootTheme.components.slider;
+        const group = React.useContext(GroupContext);
+        const groupWidth = props.group === true ? group?.size.X ?? 0 : 0;
 
         const containerRef = React.useRef<Frame>();
 
@@ -345,7 +347,7 @@ export const Slider = React.forwardRef<Frame, SliderProps>(
                 SelectionGroup={props.SelectionGroup}
                 SelectionImageObject={props.SelectionImageObject}
                 SelectionOrder={props.SelectionOrder}
-                Size={SizeHelper.GetSize({ Size: props.Size, width: props.width ?? "100%", height: props.height ?? theme.height })}
+                Size={SizeHelper.GetSize({ Size: props.Size, width: props.width ?? (groupWidth > 0 ? groupWidth : "100%"), height: props.height ?? theme.height })}
                 SizeConstraint={props.SizeConstraint}
                 Visible={props.Visible}
                 ZIndex={props.ZIndex}

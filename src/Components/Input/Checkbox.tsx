@@ -17,18 +17,23 @@ interface CheckboxProps extends IntentElementProps, PaddingProps, BackgroundElem
     'intent-unchecked'?: Intent;
     label?: string;
     name?: string;
-
+    disabled?: boolean;
 }
 
 export function Checkbox(props: CheckboxProps) {
     const theme = React.useContext(CleanThemeContext);
     const fieldset = React.useContext(FieldsetContext);
+    const disabled = props.disabled === true || fieldset?.disabled === true;
 
     const controlled = props.checked !== undefined;
     const [internalChecked, setInternalChecked] = React.useState(props.defaultChecked ?? false);
     const checked = controlled ? props.checked === true : internalChecked;
 
     const requestChange = (value: boolean) => {
+        if (disabled) {
+            return;
+        }
+
         if (!controlled) {
             setInternalChecked(value);
         }
@@ -53,6 +58,16 @@ export function Checkbox(props: CheckboxProps) {
         };
     }, [fieldset]);
 
+    const state = disabled ? "disabled" : "default";
+
+    const disabledTransparency = theme.components.checkbox.disabledTransparency ?? 0.5;
+    const dim = (transparency: number) => 1 - (1 - transparency) * (1 - disabledTransparency);
+
+    const fillTransparency =
+        props.BackgroundTransparency ??
+        theme.components.checkbox.backgroundTransparency ??
+        theme.components.button.backgroundTransparency;
+
     const backgroundImage = CssHelper.resolveBackgroundImage(theme.components.checkbox.backgroundImage);
 
     const box = <imagebutton
@@ -60,19 +75,23 @@ export function Checkbox(props: CheckboxProps) {
         Size={UDim2.fromOffset(0, 0)}
         AutomaticSize={Enum.AutomaticSize.XY}
         LayoutOrder={props.label !== undefined ? 1 : undefined}
+        Active={disabled ? false : undefined}
         Event={{
             Activated: () => {
                 requestChange(!checked);
             }
         }}
         BackgroundTransparency={
-            props.BackgroundTransparency ??
-            theme.components.button.backgroundTransparency
+            !disabled
+                ? fillTransparency
+                : typeIs(fillTransparency, "number")
+                    ? dim(fillTransparency)
+                    : fillTransparency.map(dim)
         }
         BackgroundColor3={ColorHelper.getIntentColors(
             theme,
             props.intent,
-            "default",
+            state,
             theme.components.checkbox.intents,
         ).backgroundColor}
         AutoButtonColor={false}
@@ -80,7 +99,7 @@ export function Checkbox(props: CheckboxProps) {
 
         Image={backgroundImage.Image}
         ImageColor3={backgroundImage.ImageColor3}
-        ImageTransparency={backgroundImage.ImageTransparency}
+        ImageTransparency={disabled ? dim(backgroundImage.ImageTransparency ?? 0) : backgroundImage.ImageTransparency}
         ScaleType={backgroundImage.ScaleType}
         SliceCenter={backgroundImage.SliceCenter}
         SliceScale={backgroundImage.SliceScale}
@@ -92,11 +111,11 @@ export function Checkbox(props: CheckboxProps) {
             key="Stroke"
             Thickness={theme.components.checkbox.borderThickness}
             BorderStrokePosition={Enum.BorderStrokePosition.Inner}
-            Transparency={theme.components.checkbox.borderTransparency ?? 0}
+            Transparency={disabled ? dim(theme.components.checkbox.borderTransparency ?? 0) : theme.components.checkbox.borderTransparency ?? 0}
             Color={ColorHelper.getIntentColors(
                 theme,
                 checked ? props['intent-checked'] ?? "success" : props['intent-unchecked'] ?? "primary",
-                "default",
+                state,
                 theme.components.checkbox.intents,
             ).borderColor}
         />
@@ -107,11 +126,12 @@ export function Checkbox(props: CheckboxProps) {
             name="CheckboxIcon"
             scale={props.scale}
             icon={checked ? props['icon-checked'] ?? "check" : props['icon-unchecked']}
+            ImageTransparency={disabled ? dim(0) : undefined}
             color={
                 ColorHelper.getIntentColors(
                     theme,
                     checked ? props['intent-checked'] ?? "success" : props['intent-unchecked'] ?? "primary",
-                    "default",
+                    state,
                     theme.components.checkbox.intents,
                 ).textColor
             } />
@@ -158,6 +178,7 @@ export function Checkbox(props: CheckboxProps) {
                     TextWrap={false}
                     typography={TypographyHelper.getTypography(theme, props.scale, labelTheme?.typography)}
                     TextColor3={labelTheme?.textColor}
+                    TextTransparency={disabled ? dim(0) : undefined}
                 />
             </imagebutton>
         </frame>

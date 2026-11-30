@@ -7,8 +7,16 @@ local Tag = _lunit.Tag
 local DisplayName = _lunit.DisplayName
 local Decorators = _lunit.Decorators
 local TypographyHelper = TS.import(script, script.Parent.Parent.Parent, "Helpers", "typography.helper").TypographyHelper
+local _Theme = TS.import(script, script.Parent.Parent.Parent, "Theme")
+local DefaultTheme = _Theme.DefaultTheme
+local extendTheme = _Theme.extendTheme
 local _binding = Decorators
 local Each = _binding.Each
+local FACE_FAMILY = "rbxasset://fonts/families/Merriweather.json"
+local OTHER_FAMILY = "rbxasset://fonts/families/Balthazar.json"
+local function face()
+	return Font.new(FACE_FAMILY, Enum.FontWeight.Bold, Enum.FontStyle.Italic)
+end
 local function assertFamilyEndsWith(face, suffix, label)
 	local _family = face.Family
 	local _arg0 = -#suffix
@@ -56,6 +64,68 @@ do
 		end)
 		Assert["true"](Assert, ok, `Expected toFontFace(Unknown) not to throw, got {result}`)
 		Assert:equal(typeof(result), "Font", `Expected a Font, got {typeof(result)}`)
+	end
+	function TypographyFontFace:fontCallerWeight()
+		local result = TypographyHelper:toFontFace(face(), Enum.FontWeight.Light, Enum.FontStyle.Normal)
+		Assert:equal(result.Family, FACE_FAMILY)
+		Assert:equal(result.Weight, Enum.FontWeight.Light)
+		Assert:equal(result.Style, Enum.FontStyle.Normal)
+	end
+	function TypographyFontFace:fontOwnWeight()
+		local result = TypographyHelper:toFontFace(face())
+		Assert:equal(result.Family, FACE_FAMILY)
+		Assert:equal(result.Weight, Enum.FontWeight.Bold)
+		Assert:equal(result.Style, Enum.FontStyle.Italic)
+	end
+	function TypographyFontFace:enumUnchanged()
+		local result = TypographyHelper:toFontFace(Enum.Font.Merriweather, Enum.FontWeight.Bold)
+		Assert:equal(result.Family, Font.fromEnum(Enum.Font.Merriweather).Family)
+		Assert:equal(result.Weight, Enum.FontWeight.Bold)
+		Assert:equal(result.Style, Enum.FontStyle.Normal)
+	end
+	function TypographyFontFace:componentFontClears()
+		local theme = extendTheme(DefaultTheme, {
+			typography = {
+				font = face(),
+			},
+		})
+		local result = TypographyHelper:getTypography(theme, nil, {
+			font = Enum.Font.Arcade,
+		})
+		Assert:equal(result.font, Enum.Font.Arcade)
+		Assert:undefined(result.fontFace, "Expected the inherited fontFace to be cleared")
+	end
+	function TypographyFontFace:componentFaceKept()
+		local theme = extendTheme(DefaultTheme, {
+			typography = {
+				font = face(),
+			},
+		})
+		local other = Font.new(OTHER_FAMILY)
+		local result = TypographyHelper:getTypography(theme, nil, {
+			font = Enum.Font.Arcade,
+			fontFace = other,
+		})
+		local _result = result.fontFace
+		if _result ~= nil then
+			_result = _result.Family
+		end
+		Assert:equal(_result, OTHER_FAMILY)
+	end
+	function TypographyFontFace:componentWeightKeepsFace()
+		local theme = extendTheme(DefaultTheme, {
+			typography = {
+				font = face(),
+			},
+		})
+		local result = TypographyHelper:getTypography(theme, nil, {
+			weight = Enum.FontWeight.Bold,
+		})
+		local _result = result.fontFace
+		if _result ~= nil then
+			_result = _result.Family
+		end
+		Assert:equal(_result, FACE_FAMILY)
 	end
 	local _decorator = Each({ { Enum.Font.Fantasy, "Balthazar.json" }, { Enum.Font.Garamond, "Guru.json" }, { Enum.Font.Bodoni, "AccanthisADFStd.json" }, { Enum.Font.Antique, "RomanAntique.json" } })
 	local _decorator_1 = DisplayName("Legacy enums whose name differs from their family resolve to the real family file")
@@ -148,6 +218,84 @@ do
 	})
 	if _descriptor_13 then
 		TypographyFontFace.unknownFallsBack = _descriptor_13.value
+	end
+	local _decorator_8 = DisplayName("A Font keeps its Family and takes the caller's weight and style when both are passed")
+	local _descriptor_14 = Test(TypographyFontFace, "fontCallerWeight", {
+		value = TypographyFontFace.fontCallerWeight,
+	})
+	if _descriptor_14 then
+		TypographyFontFace.fontCallerWeight = _descriptor_14.value
+	end
+	local _descriptor_15 = _decorator_8(TypographyFontFace, "fontCallerWeight", {
+		value = TypographyFontFace.fontCallerWeight,
+	})
+	if _descriptor_15 then
+		TypographyFontFace.fontCallerWeight = _descriptor_15.value
+	end
+	local _decorator_9 = DisplayName("A Font with no weight or style passed keeps its own Bold weight and Italic style")
+	local _descriptor_16 = Test(TypographyFontFace, "fontOwnWeight", {
+		value = TypographyFontFace.fontOwnWeight,
+	})
+	if _descriptor_16 then
+		TypographyFontFace.fontOwnWeight = _descriptor_16.value
+	end
+	local _descriptor_17 = _decorator_9(TypographyFontFace, "fontOwnWeight", {
+		value = TypographyFontFace.fontOwnWeight,
+	})
+	if _descriptor_17 then
+		TypographyFontFace.fontOwnWeight = _descriptor_17.value
+	end
+	local _decorator_10 = DisplayName("An Enum.Font still resolves to the Font.fromEnum family with the requested weight")
+	local _descriptor_18 = Test(TypographyFontFace, "enumUnchanged", {
+		value = TypographyFontFace.enumUnchanged,
+	})
+	if _descriptor_18 then
+		TypographyFontFace.enumUnchanged = _descriptor_18.value
+	end
+	local _descriptor_19 = _decorator_10(TypographyFontFace, "enumUnchanged", {
+		value = TypographyFontFace.enumUnchanged,
+	})
+	if _descriptor_19 then
+		TypographyFontFace.enumUnchanged = _descriptor_19.value
+	end
+	local _decorator_11 = DisplayName("A component typography that sets font without fontFace clears the theme-wide fontFace")
+	local _descriptor_20 = Test(TypographyFontFace, "componentFontClears", {
+		value = TypographyFontFace.componentFontClears,
+	})
+	if _descriptor_20 then
+		TypographyFontFace.componentFontClears = _descriptor_20.value
+	end
+	local _descriptor_21 = _decorator_11(TypographyFontFace, "componentFontClears", {
+		value = TypographyFontFace.componentFontClears,
+	})
+	if _descriptor_21 then
+		TypographyFontFace.componentFontClears = _descriptor_21.value
+	end
+	local _decorator_12 = DisplayName("A component typography that sets both font and fontFace keeps its own fontFace")
+	local _descriptor_22 = Test(TypographyFontFace, "componentFaceKept", {
+		value = TypographyFontFace.componentFaceKept,
+	})
+	if _descriptor_22 then
+		TypographyFontFace.componentFaceKept = _descriptor_22.value
+	end
+	local _descriptor_23 = _decorator_12(TypographyFontFace, "componentFaceKept", {
+		value = TypographyFontFace.componentFaceKept,
+	})
+	if _descriptor_23 then
+		TypographyFontFace.componentFaceKept = _descriptor_23.value
+	end
+	local _decorator_13 = DisplayName("A component typography without a font keeps the theme-wide fontFace")
+	local _descriptor_24 = Test(TypographyFontFace, "componentWeightKeepsFace", {
+		value = TypographyFontFace.componentWeightKeepsFace,
+	})
+	if _descriptor_24 then
+		TypographyFontFace.componentWeightKeepsFace = _descriptor_24.value
+	end
+	local _descriptor_25 = _decorator_13(TypographyFontFace, "componentWeightKeepsFace", {
+		value = TypographyFontFace.componentWeightKeepsFace,
+	})
+	if _descriptor_25 then
+		TypographyFontFace.componentWeightKeepsFace = _descriptor_25.value
 	end
 	TypographyFontFace = Tag("Studio")(TypographyFontFace) or TypographyFontFace
 end

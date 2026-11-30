@@ -236,7 +236,7 @@ local Text = React.forwardRef(function(props, ref)
 		end
 		bindParent()
 		local ancestryConnection = root.AncestryChanged:Connect(bindParent)
-		local fontFace = TypographyHelper:toFontFace(style.font, weight)
+		local fontFace = TypographyHelper:toFontFace(style.fontFace or style.font, weight)
 		task.spawn(function()
 			local width
 			if designTextSize == nil then
@@ -274,7 +274,7 @@ local Text = React.forwardRef(function(props, ref)
 				_result:Disconnect()
 			end
 		end
-	end, { shrinkToFit, letterSpaced, shrinkWidth, shrinkMinScale, uiScale, props.text, style.font, weight, designTextSize, richText, letterSpacing })
+	end, { shrinkToFit, letterSpaced, shrinkWidth, shrinkMinScale, uiScale, props.text, style.font, style.fontFace, weight, designTextSize, richText, letterSpacing })
 	local sizeConstraint = SizeHelper:GetSizeConstraint({
 		minWidth = props.minWidth,
 		maxWidth = if shrinkToFit then nil else props.maxWidth,
@@ -437,7 +437,7 @@ local Text = React.forwardRef(function(props, ref)
 				_condition_5 = style.lineHeight
 			end
 			_attributes_1.LineHeight = _condition_5
-			_attributes_1.FontFace = TypographyHelper:toFontFace(style.font, weight)
+			_attributes_1.FontFace = TypographyHelper:toFontFace(style.fontFace or style.font, weight)
 			_attributes_1.FontSize = style.size
 			_attributes_1.RichText = false
 			local _condition_6 = props.TextScaled
@@ -482,7 +482,7 @@ local Text = React.forwardRef(function(props, ref)
 	_attributes.Position = props.Position
 	_attributes.TextWrap = textwrapped
 	_attributes.TextWrapped = textwrapped
-	_attributes.FontFace = TypographyHelper:toFontFace(style.font, weight)
+	_attributes.FontFace = TypographyHelper:toFontFace(style.fontFace or style.font, weight)
 	_attributes.FontSize = style.size
 	local _condition_7 = props.RichText
 	if _condition_7 == nil then

@@ -14,6 +14,7 @@ interface HoverButtonProps extends BorderElementProps {
     hover?: HoverButtonStateProps;
     focus?: HoverButtonStateProps;
     isSelected?: boolean;
+    disableHover?: boolean;
     children?: React.ReactNode;
     name?: string;
     pressOn?: PressOn;

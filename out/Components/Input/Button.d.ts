@@ -24,6 +24,7 @@ export interface ButtonProps extends SpacedElementProps, ShadowElementProps, ZIn
 export interface ButtonTextProps extends ScalableElementProps, IntentElementProps {
     children?: string;
     text: string;
+    fontWeight?: Enum.FontWeight;
     disabled?: boolean;
     styleOverride?: ButtonStyleOverride;
     LayoutOrder?: number;

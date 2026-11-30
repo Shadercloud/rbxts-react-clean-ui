@@ -11,7 +11,7 @@ The `Checkbox` component allows users to toggle a boolean value.
 
 It can be used uncontrolled, managing its own state from an optional `defaultChecked` starting value, or controlled, showing whatever you pass as `checked`. It can also show its own clickable text `label`.
 
-When used inside a [`Fieldset`](/components/fieldset), clicking the fieldset label also toggles the checkbox.
+When used inside a [`Fieldset`](/components/form/fieldset), clicking the fieldset label also toggles the checkbox.
 
 ## Import
 
@@ -208,6 +208,39 @@ The appearance of each state can be configured independently.
 
 The selected intent controls the border and icon colours for each state.
 
+The `intent` prop is separate: it styles the box itself and sets its fill colour, whether the checkbox is checked or not.
+
+```tsx
+<Checkbox
+    intent="secondary"
+    intent-checked="success"
+    intent-unchecked="danger"
+/>
+```
+
+All three intents read their colours from `theme.components.checkbox.intents`, layered over `theme.colors.intents`.
+
+## Disabled
+
+Set `disabled` to stop the checkbox from being toggled.
+
+```tsx
+<Checkbox defaultChecked disabled label="Locked option" />
+```
+
+A disabled checkbox:
+
+* doesn't toggle when the box, its `label`, or a paired `Fieldset.Label` is clicked, so `onChange` never fires
+* sets `Active` to `false` on the box's `ImageButton`
+* resolves its fill, border, and icon colours from the `disabled` state of `theme.components.checkbox.intents` instead of `default` (see [Theme values](#theme-values))
+* fades out by `theme.components.checkbox.disabledTransparency` (`0.5` by default)
+
+The fade applies to the box fill, its background image, the border, the icon and the label text. Each part blends toward fully transparent rather than jumping to a fixed value: a part with transparency `t` becomes `1 - (1 - t) * (1 - disabledTransparency)`. With the default of `0.5`, an opaque part ends up at `0.5` transparency, and a part that is already fully transparent (such as a fill set to `1` under a background image) stays invisible.
+
+The fade works with every theme, including custom themes that don't define `disabled` colours in `checkbox.intents`. If a theme does define them, those colours are used and faded the same way.
+
+A checkbox inside a [`Fieldset`](/components/form/fieldset#disabled-state) with `disabled` set is disabled the same way, even if its own `disabled` is `false`. When `disabled` is unset or `false`, the checkbox looks and behaves as before.
+
 ## Complete example
 
 ```tsx
@@ -246,6 +279,7 @@ The selected intent controls the border and icon colours for each state.
 | `icon-unchecked`   | `IconName`                 | `undefined` | Icon displayed while unchecked.                        |
 | `intent-checked`   | `Intent`                   | `"success"` | Intent used for the checked border and icon colours.   |
 | `intent-unchecked` | `Intent`                   | `"primary"` | Intent used for the unchecked border and icon colours. |
+| `disabled`         | `boolean`                  | `false`     | Blocks toggling (box, `label`, and `Fieldset.Label`), uses the `disabled` intent state and fades the checkbox by `disabledTransparency`. A disabled `Fieldset` has the same effect. |
 
 ### Shared props
 
@@ -253,9 +287,9 @@ The checkbox also supports props inherited from the following interfaces.
 
 | Interface                | Purpose                                        |
 | ------------------------ | ---------------------------------------------- |
-| `IntentElementProps`     | Configures the checkbox's base background intent, independent of `intent-checked`/`intent-unchecked`. |
+| `IntentElementProps`     | `intent` picks the box's fill colour from `checkbox.intents`, independent of `intent-checked`/`intent-unchecked`. |
 | `PaddingProps`           | Configures individual padding values.          |
-| `BackgroundElementProps` | Configures background colour and transparency. |
+| `BackgroundElementProps` | `BackgroundTransparency` overrides the fill transparency. The fill colour comes from `intent`. |
 | `SpacedElementProps`     | Configures theme-based internal spacing.       |
 | `ScalableElementProps`   | Configures the icon scale.                     |
 
@@ -263,7 +297,7 @@ The checkbox also supports props inherited from the following interfaces.
 
 * The checkbox is unchecked by default.
 * With `checked` set, the checkbox is controlled: it shows `checked`, and a click calls `onChange(!checked)` without changing anything internally. Without `checked`, it starts at `defaultChecked` and flips its own state on each click before calling `onChange`.
-* Clicking the box, its `label`, or a paired `Fieldset.Label` toggles the checkbox.
+* Clicking the box, its `label`, or a paired `Fieldset.Label` toggles the checkbox, unless it is disabled.
 * `onChange` only fires in response to a user toggle. It never fires on mount, and never fires when a controlled `checked` prop changes.
 * Without `label`, the checkbox renders a single `ImageButton` named by `name`. With `label`, the root becomes a transparent, content-sized `Frame` named by `name`, holding the box (renamed `"CheckboxBox"`) and a `"CheckboxLabel"` button with the text. The label button is not gamepad-selectable, so gamepad selection stays on the box.
 * Setting or clearing `label` after mount remounts the box.
@@ -280,9 +314,12 @@ The checkbox uses values from `theme.components.checkbox` for:
 
 * Corner radius
 * Border thickness and transparency
-* Border and icon colours, based on the checked/unchecked intent
+* Fill colour, from `intents`, based on the `intent` prop's `default` state, or `disabled` while disabled (independent of checked state)
+* Fill transparency, from `backgroundTransparency` (see below)
+* Border and icon colours, from `intents`, based on the `intent-checked`/`intent-unchecked` intent for the current state (`default`, or `disabled` while disabled)
 * Default spacing/padding
 * Background image
+* How far a disabled checkbox fades, from `disabledTransparency` (see below)
 * The optional `label` styling:
   * `label.typography` — merged over the theme typography for the checkbox's `scale`
   * `label.textColor` — the label text colour; unset uses `Text`'s default text colour
@@ -303,4 +340,54 @@ const theme = createTheme({
 });
 ```
 
-The solid background colour (based on the `intent` prop's `default` state) and background transparency fall back to the values from `theme.components.button`.
+### Disabled transparency
+
+`theme.components.checkbox.disabledTransparency` (optional, `0` to `1`) sets how far a disabled checkbox fades. It is new in 2.6.0. `DefaultTheme`, `DarkTheme` and `SandstoneTheme` set it to `0.5`, matching `switch.disabledTransparency`. `WoodenTheme` doesn't set it and inherits `0.5` from the default theme. When it is unset, `0.5` is used. Set it to `0` to turn the fade off.
+
+```tsx
+const theme = createTheme({
+    components: {
+        checkbox: {
+            disabledTransparency: 0.7,
+        },
+    },
+});
+```
+
+### Fill transparency
+
+The fill transparency comes from the first of these that is set:
+
+1. The `BackgroundTransparency` prop.
+2. `theme.components.checkbox.backgroundTransparency`.
+3. `theme.components.button.backgroundTransparency`.
+
+`checkbox.backgroundTransparency` is optional and new in 2.6.0. Themes that don't set it keep using the button's transparency, as before. Of the built-in themes, only `WoodenTheme` sets it (`0`), so its checkbox now draws a solid wood-coloured fill under its background image, with a dark brown border, whether checked or not.
+
+```tsx
+const theme = createTheme({
+    components: {
+        checkbox: {
+            backgroundTransparency: 0.2,
+        },
+    },
+});
+```
+
+`theme.components.checkbox.borderColor` is still part of the theme template but is not read. The border colour always comes from the checked/unchecked intent in `checkbox.intents`. Set the border colour there instead:
+
+```tsx
+const theme = createTheme({
+    components: {
+        checkbox: {
+            intents: {
+                primary: {
+                    default: {
+                        borderColor: Color3.fromHex("#3D2712"),
+                    },
+                },
+            },
+        },
+    },
+});
+```

@@ -162,6 +162,8 @@ local function TooltipPopup(props)
 	local pointerSize = if pointer ~= nil then theme.components.tooltip.pointerSize else 0
 	local intent = ColorHelper:getIntentColors(theme, props.intent, "default", theme.components.tooltip.intents)
 	local padding = SpacingHelper:ResolveNumberPadding(SpacingHelper:GetPadding(theme, props.spacing, theme.components.tooltip.spacing))
+	local sizeConstraint = SizeHelper:GetSizeConstraint(props)
+	local textMaxWidth = if sizeConstraint ~= nil and sizeConstraint.MaxSize.X ~= math.huge then math.max(sizeConstraint.MaxSize.X - padding.left - padding.right, 0) else nil
 	local _attributes = {}
 	local _condition_2 = props.name
 	if _condition_2 == nil then
@@ -210,10 +212,15 @@ local function TooltipPopup(props)
 	local _exp_2 = React.createElement(Corners, {
 		radius = theme.components.button.cornerRadius,
 	})
+	local _exp_3 = sizeConstraint ~= nil and (React.createElement("uisizeconstraint", {
+		key = "SizeConstraint",
+		MinSize = sizeConstraint.MinSize,
+		MaxSize = sizeConstraint.MaxSize,
+	}))
 	local _attributes_2 = table.clone(props)
 	setmetatable(_attributes_2, nil)
 	_attributes_2.resolvedPadding = padding
-	local _exp_3 = React.createElement(Padding, _attributes_2)
+	local _exp_4 = React.createElement(Padding, _attributes_2)
 	local _attributes_3 = {
 		key = "Stroke",
 	}
@@ -224,7 +231,7 @@ local function TooltipPopup(props)
 	_attributes_3.Thickness = _condition_3
 	_attributes_3.BorderStrokePosition = Enum.BorderStrokePosition.Inner
 	_attributes_3.Color = props["border-color"] or intent.borderColor
-	local _exp_4 = React.createElement("uistroke", _attributes_3)
+	local _exp_5 = React.createElement("uistroke", _attributes_3)
 	local _content = props.content
 	return React.createElement("canvasgroup", _attributes, React.createElement("frame", {
 		key = "ShadowPadding",
@@ -235,17 +242,18 @@ local function TooltipPopup(props)
 	}, _exp, React.createElement("frame", {
 		key = "Content",
 		ref = contentRef,
-		Size = UDim2.fromOffset(0, 0),
-		AutomaticSize = Enum.AutomaticSize.XY,
+		Size = SizeHelper:GetSize(props, UDim2.fromOffset(0, 0)),
+		AutomaticSize = SizeHelper:GetAutoSize(props),
 		BackgroundColor3 = intent.backgroundColor,
 		BackgroundTransparency = intent.backgroundTransparency,
 		BorderSizePixel = 0,
-	}, _exp_1, _exp_2, _exp_3, _exp_4, React.createElement(TooltipLayerContext.Provider, {
+	}, _exp_1, _exp_2, _exp_3, _exp_4, _exp_5, React.createElement(TooltipLayerContext.Provider, {
 		value = props.layer,
 	}, if type(_content) == "string" then React.createElement(Text, {
 		name = "TooltipText",
 		text = props.content,
 		TextColor3 = intent.textColor,
+		maxWidth = textMaxWidth,
 	}) else props.content))), pointer ~= nil and React.createElement("frame", {
 		key = "Pointer",
 		Size = UDim2.fromOffset(pointerSize, pointerSize),

@@ -50,7 +50,7 @@
   - A preview is portalled into the nearest `OverlayProvider`'s overlay frame, positioned in overlay-local coordinates, sized to the original's captured size, anchored at `(0, 0)`, `Visible`, with `ZIndex = 100001`. Without `renderOverlay` it is a second clone of `children`. Without an `OverlayProvider` there is no preview (no crash).
   - Everything in the preview is inert: `Draggable.Handle`s start nothing, `Droppable`s and nested `Draggable`s don't register, and `Tooltip`s never open.
   - Tooltips inside the original (hidden) child are closed for the duration of the drag.
-- The `ref` passed to `Draggable` itself is not attached to any instance (known limitation, tracked in ISSUES.md).
+- The `ref` passed to `Draggable` resolves to the rendered `children` instance (the original, not the preview or placeholder), since `Draggable` has no root frame of its own. It is typed `Frame`, but holds whatever `GuiObject` the child renders. The child element's own `ref`, if it had one, is replaced by `Draggable`'s, as before.
 
 ## Theme
 
@@ -60,7 +60,7 @@ Draggable-specific theme values live under `theme.components.draggable.placehold
 - `borderColor` and `borderThickness` style an inner (`Enum.BorderStrokePosition.Inner`) stroke around the placeholder.
 - `cornerRadius` rounds the placeholder's corners via the shared `Corners` decorator.
 
-The call site passes `BackgroundTransparency={0.3}`, but `Placeholder` spreads its props before applying the theme's `backgroundTransparency`, so the theme value is what renders and the `0.3` is dead (see ISSUES.md).
+The placeholder's transparency is always the theme's `backgroundTransparency`; there is no per-instance override.
 
 There is no configurable animation: the preview follows the pointer directly.
 
@@ -80,6 +80,8 @@ The story should demonstrate:
 
 ## Implementation notes
 
+- The original child gets the callback ref `setRoot`, which sets `rootRef` and hands the same instance to the forwarded ref through `ElementHelper.assignRef` (null-safe for the Loom preview). Keep `rootRef` as the internal source: the registration effect and drag handlers read it, not the consumer's ref. `setRoot` is memoised on the forwarded ref, so an inline callback ref from the consumer just re-attaches each render.
+- `Placeholder` spreads the call-site props before its themed `BackgroundTransparency`/`BackgroundColor3`, so passing either at the call site has no effect. The dead `BackgroundTransparency={0.3}` was removed in 2.6.0 with no visual change; don't add a call-site value expecting it to apply.
 - `Draggable.Handle` injects its handler through `ElementHelper.cloneWithEvents`. `@rbxts/react` only translates `Event={{...}}` into `React.Event.*` keys inside its own `createElement`; `React.cloneElement` skips that, so a raw `Event` table on a native child becomes `instance.Event = {...}`, which throws and unmounts the whole root. Native children get `React.Event.InputBegan` keys (and the child's existing handler is read from that key, since `props.Event` is always `undefined` there); component children get a merged `Event` table.
 - Droppables are looked up from `GlobalRegistry`, not the context registry, so targets in another React root or outside any `RegistryProvider` are found. Registration also goes into the context registry so `registry.get(instance, DroppableRegistryKey)` keeps working for consumers and tests.
 - `findDroppable` picks the winner with a linear scan over `GuiHelper.isRenderedAbove` instead of sorting, because Luau's `table.sort` isn't stable and the old descending-`ZIndex` sort kept the *last* match (the lowest `ZIndex`). It also called `drop` on every overlapping match on every move, which is why `onDrop` used to fire while hovering.

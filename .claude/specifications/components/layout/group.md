@@ -1,6 +1,6 @@
 # Group
 
-`Group` lets multiple sibling elements measure their own natural size and agree on a single shared dimension so they can render at a uniform size (for example, matching widths). It is plumbing consumed by other components — [`Container`](./container.md)'s `group` prop, and `Button` (Input category)'s `group` prop — rather than something an end user renders directly for its own sake. It follows the shared conventions in [Components](../index.md).
+`Group` lets multiple sibling elements measure their own natural size and agree on a single shared dimension so they can render at a uniform size (for example, matching widths). It is plumbing consumed by other components — [`Container`](./container.md)'s `group` prop (and [`FlexItem`](./flexitem.md)'s), `Button` (Input category)'s `group` prop, and `Slider`'s `group` prop (which only reads the shared width and reports nothing) — rather than something an end user renders directly for its own sake. It follows the shared conventions in [Components](../index.md).
 
 ## Public API
 

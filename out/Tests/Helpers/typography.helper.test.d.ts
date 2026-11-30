@@ -5,5 +5,11 @@ declare class TypographyFontFace {
     overridesBakedWeight(): void;
     defaultWeightAndStyle(): void;
     unknownFallsBack(): void;
+    fontCallerWeight(): void;
+    fontOwnWeight(): void;
+    enumUnchanged(): void;
+    componentFontClears(): void;
+    componentFaceKept(): void;
+    componentWeightKeepsFace(): void;
 }
 export = TypographyFontFace;

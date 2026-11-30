@@ -17,6 +17,9 @@ function Menu(props: MenuProps = {}) {
                 }} />
             <MenuComponent.Item title="Create Character and Start" icon="user-plus" />
             <MenuComponent.Item title="Load Game " icon="database" />
+            <MenuComponent.Item title="Continue" icon="play" fontWeight={Enum.FontWeight.Bold} />
+            <MenuComponent.Item title="Multiplayer" icon="users" disabled />
+            <MenuComponent.Item title="Delete Save" icon="trash" intent="danger" />
             <MenuComponent.Item title="Quit" icon="sign-out" />
         </MenuComponent>
     </Box>

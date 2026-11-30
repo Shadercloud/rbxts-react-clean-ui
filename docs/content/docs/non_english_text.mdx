@@ -56,7 +56,7 @@ Both reject accented and non-Latin letters. For names or other free text in any 
 
 ## Changing font per language
 
-The theme's `typography.<variant>.font` values (`display`, `title`, `heading`, `body`, `label`, and `caption`) set the font of every `Text` and `Input`. Passing a new theme object to the provider re-renders them with the new fonts.
+The theme's typography styles (`display`, `title`, `heading`, `body`, `label`, and `caption`) set the font of every `Text` and `Input`. `typography.font` sets all six at once. Passing a new theme object to the provider re-renders them with the new fonts.
 
 ```tsx
 import React from "@rbxts/react";
@@ -73,12 +73,7 @@ function themeForLocale(locale: string) {
 
     return extendTheme(DefaultTheme, {
         typography: {
-            display: { font },
-            title: { font },
-            heading: { font },
-            body: { font },
-            label: { font },
-            caption: { font },
+            font,
         },
     });
 }
@@ -92,7 +87,7 @@ export function App(props: { locale: string; children?: React.ReactNode }) {
 
 * Memoise the theme, as above, or build it outside render. A new theme object on every render re-renders every themed component.
 * The fonts in the example are placeholders. Choose fonts that cover the languages your game ships, and check glyph coverage in Studio.
-* Theme fonts are `Enum.Font` values only. A `Font` object, such as one from `Font.fromId`, isn't accepted by the theme today.
+* `typography.font` and a style's `fontFace` also accept a `Font` object, such as one from `Font.fromId`, for families that aren't in `Enum.Font`. See [Fonts](/theme/customize#fonts) for how they combine.
 * A component whose own theme typography sets `font` (`theme.components.<name>.typography`) keeps that font. Of the built-in themes, only `WoodenTheme` does this, for `badge`.
 * A single `Text` can use a different font with its [`typography`](/components/typography/text#custom-typography) prop.
 

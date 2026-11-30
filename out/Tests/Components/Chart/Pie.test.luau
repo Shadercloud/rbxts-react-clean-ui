@@ -10,13 +10,16 @@ local Tag = _lunit.Tag
 local DisplayName = _lunit.DisplayName
 local _binding = Decorators
 local Skip = _binding.Skip
+local Each = _binding.Each
 local Pie = TS.import(script, script.Parent.Parent.Parent.Parent, "Components", "Chart", "Pie").Pie
 local _layout = TS.import(script, script.Parent.Parent.Parent, "Helpers", "layout")
 local STUDIO_SKIP_MESSAGE = _layout.STUDIO_SKIP_MESSAGE
 local assertContained = _layout.assertContained
 local assertNonZeroSize = _layout.assertNonZeroSize
 local findDescendant = _layout.findDescendant
+local settleFrames = _layout.settleFrames
 local waitForGuiObject = _layout.waitForGuiObject
+local waitForLayout = _layout.waitForLayout
 local withMounted = _layout.withMounted
 local VALUES = { {
 	value = 25,
@@ -39,6 +42,43 @@ local function getWedges(hitArea)
 end
 local function waitForHitArea(host)
 	return waitForGuiObject(host, "HitArea")
+end
+local function waitForWedges(host, count)
+	local hitArea = waitForHitArea(host)
+	waitForLayout(function()
+		return if #getWedges(hitArea) == count then true else nil
+	end, `Timed out waiting for {count} SegmentWedge frames`)
+	return hitArea
+end
+local function labelCount(pie)
+	local count = 0
+	for _, descendant in pie:GetDescendants() do
+		if string.sub(descendant.Name, 1, 9) == "PieLabel-" then
+			count += 1
+		end
+	end
+	return count
+end
+local function hiddenPie(variant)
+	if variant == "lowercase" then
+		return React.createElement(Pie, {
+			values = VALUES,
+			["label-hidden"] = true,
+		})
+	end
+	return React.createElement(Pie, {
+		values = VALUES,
+		["Label-hidden"] = true,
+	})
+end
+local function emptyValues(variant)
+	return if variant == "empty" then {} else { {
+		value = 0,
+		label = "Zero",
+	}, {
+		value = 0,
+		label = "Nil",
+	} }
 end
 local PieMountValidation
 do
@@ -99,6 +139,56 @@ do
 				Assert:equal(text.Text, VALUES[index + 1].label, `Expected PieLabel-{index} to show "{VALUES[index + 1].label}"`)
 				assertContained(label, pie, `pie label {index}`)
 			end
+		end)
+	end
+	function PieMountValidation:labelsHidden(variant)
+		withMounted(300, 300, hiddenPie(variant), function(mounted)
+			local pie = waitForGuiObject(mounted.host, "Pie")
+			waitForWedges(pie, #VALUES)
+			settleFrames(2)
+			Assert:equal(labelCount(pie), 0, `{variant}: expected no PieLabel-N frames`)
+		end)
+	end
+	function PieMountValidation:lowercaseWins()
+		withMounted(300, 300, React.createElement(Pie, {
+			values = VALUES,
+			["label-hidden"] = false,
+			["Label-hidden"] = true,
+		}), function(mounted)
+			local pie = waitForGuiObject(mounted.host, "Pie")
+			for index = 0, #VALUES - 1 do
+				waitForGuiObject(pie, `PieLabel-{index}`)
+			end
+		end)
+	end
+	function PieMountValidation:zeroTotalEmpty(variant)
+		withMounted(300, 300, React.createElement(Pie, {
+			values = emptyValues(variant),
+		}), function(mounted)
+			local pie = waitForGuiObject(mounted.host, "Pie")
+			local hitArea = waitForHitArea(pie)
+			settleFrames(2)
+			Assert:equal(#getWedges(hitArea), 0, `{variant}: expected no SegmentWedge`)
+			Assert:equal(labelCount(pie), 0, `{variant}: expected no PieLabel-N`)
+			Assert:notUndefined(mounted.host:FindFirstChild("Pie", true), `{variant}: expected the Pie to stay mounted`)
+		end)
+	end
+	function PieMountValidation:exportedTypes()
+		local label = {
+			text = "Typed",
+		}
+		local values = { {
+			value = 1,
+			label = label,
+		} }
+		local props = {
+			values = values,
+		}
+		local _attributes = table.clone(props)
+		setmetatable(_attributes, nil)
+		withMounted(300, 300, React.createElement(Pie, _attributes), function(mounted)
+			local pieLabel = waitForGuiObject(mounted.host, "PieLabel-0")
+			Assert:equal(findDescendant(pieLabel, "PieLabelText").Text, "Typed")
 		end)
 	end
 	local _decorator = Skip(not Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
@@ -180,6 +270,100 @@ do
 	})
 	if _descriptor_11 then
 		PieMountValidation.labelPerValue = _descriptor_11.value
+	end
+	local _decorator_8 = Skip(not Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	local _decorator_9 = Each({ { "lowercase" }, { "legacy" } })
+	local _decorator_10 = DisplayName("label-hidden, and the deprecated Label-hidden, render the slices with no PieLabel frames")
+	local _descriptor_12 = Test(PieMountValidation, "labelsHidden", {
+		value = PieMountValidation.labelsHidden,
+	})
+	if _descriptor_12 then
+		PieMountValidation.labelsHidden = _descriptor_12.value
+	end
+	local _descriptor_13 = _decorator_10(PieMountValidation, "labelsHidden", {
+		value = PieMountValidation.labelsHidden,
+	})
+	if _descriptor_13 then
+		PieMountValidation.labelsHidden = _descriptor_13.value
+	end
+	local _descriptor_14 = _decorator_9(PieMountValidation, "labelsHidden", {
+		value = PieMountValidation.labelsHidden,
+	})
+	if _descriptor_14 then
+		PieMountValidation.labelsHidden = _descriptor_14.value
+	end
+	local _descriptor_15 = _decorator_8(PieMountValidation, "labelsHidden", {
+		value = PieMountValidation.labelsHidden,
+	})
+	if _descriptor_15 then
+		PieMountValidation.labelsHidden = _descriptor_15.value
+	end
+	local _decorator_11 = Skip(not Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	local _decorator_12 = DisplayName("label-hidden={false} wins over Label-hidden, so every label is shown")
+	local _descriptor_16 = Test(PieMountValidation, "lowercaseWins", {
+		value = PieMountValidation.lowercaseWins,
+	})
+	if _descriptor_16 then
+		PieMountValidation.lowercaseWins = _descriptor_16.value
+	end
+	local _descriptor_17 = _decorator_12(PieMountValidation, "lowercaseWins", {
+		value = PieMountValidation.lowercaseWins,
+	})
+	if _descriptor_17 then
+		PieMountValidation.lowercaseWins = _descriptor_17.value
+	end
+	local _descriptor_18 = _decorator_11(PieMountValidation, "lowercaseWins", {
+		value = PieMountValidation.lowercaseWins,
+	})
+	if _descriptor_18 then
+		PieMountValidation.lowercaseWins = _descriptor_18.value
+	end
+	local _decorator_13 = Skip(not Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	local _decorator_14 = Each({ { "empty" }, { "zero" } })
+	local _decorator_15 = DisplayName("Empty or all-zero values mount an empty Pie with no slices or labels and no error")
+	local _descriptor_19 = Test(PieMountValidation, "zeroTotalEmpty", {
+		value = PieMountValidation.zeroTotalEmpty,
+	})
+	if _descriptor_19 then
+		PieMountValidation.zeroTotalEmpty = _descriptor_19.value
+	end
+	local _descriptor_20 = _decorator_15(PieMountValidation, "zeroTotalEmpty", {
+		value = PieMountValidation.zeroTotalEmpty,
+	})
+	if _descriptor_20 then
+		PieMountValidation.zeroTotalEmpty = _descriptor_20.value
+	end
+	local _descriptor_21 = _decorator_14(PieMountValidation, "zeroTotalEmpty", {
+		value = PieMountValidation.zeroTotalEmpty,
+	})
+	if _descriptor_21 then
+		PieMountValidation.zeroTotalEmpty = _descriptor_21.value
+	end
+	local _descriptor_22 = _decorator_13(PieMountValidation, "zeroTotalEmpty", {
+		value = PieMountValidation.zeroTotalEmpty,
+	})
+	if _descriptor_22 then
+		PieMountValidation.zeroTotalEmpty = _descriptor_22.value
+	end
+	local _decorator_16 = Skip(not Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	local _decorator_17 = DisplayName("Props typed with the exported PieProps, PieValue and PieLabel render a labelled slice")
+	local _descriptor_23 = Test(PieMountValidation, "exportedTypes", {
+		value = PieMountValidation.exportedTypes,
+	})
+	if _descriptor_23 then
+		PieMountValidation.exportedTypes = _descriptor_23.value
+	end
+	local _descriptor_24 = _decorator_17(PieMountValidation, "exportedTypes", {
+		value = PieMountValidation.exportedTypes,
+	})
+	if _descriptor_24 then
+		PieMountValidation.exportedTypes = _descriptor_24.value
+	end
+	local _descriptor_25 = _decorator_16(PieMountValidation, "exportedTypes", {
+		value = PieMountValidation.exportedTypes,
+	})
+	if _descriptor_25 then
+		PieMountValidation.exportedTypes = _descriptor_25.value
 	end
 	PieMountValidation = Tag("Studio")(PieMountValidation) or PieMountValidation
 end

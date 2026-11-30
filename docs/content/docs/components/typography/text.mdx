@@ -345,7 +345,7 @@ All other compatible native `TextLabel` properties, such as `AnchorPoint`, `Visi
 
 `Text` reads from the active theme for:
 
-* `theme.typography.<variant>` — the `font`, `size`, `weight`, `lineHeight`, `letterSpacing`, and `outline` for each of `display`, `title`, `heading`, `body`, `label`, and `caption`. A style's `outline` is drawn unless the `outline` prop is `false`. No built-in theme sets `outline`.
+* `theme.typography.<variant>` — the `font` (or a `fontFace`, which takes precedence; see [Fonts](/theme/customize#fonts)), `size`, `weight`, `lineHeight`, `letterSpacing`, and `outline` for each of `display`, `title`, `heading`, `body`, `label`, and `caption`. A style's `outline` is drawn unless the `outline` prop is `false`. No built-in theme sets `outline`.
 * `theme.colors.intents.primary.default.textColor` — the default text color when `TextColor3` is not provided.
 
 These values can be changed by providing a custom Clean UI theme.

@@ -19,6 +19,7 @@ local STUDIO_SKIP_MESSAGE = _layout.STUDIO_SKIP_MESSAGE
 local assertAllDescendantsContained = _layout.assertAllDescendantsContained
 local assertSizeApprox = _layout.assertSizeApprox
 local findDescendant = _layout.findDescendant
+local settleFrames = _layout.settleFrames
 local waitForGuiObject = _layout.waitForGuiObject
 local waitForLayout = _layout.waitForLayout
 local withMounted = _layout.withMounted
@@ -26,6 +27,7 @@ local DEFAULT_COLOR = Color3.fromRGB(10, 20, 30)
 local FOCUS_COLOR = Color3.fromRGB(200, 40, 40)
 local BORDER_COLOR = Color3.fromRGB(40, 120, 220)
 local HOVER_BORDER = Color3.fromRGB(240, 200, 40)
+local HOVER_COLOR = Color3.fromRGB(90, 160, 60)
 local DEFAULT_PROPS = {
 	Size = UDim2.fromOffset(120, 40),
 	BackgroundColor3 = DEFAULT_COLOR,
@@ -50,6 +52,40 @@ local function SelectionProbe()
 		BackgroundTransparency = 1,
 		Size = UDim2.fromOffset(10, 10),
 	})
+end
+local function HoverProbe()
+	local context = React.useContext(HoverButtonContext)
+	local _attributes = {}
+	local _result = context
+	if _result ~= nil then
+		_result = _result.hover
+	end
+	_attributes.key = if _result then "ProbeHover" else "ProbeIdle"
+	_attributes.BackgroundTransparency = 1
+	_attributes.Size = UDim2.fromOffset(10, 10)
+	return React.createElement("frame", _attributes)
+end
+local function hoverable(disableHover, log)
+	local _attributes = {}
+	local _object = table.clone(DEFAULT_PROPS)
+	setmetatable(_object, nil)
+	_object.Event = {
+		MouseEnter = function()
+			table.insert(log, "enter")
+			return #log
+		end,
+	}
+	_attributes.default = _object
+	_attributes.hover = {
+		BackgroundColor3 = HOVER_COLOR,
+	}
+	_attributes.disableHover = disableHover
+	return React.createElement(HoverButton, _attributes, React.createElement(HoverProbe))
+end
+local function waitForColor(button, color, message)
+	waitForLayout(function()
+		return if button.BackgroundColor3 == color then true else nil
+	end, message)
 end
 local HoverButtonMountValidation
 do
@@ -213,6 +249,35 @@ do
 			waitForLayout(function()
 				return if button:FindFirstChildWhichIsA("UIStroke") == nil then true else nil
 			end, "Timed out waiting for the focus-only stroke to be removed after isSelected was cleared")
+		end)
+	end
+	function HoverButtonMountValidation:disableHoverClears()
+		local log = {}
+		withMounted(400, 200, hoverable(nil, log), function(mounted)
+			local button = waitForHoverButton(mounted.host)
+			fireHostEvent(mounted, button, "MouseEnter", 0, 0)
+			waitForColor(button, HOVER_COLOR, "Timed out waiting for the hover colour before disableHover")
+			findDescendant(button, "ProbeHover")
+			mounted.update(hoverable(true, log))
+			waitForColor(button, DEFAULT_COLOR, "Timed out waiting for disableHover to drop the hover colour")
+			waitForLayout(function()
+				return button:FindFirstChild("ProbeIdle")
+			end, "Timed out waiting for the context to report hover=false")
+		end)
+	end
+	function HoverButtonMountValidation:disableHoverIgnoresEnter()
+		local log = {}
+		withMounted(400, 200, hoverable(true, log), function(mounted)
+			local button = waitForHoverButton(mounted.host)
+			fireHostEvent(mounted, button, "MouseEnter", 0, 0)
+			settleFrames(3)
+			Assert:deepEqual(log, { "enter" }, "Expected the caller MouseEnter to run while hover is disabled")
+			Assert:equal(button.BackgroundColor3, DEFAULT_COLOR, "Expected no hover colour while disabled")
+			mounted.update(hoverable(false, log))
+			settleFrames(3)
+			Assert:equal(button.BackgroundColor3, DEFAULT_COLOR, "Expected no stale hover after re-enabling")
+			fireHostEvent(mounted, button, "MouseEnter", 0, 0)
+			waitForColor(button, HOVER_COLOR, "Timed out waiting for a fresh MouseEnter to show the hover colour")
 		end)
 	end
 	local _decorator = Skip(not Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
@@ -394,6 +459,46 @@ do
 	})
 	if _descriptor_26 then
 		HoverButtonMountValidation.focusAddsBorder = _descriptor_26.value
+	end
+	local _decorator_18 = Skip(not Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	local _decorator_19 = DisplayName("Setting disableHover drops an active hover, and the context reports hover=false again")
+	local _descriptor_27 = Test(HoverButtonMountValidation, "disableHoverClears", {
+		value = HoverButtonMountValidation.disableHoverClears,
+	})
+	if _descriptor_27 then
+		HoverButtonMountValidation.disableHoverClears = _descriptor_27.value
+	end
+	local _descriptor_28 = _decorator_19(HoverButtonMountValidation, "disableHoverClears", {
+		value = HoverButtonMountValidation.disableHoverClears,
+	})
+	if _descriptor_28 then
+		HoverButtonMountValidation.disableHoverClears = _descriptor_28.value
+	end
+	local _descriptor_29 = _decorator_18(HoverButtonMountValidation, "disableHoverClears", {
+		value = HoverButtonMountValidation.disableHoverClears,
+	})
+	if _descriptor_29 then
+		HoverButtonMountValidation.disableHoverClears = _descriptor_29.value
+	end
+	local _decorator_20 = Skip(not Runtime.isRoblox(), STUDIO_SKIP_MESSAGE)
+	local _decorator_21 = DisplayName("With disableHover a MouseEnter still runs the caller handler but never shows hover, even after re-enabling")
+	local _descriptor_30 = Test(HoverButtonMountValidation, "disableHoverIgnoresEnter", {
+		value = HoverButtonMountValidation.disableHoverIgnoresEnter,
+	})
+	if _descriptor_30 then
+		HoverButtonMountValidation.disableHoverIgnoresEnter = _descriptor_30.value
+	end
+	local _descriptor_31 = _decorator_21(HoverButtonMountValidation, "disableHoverIgnoresEnter", {
+		value = HoverButtonMountValidation.disableHoverIgnoresEnter,
+	})
+	if _descriptor_31 then
+		HoverButtonMountValidation.disableHoverIgnoresEnter = _descriptor_31.value
+	end
+	local _descriptor_32 = _decorator_20(HoverButtonMountValidation, "disableHoverIgnoresEnter", {
+		value = HoverButtonMountValidation.disableHoverIgnoresEnter,
+	})
+	if _descriptor_32 then
+		HoverButtonMountValidation.disableHoverIgnoresEnter = _descriptor_32.value
 	end
 	HoverButtonMountValidation = Tag("Studio")(HoverButtonMountValidation) or HoverButtonMountValidation
 end

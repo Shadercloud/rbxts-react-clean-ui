@@ -25,6 +25,7 @@ function lerpUDim(from: UDim, to: UDim, alpha: number): UDim {
 export function Switch(props: SwitchProps) {
     const theme = React.useContext(CleanThemeContext);
     const fieldset = React.useContext(FieldsetContext);
+    const disabled = props.disabled === true || fieldset?.disabled === true;
     const switchTheme = theme.components.switch;
 
     const controlled = props.checked !== undefined;
@@ -32,7 +33,7 @@ export function Switch(props: SwitchProps) {
     const checked = controlled ? props.checked === true : internalChecked;
 
     const requestChange = (value: boolean) => {
-        if (props.disabled) {
+        if (disabled) {
             return;
         }
 
@@ -76,7 +77,7 @@ export function Switch(props: SwitchProps) {
     const onColors = ColorHelper.getIntentColors(
         theme,
         props.intent,
-        props.disabled ? "disabled" : "default",
+        disabled ? "disabled" : "default",
         switchTheme.track.intents,
     );
 
@@ -104,8 +105,8 @@ export function Switch(props: SwitchProps) {
     return (
         <imagebutton
             key={props.name ?? "Switch"}
-            Active={!props.disabled}
-            Selectable={!props.disabled}
+            Active={!disabled}
+            Selectable={!disabled}
             AutoButtonColor={false}
             Size={new UDim2(trackWidth, trackHeight)}
             ZIndex={props.ZIndex}
@@ -113,7 +114,7 @@ export function Switch(props: SwitchProps) {
             BorderSizePixel={0}
             BackgroundColor3={trackBackgroundColor}
             BackgroundTransparency={
-                props.disabled
+                disabled
                     ? switchTheme.disabledTransparency
                     : props.BackgroundTransparency ?? switchTheme.track.backgroundTransparency
             }
@@ -138,7 +139,7 @@ export function Switch(props: SwitchProps) {
                 Size={new UDim2(thumbDiameter, thumbDiameter)}
                 BackgroundColor3={switchTheme.thumb.backgroundColor}
                 BackgroundTransparency={
-                    props.disabled
+                    disabled
                         ? switchTheme.disabledTransparency
                         : switchTheme.thumb.backgroundTransparency
                 }
