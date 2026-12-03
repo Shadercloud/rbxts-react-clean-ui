@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.8.1
+
+### Fixes
+
+- **Input renders in the docs' Loom preview again.** 2.8.0 read `UserInputService.PreferredInput` on every render, and the preview has no `Enum.PreferredInput`, so every Input demo there failed with a render error. Behaviour in Roblox is unchanged.
+
 ## 2.8.0
 
 ### Additions

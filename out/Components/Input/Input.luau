@@ -42,6 +42,10 @@ local resolveClampedText = _Input_validation.resolveClampedText
 local resolveValidatedText = _Input_validation.resolveValidatedText
 local MEASURE_WIDTH = 100000
 local REMEASURE_FRAMES = 3
+local PreferredInput = Enum.PreferredInput
+local isTouchPreferred = function()
+	return PreferredInput ~= nil and UserInputService.PreferredInput == PreferredInput.Touch
+end
 local function Input(props)
 	local theme = React.useContext(CleanThemeContext)
 	local fieldset = React.useContext(FieldsetContext)
@@ -65,7 +69,7 @@ local function Input(props)
 	local value, setValue = useState(props.value)
 	local focused, setFocused = useState(false)
 	local hovered, setHovered = useState(false)
-	local touchPreferred, setTouchPreferred = useState(UserInputService.PreferredInput == Enum.PreferredInput.Touch)
+	local touchPreferred, setTouchPreferred = useState(isTouchPreferred)
 	local lastValidText = useRef(props.value)
 	local focusedRef = useRef(false)
 	local heldText = useRef()
@@ -229,8 +233,11 @@ local function Input(props)
 		end
 	end, { disabled })
 	React.useEffect(function()
+		if PreferredInput == nil then
+			return nil
+		end
 		local update = function()
-			return setTouchPreferred(UserInputService.PreferredInput == Enum.PreferredInput.Touch)
+			return setTouchPreferred(isTouchPreferred())
 		end
 		update()
 		local connection = UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(update)

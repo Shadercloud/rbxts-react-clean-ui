@@ -25,6 +25,10 @@ const MEASURE_WIDTH = 100000;
 
 const REMEASURE_FRAMES = 3;
 
+const PreferredInput = (Enum as unknown as { PreferredInput?: typeof Enum.PreferredInput }).PreferredInput;
+
+const isTouchPreferred = () => PreferredInput !== undefined && UserInputService.PreferredInput === PreferredInput.Touch;
+
 interface InputTextLayout {
     size: number;
     position: number;
@@ -58,7 +62,7 @@ export function Input(props: InputProps) {
     const [value, setValue] = useState(props.value);
     const [focused, setFocused] = useState(false);
     const [hovered, setHovered] = useState(false);
-    const [touchPreferred, setTouchPreferred] = useState(UserInputService.PreferredInput === Enum.PreferredInput.Touch);
+    const [touchPreferred, setTouchPreferred] = useState(isTouchPreferred);
     const lastValidText = useRef(props.value);
     const focusedRef = useRef(false);
     const heldText = useRef<string>();
@@ -249,7 +253,11 @@ export function Input(props: InputProps) {
     }, [disabled]);
 
     React.useEffect(() => {
-        const update = () => setTouchPreferred(UserInputService.PreferredInput === Enum.PreferredInput.Touch);
+        if (PreferredInput === undefined) {
+            return;
+        }
+
+        const update = () => setTouchPreferred(isTouchPreferred());
         update();
         const connection = UserInputService.GetPropertyChangedSignal("PreferredInput").Connect(update);
 
