@@ -2,7 +2,8 @@
 local TS = _G[script]
 local React = TS.import(script, TS.getModule(script, "@rbxts", "react"))
 local GroupContext = TS.import(script, script.Parent.Parent, "Layout").GroupContext
-local CustomInputService = TS.import(script, script.Parent.Parent.Parent, "Helpers").CustomInputService
+local SliderInputContext = TS.import(script, script.Parent, "Slider.drag").SliderInputContext
+local isPointerPress = TS.import(script, script.Parent, "Button.press").isPointerPress
 local CleanThemeContext = TS.import(script, script.Parent.Parent.Parent, "Contexts").CleanThemeContext
 local useDirection = TS.import(script, script.Parent.Parent.Parent, "Contexts", "direction.context").useDirection
 local SizeHelper = TS.import(script, script.Parent.Parent.Parent, "Helpers").SizeHelper
@@ -28,7 +29,19 @@ local Slider = React.forwardRef(function(props, ref)
 	local groupWidth = _result
 	local dir = useDirection(props.mirror)
 	local containerRef = React.useRef()
-	local isDraggingRef = React.useRef(false)
+	local inputService = React.useContext(SliderInputContext)
+	local dragInput = React.useRef()
+	local canDrag = function()
+		local _result_1 = containerRef.current
+		if _result_1 ~= nil then
+			_result_1 = _result_1.Parent
+		end
+		local _result_2 = _result_1
+		if _result_2 ~= nil then
+			_result_2 = _result_2.Interactable
+		end
+		return _result_2 == true
+	end
 	local activeHandleRef = React.useRef()
 	local getInitialValue = function()
 		local _condition = props["min-value"]
@@ -90,7 +103,10 @@ local Slider = React.forwardRef(function(props, ref)
 		end
 		setValue(nextValue)
 	end, {})
-	local getNumberFromInput = React.useCallback(function(input)
+	local getNumberFromInput = React.useCallback(function(input, snap)
+		if snap == nil then
+			snap = true
+		end
 		local container = containerRef.current
 		if not container then
 			return nil
@@ -112,7 +128,7 @@ local Slider = React.forwardRef(function(props, ref)
 		local maxValue = currentProps["max-value"]
 		local nextValue = minValue + percentage * (maxValue - minValue)
 		local step = currentProps.step
-		if step ~= nil and step > 0 then
+		if snap and step ~= nil and step > 0 then
 			nextValue = minValue + math.round((nextValue - minValue) / step) * step
 			local parts = string.split(tostring(step), ".")
 			local decimals = if #parts > 1 then #parts[2] else 0
@@ -151,11 +167,19 @@ local Slider = React.forwardRef(function(props, ref)
 		return rangeValue
 	end, { getNumberFromInput })
 	local beginDragging = React.useCallback(function(handle, input)
-		if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+		if dragInput.current ~= nil or not canDrag() or not isPointerPress(input) then
 			return nil
 		end
+		if handle == nil then
+			local pressed = getNumberFromInput(input, false)
+			if pressed == nil then
+				return nil
+			end
+			local bounds = currentValueRef.current
+			handle = if typeof(bounds) == "Vector2" and math.abs(bounds.Y - pressed) < math.abs(bounds.X - pressed) then 1 else 0
+		end
 		activeHandleRef.current = handle
-		isDraggingRef.current = true
+		dragInput.current = input
 		local nextValue = getValueFromInput(input)
 		setDragging(true)
 		if nextValue ~= nil then
@@ -165,13 +189,20 @@ local Slider = React.forwardRef(function(props, ref)
 				_result_1(nextValue)
 			end
 		end
-	end, { getValueFromInput, updateValue })
+	end, { getNumberFromInput, getValueFromInput, updateValue })
+	local stopDragging = React.useCallback(function()
+		dragInput.current = nil
+		activeHandleRef.current = nil
+		setDragging(false)
+		setHoveredHandle(nil)
+	end, {})
 	React.useEffect(function()
-		local inputChangedListener = CustomInputService.InputChanged:Connect(function(input)
-			if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then
-				return nil
-			end
-			if not isDraggingRef.current then
+		local matchesDrag = function(input, mouseType)
+			local owner = dragInput.current
+			return owner ~= nil and canDrag() and (if owner.UserInputType == Enum.UserInputType.Touch then input == owner else input.UserInputType == mouseType)
+		end
+		local inputChangedListener = inputService.InputChanged:Connect(function(input)
+			if not matchesDrag(input, Enum.UserInputType.MouseMovement) then
 				return nil
 			end
 			local nextValue = getValueFromInput(input)
@@ -184,18 +215,12 @@ local Slider = React.forwardRef(function(props, ref)
 				_result_1(nextValue)
 			end
 		end)
-		local inputEndedListener = CustomInputService.InputEnded:Connect(function(input)
-			if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+		local inputEndedListener = inputService.InputEnded:Connect(function(input)
+			if not matchesDrag(input, Enum.UserInputType.MouseButton1) then
 				return nil
 			end
-			if not isDraggingRef.current then
-				return nil
-			end
-			isDraggingRef.current = false
-			local nextValue = getValueFromInput(input)
-			activeHandleRef.current = nil
-			setDragging(false)
-			setHoveredHandle(nil)
+			local nextValue = if input.UserInputState == Enum.UserInputState.Cancel then nil else getValueFromInput(input)
+			stopDragging()
 			if nextValue ~= nil then
 				updateValue(nextValue)
 				local _result_1 = propsRef.current.onChanged
@@ -205,12 +230,12 @@ local Slider = React.forwardRef(function(props, ref)
 			end
 		end)
 		return function()
-			isDraggingRef.current = false
+			dragInput.current = nil
 			activeHandleRef.current = nil
 			inputChangedListener:Disconnect()
 			inputEndedListener:Disconnect()
 		end
-	end, { getValueFromInput, updateValue })
+	end, { getValueFromInput, inputService, stopDragging, updateValue })
 	local _condition = props["min-value"]
 	if _condition == nil then
 		_condition = 0
@@ -302,7 +327,26 @@ local Slider = React.forwardRef(function(props, ref)
 	_attributes.AutoLocalize = props.AutoLocalize
 	_attributes.RootLocalizationTable = props.RootLocalizationTable
 	_attributes.Style = props.Style
-	_attributes.Change = props.Change
+	local _object_1 = {}
+	local _spread = props.Change
+	if _spread then
+		for _k, _v in _spread do
+			_object_1[_k] = _v
+		end
+	end
+	_object_1.Interactable = function(frame)
+		if not frame.Interactable then
+			stopDragging()
+		end
+		local _result_1 = props.Change
+		if _result_1 ~= nil then
+			_result_1 = _result_1.Interactable
+			if _result_1 ~= nil then
+				_result_1(frame)
+			end
+		end
+	end
+	_attributes.Change = _object_1
 	_attributes.Event = props.Event
 	local _exp = sizeConstraint ~= nil and (React.createElement("uisizeconstraint", {
 		key = "SizeConstraint",
@@ -325,6 +369,28 @@ local Slider = React.forwardRef(function(props, ref)
 		key = "Corners",
 		CornerRadius = SizeHelper:toRadius(rootTheme, theme.bar.cornerRadius),
 	}))
+	local _condition_5 = props.tapToSeek
+	if _condition_5 then
+		local _attributes_1 = {
+			key = "TrackPress",
+		}
+		local _exp_2 = UDim.new(1, 0)
+		local _condition_6 = props.trackPressHeight
+		if _condition_6 == nil then
+			_condition_6 = theme.bar.height
+		end
+		_attributes_1.Size = UDim2.new(_exp_2, SizeHelper:toUDim(_condition_6))
+		_attributes_1.Position = UDim2.fromScale(0.5, 0.5)
+		_attributes_1.AnchorPoint = Vector2.new(0.5, 0.5)
+		_attributes_1.BackgroundTransparency = 1
+		_attributes_1.BorderSizePixel = 0
+		_attributes_1.Event = {
+			InputBegan = function(_, input)
+				return beginDragging(nil, input)
+			end,
+		}
+		_condition_5 = (React.createElement("frame", _attributes_1))
+	end
 	local _attributes_1 = {
 		key = "HandleContainer",
 		ref = containerRef,
@@ -336,8 +402,8 @@ local Slider = React.forwardRef(function(props, ref)
 	_attributes_1.BorderSizePixel = 0
 	_attributes_1.Position = UDim2.fromScale(0.5, 0.5)
 	_attributes_1.AnchorPoint = Vector2.new(0.5, 0.5)
-	local _condition_5 = props.highlight ~= nil
-	if _condition_5 then
+	local _condition_6 = props.highlight ~= nil
+	if _condition_6 then
 		local _attributes_2 = {
 			key = "Highlight",
 			BackgroundColor3 = theme.bar.highlight.backgroundColor,
@@ -370,24 +436,24 @@ local Slider = React.forwardRef(function(props, ref)
 		else
 			local _result_3
 			if props.highlight == "end" then
-				local _condition_6 = secondPosition
-				if _condition_6 == nil then
-					_condition_6 = firstPosition
+				local _condition_7 = secondPosition
+				if _condition_7 == nil then
+					_condition_7 = firstPosition
 				end
-				local _uDim2_1 = UDim2.new(UDim.new(1 - _condition_6, 0), SizeHelper:toUDim(theme.bar.height))
+				local _uDim2_1 = UDim2.new(UDim.new(1 - _condition_7, 0), SizeHelper:toUDim(theme.bar.height))
 				local _uDim2_2 = UDim2.new(padding, UDim.new(0, 0))
 				_result_3 = _uDim2_1 + _uDim2_2
 			else
-				local _condition_6 = secondPosition
-				if _condition_6 == nil then
-					_condition_6 = 0
+				local _condition_7 = secondPosition
+				if _condition_7 == nil then
+					_condition_7 = 0
 				end
-				_result_3 = UDim2.new(UDim.new(_condition_6 - firstPosition, 0), SizeHelper:toUDim(theme.bar.height))
+				_result_3 = UDim2.new(UDim.new(_condition_7 - firstPosition, 0), SizeHelper:toUDim(theme.bar.height))
 			end
 			_result_2 = _result_3
 		end
 		_attributes_2.Size = _result_2
-		_condition_5 = (React.createElement("frame", _attributes_2, React.createElement("uistroke", {
+		_condition_6 = (React.createElement("frame", _attributes_2, React.createElement("uistroke", {
 			key = "Stroke",
 			Thickness = theme.bar.borderThickness,
 			Color = theme.bar.highlight.borderColor,
@@ -417,15 +483,16 @@ local Slider = React.forwardRef(function(props, ref)
 		local _attributes_2 = {
 			key = "AspectRatio",
 		}
-		local _condition_6 = theme.handle.aspectRatio
-		if _condition_6 == nil then
-			_condition_6 = 1
+		local _condition_7 = theme.handle.aspectRatio
+		if _condition_7 == nil then
+			_condition_7 = 1
 		end
-		_attributes_2.AspectRatio = _condition_6
+		_attributes_2.AspectRatio = _condition_7
 		_attributes_2.DominantAxis = Enum.DominantAxis.Height
 		_attributes_2.AspectType = Enum.AspectType.ScaleWithParentSize
 		return React.createElement("frame", {
 			key = `Handle-{index}`,
+			Active = props.tapToSeek,
 			Position = dir.flipPosition(UDim2.fromScale(position, 0.5)),
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Size = UDim2.fromScale(0, 1),
@@ -451,7 +518,7 @@ local Slider = React.forwardRef(function(props, ref)
 		_newValue[_k] = _callback(_v, _k - 1, handles)
 	end
 	-- ▲ ReadonlyArray.map ▲
-	return React.createElement("frame", _attributes, _exp, _exp_1, React.createElement("frame", _attributes_1, _condition_5, _newValue))
+	return React.createElement("frame", _attributes, _exp, _exp_1, _condition_5, React.createElement("frame", _attributes_1, _condition_6, _newValue))
 end)
 return {
 	Slider = Slider,

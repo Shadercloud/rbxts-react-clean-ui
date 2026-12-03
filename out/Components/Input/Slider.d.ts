@@ -8,6 +8,8 @@ export interface SliderProps extends Omit<ContainerProps, keyof React.InstancePr
     "min-value"?: number;
     value?: SliderValue;
     step?: number;
+    tapToSeek?: boolean;
+    trackPressHeight?: number;
     onDragged?: (value: SliderValue) => void;
     onChanged?: (value: SliderValue) => void;
     controlled?: boolean;

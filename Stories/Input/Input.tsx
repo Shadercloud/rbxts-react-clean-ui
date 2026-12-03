@@ -1,5 +1,5 @@
 import React from "@rbxts/react";
-import { Container, createTheme, Input as InputComponent, Text, ThemeProvider, VStack } from "@rbxts/react-clean-ui";
+import { Container, createTheme, Input as InputComponent, Scroller, Text, ThemeProvider, VStack } from "@rbxts/react-clean-ui";
 import { ScreenshotFrame } from "../ScreenshotFrame";
 
 const LONG_LATIN = "https://www.roblox.com/games/123456789/a-very-long-experience-name";
@@ -41,6 +41,14 @@ function Input(props: { screenshot?: boolean; disabled?: boolean } = {}) {
                         <InputComponent value="Flat themed value" icon="user" disabled={disabled} />
                     </VStack>
                 </ThemeProvider>
+                <Text text="Inside a Scroller: drag a field to scroll, tap to focus" variant="caption" />
+                <Scroller width="100%" height="140" spacing="sm">
+                    <VStack spacing="sm">
+                        {[1, 2, 3, 4, 5, 6].map((index) => (
+                            <InputComponent placeholder={`Scrolled field ${index}`} value="" disabled={disabled} />
+                        ))}
+                    </VStack>
+                </Scroller>
             </VStack>
         </Container>
     );

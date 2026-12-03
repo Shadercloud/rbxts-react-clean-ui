@@ -4,13 +4,16 @@ local _react = TS.import(script, TS.getModule(script, "@rbxts", "react"))
 local React = _react
 local useRef = _react.useRef
 local useState = _react.useState
-local RunService = TS.import(script, TS.getModule(script, "@rbxts", "services")).RunService
+local _services = TS.import(script, TS.getModule(script, "@rbxts", "services"))
+local RunService = _services.RunService
+local UserInputService = _services.UserInputService
 local _Contexts = TS.import(script, script.Parent.Parent.Parent, "Contexts")
 local CleanThemeContext = _Contexts.CleanThemeContext
 local useUiScale = _Contexts.useUiScale
 local useDirection = TS.import(script, script.Parent.Parent.Parent, "Contexts", "direction.context").useDirection
 local _Helpers = TS.import(script, script.Parent.Parent.Parent, "Helpers")
 local CssHelper = _Helpers.CssHelper
+local GuiHelper = _Helpers.GuiHelper
 local TypographyHelper = _Helpers.TypographyHelper
 local toScreenPixels = _Helpers.toScreenPixels
 local _Decorator = TS.import(script, script.Parent.Parent, "Decorator")
@@ -62,6 +65,7 @@ local function Input(props)
 	local value, setValue = useState(props.value)
 	local focused, setFocused = useState(false)
 	local hovered, setHovered = useState(false)
+	local touchPreferred, setTouchPreferred = useState(UserInputService.PreferredInput == Enum.PreferredInput.Touch)
 	local lastValidText = useRef(props.value)
 	local focusedRef = useRef(false)
 	local heldText = useRef()
@@ -225,6 +229,16 @@ local function Input(props)
 		end
 	end, { disabled })
 	React.useEffect(function()
+		local update = function()
+			return setTouchPreferred(UserInputService.PreferredInput == Enum.PreferredInput.Touch)
+		end
+		update()
+		local connection = UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(update)
+		return function()
+			return connection:Disconnect()
+		end
+	end, {})
+	React.useEffect(function()
 		local textBox = ref.current
 		if focusedRef.current or heldText.current == nil or textBox == nil then
 			return nil
@@ -238,6 +252,23 @@ local function Input(props)
 			textBox.Text = sourceText
 		end
 	end, { focused, sourceText })
+	local focusField = function()
+		local textBox = ref.current
+		if not disabled and textBox ~= nil and textBox.TextEditable and not textBox:IsFocused() then
+			textBox:CaptureFocus()
+		end
+	end
+	local textPress = touchPreferred and not disabled and not focused
+	local mousePress = function(_, input)
+		if input.UserInputType ~= Enum.UserInputType.MouseButton1 then
+			return nil
+		end
+		local clip = clipRef.current
+		if not textPress and clip ~= nil and GuiHelper:isPointInsideGuiObject(clip, Vector2.new(input.Position.X, input.Position.Y)) then
+			return nil
+		end
+		focusField()
+	end
 	local _attributes = table.clone(props)
 	setmetatable(_attributes, nil)
 	local _exp = React.createElement(Padding, _attributes)
@@ -433,7 +464,21 @@ local function Input(props)
 	}, React.createElement("frame", _attributes_1, React.createElement("textbox", _attributes_2, React.createElement(PreferredTextSizePin, {
 		size = typography.size,
 		scaled = props.TextScaled,
-	})), follows and (React.createElement("frame", {
+	})), React.createElement("imagebutton", {
+		key = "TextPress",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		ImageTransparency = 1,
+		BorderSizePixel = 0,
+		AutoButtonColor = false,
+		Selectable = false,
+		Visible = textPress,
+		ZIndex = 2,
+		Event = {
+			InputBegan = mousePress,
+			TouchTap = focusField,
+		},
+	}), follows and (React.createElement("frame", {
 		key = "CaretMeasure",
 		Size = UDim2.fromOffset(0, 0),
 		BackgroundTransparency = 1,
@@ -495,6 +540,8 @@ local function Input(props)
 	_attributes_3.SliceScale = backgroundImage.SliceScale
 	_attributes_3.TileSize = backgroundImage.TileSize
 	_attributes_3.Event = {
+		InputBegan = mousePress,
+		TouchTap = focusField,
 		MouseEnter = function()
 			return setHovered(true)
 		end,

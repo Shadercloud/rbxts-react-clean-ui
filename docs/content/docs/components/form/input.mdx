@@ -34,6 +34,8 @@ export function UsernameInput() {
 
 The `value` prop sets the initial value of the input, while `onChange` is called whenever the text changes.
 
+Click or tap anywhere in the field, padding included, to focus it. Inside a `ScrollingFrame`, a swipe scrolls the parent instead of focusing the field. Padding taps are ignored when the field is disabled (directly or by its `Fieldset`) or `TextEditable={false}`.
+
 ## Placeholder
 
 You can provide placeholder text using the simplified `placeholder` prop:

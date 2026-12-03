@@ -7,6 +7,8 @@
 - `SliderProps extends ContainerProps` (so it accepts the same sizing/position/native `Frame` props as `Container`: `width`, `height`, `top`/`left`/`right`/`bottom`, `center`, `Size`, `Position`, `AnchorPoint`, `ZIndex`, `Change`, `Event`, etc.), plus:
   - `'max-value': number` (required), `'min-value'?: number` (default `0`).
   - `value?: number | Vector2` — initial (or, if `controlled`, current) value. In range mode a `Vector2`'s `X`/`Y` are the lower/upper bounds.
+  - `tapToSeek?: boolean` defaults to false. When enabled, pressing the track moves the nearest handle to the press and starts dragging it. Equal distances select the lower handle.
+  - `trackPressHeight?: number` sets the full track press area's height in design pixels. It defaults to the drawn bar height and stays vertically centred without changing the slider's layout size.
   - `step?: number` — snap increment, offset from `'min-value'`.
   - `onDragged?`, `onChanged?: (value: number | Vector2) => void` — `onDragged` fires continuously while a handle moves (including once immediately when a drag begins); `onChanged` fires once when the drag ends.
   - `controlled?: boolean` — when `true`, the rendered/tracked value is derived directly from `props.value` (falling back to bounds if it doesn't match `range`'s expected type) instead of internal state.
@@ -19,7 +21,8 @@
 
 ## Interaction
 
-- Dragging starts on `InputBegan` on a handle frame, for `MouseButton1` or `Touch` input only. It then tracks a shared `CustomInputService.InputChanged`/`InputEnded` subscription (mounted once for the component's lifetime) for continued movement and drag end, gated by `isDraggingRef`.
+- A primary mouse press or touch on a handle starts a drag. A track press also starts one when `tapToSeek` is enabled. Additional presses, including on the other handle, leave the active drag alone.
+- Touch movement and release belong to the opening finger's `InputObject`. A mouse drag follows mouse movement and ends on primary button release. Setting the root's `Interactable` to false, cancelling the owning input, or unmounting abandons the drag without firing `onChanged`.
 - The value implied by a pointer position is computed from `containerRef`'s `AbsoluteSize`/`AbsolutePosition`, clamped to `[min-value, max-value]`, then (if `step` is set) snapped to the nearest multiple of `step` offset from `min-value`, with decimal precision preserved based on `step`'s own decimal places.
 - In `range` mode, the handle being dragged (`activeHandleRef`, `0` or `1`) is clamped against the other handle's current value: handle `0` (lower) cannot exceed handle `1`'s value, and handle `1` (upper) cannot go below handle `0`'s value — the handles cannot cross.
 - Releasing the pointer (`InputEnded` for `MouseButton1`/`Touch`) ends the drag, clears hover-drag visual state, and fires `onChanged` with the final value.
@@ -60,7 +63,8 @@ Worth demonstrating: a `Group` with a couple of `group` buttons above a `group` 
 
 - `group` only consumes the group width; it doesn't wrap anything in `Group.Element`. The track and handles are scale-sized, so a content-hugging measurement frame around them would measure 0, and reporting the root's own width while also adopting the group width would feed back into itself. The `100%` fallback at a group width of `0` keeps a group of only sliders from collapsing to 0 px.
 
-- On drag end, `isDraggingRef` is cleared synchronously before `setDragging(false)`, so `InputChanged` events that arrive before React re-renders stop moving the handle straight away. Gate movement on the ref, not on the `dragging` state.
+- **Handles get `Active={props.tapToSeek}`.** With `tapToSeek`, `TrackPress` spans the track behind the handles, so a press on a handle also lies over `TrackPress`. An `Active` handle sinks that press, so `TrackPress` never runs its nearest-handle seek for it. The `dragInput` guard in `beginDragging` only covers this if the handle's `InputBegan` runs first, which Roblox doesn't document. Without the sink, overlapping range handles break: a press on the top handle (`Handle-1`) could be seeked to the lower handle (ties go lower), which then can't move right past `Handle-1`. Sinking applies only to the `InputObject` that landed on the handle, so other fingers still reach whatever they press. Without `tapToSeek` there is nothing under the handles to protect, so `Active` stays unset as before 2.8.0.
+- `dragInput` records the opening input synchronously. The touch object remains stable across the gesture, while mouse motion uses a separate input object. Clear the ref before notifying the release callback to prevent duplicate commits.
 - The root `Size` passes `width ?? "100%"` and `height ?? theme.height` to `SizeHelper.GetSize` rather than using its `defaultSize` argument. `GetSize` only uses `defaultSize` when *both* `width` and `height` are unset, so `<Slider width="100%" />` used to get a 0 px tall root: the track and handles collapsed (seen in the docs' Loom preview, and the same in Roblox).
 - Pointer-to-value maths stays in screen pixels under a `UiScaleRoot`: it only takes the ratio of `InputObject.Position` against the container's `AbsolutePosition`/`AbsoluteSize`, so there is nothing to convert.
 - RTL: the input mapping reads `dir.mirrored` from `mirroredRef` (updated each render), because `getNumberFromInput` is a `useCallback` with no dependencies that the input connections capture.

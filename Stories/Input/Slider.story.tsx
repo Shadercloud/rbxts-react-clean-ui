@@ -1,5 +1,5 @@
 import React from "@rbxts/react";
-import { Choose } from "@rbxts/ui-labs";
+import { Boolean, Choose } from "@rbxts/ui-labs";
 import { Box, Container, createStory, Direction, DirectionProvider, Text, VStack } from "@rbxts/react-clean-ui";
 import Slider from "./Slider";
 
@@ -15,11 +15,12 @@ export = createStory((props) => (
                         <Text text="Slider Example" variant="heading" />
                     </Container>
 
-                    <Slider />
+                    <Slider tapToSeek={props.controls.TapToSeek} />
                 </VStack>
             </Box>
         </Container>
     </DirectionProvider>
 ), {
     Direction: Choose<Direction>(["ltr", "rtl"]),
+    TapToSeek: Boolean(true),
 });

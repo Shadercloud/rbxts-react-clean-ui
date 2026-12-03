@@ -1,8 +1,8 @@
 import React, { useRef, useState } from "@rbxts/react";
-import { RunService } from "@rbxts/services";
+import { RunService, UserInputService } from "@rbxts/services";
 import { CleanThemeContext, useUiScale } from "../../Contexts";
 import { useDirection } from "../../Contexts/direction.context";
-import { CssHelper, TypographyHelper, toScreenPixels } from "../../Helpers";
+import { CssHelper, GuiHelper, TypographyHelper, toScreenPixels } from "../../Helpers";
 import { IconName, MirrorElementProps, ScalableElementProps, SpacedElementProps } from "../../Interfaces";
 import { TypographyStyle } from "../../Theme";
 import { Corners, Gradient, Padding } from "../Decorator";
@@ -58,6 +58,7 @@ export function Input(props: InputProps) {
     const [value, setValue] = useState(props.value);
     const [focused, setFocused] = useState(false);
     const [hovered, setHovered] = useState(false);
+    const [touchPreferred, setTouchPreferred] = useState(UserInputService.PreferredInput === Enum.PreferredInput.Touch);
     const lastValidText = useRef(props.value);
     const focusedRef = useRef(false);
     const heldText = useRef<string>();
@@ -248,6 +249,14 @@ export function Input(props: InputProps) {
     }, [disabled]);
 
     React.useEffect(() => {
+        const update = () => setTouchPreferred(UserInputService.PreferredInput === Enum.PreferredInput.Touch);
+        update();
+        const connection = UserInputService.GetPropertyChangedSignal("PreferredInput").Connect(update);
+
+        return () => connection.Disconnect();
+    }, []);
+
+    React.useEffect(() => {
         const textBox = ref.current;
 
         if (focusedRef.current || heldText.current === undefined || textBox === undefined) {
@@ -266,6 +275,26 @@ export function Input(props: InputProps) {
             textBox.Text = sourceText;
         }
     }, [focused, sourceText]);
+
+    const focusField = () => {
+        const textBox = ref.current;
+        if (!disabled && textBox !== undefined && textBox.TextEditable && !textBox.IsFocused()) {
+            textBox.CaptureFocus();
+        }
+    };
+
+    const textPress = touchPreferred && !disabled && !focused;
+
+    const mousePress = (_: GuiObject, input: InputObject) => {
+        if (input.UserInputType !== Enum.UserInputType.MouseButton1) return;
+
+        const clip = clipRef.current;
+        if (!textPress && clip !== undefined && GuiHelper.isPointInsideGuiObject(clip, new Vector2(input.Position.X, input.Position.Y))) {
+            return;
+        }
+
+        focusField();
+    };
 
     const content = (
         <>
@@ -406,6 +435,21 @@ export function Input(props: InputProps) {
                         >
                             <PreferredTextSizePin size={typography.size} scaled={props.TextScaled} />
                         </textbox>
+                        <imagebutton
+                            key="TextPress"
+                            Size={UDim2.fromScale(1, 1)}
+                            BackgroundTransparency={1}
+                            ImageTransparency={1}
+                            BorderSizePixel={0}
+                            AutoButtonColor={false}
+                            Selectable={false}
+                            Visible={textPress}
+                            ZIndex={2}
+                            Event={{
+                                InputBegan: mousePress,
+                                TouchTap: focusField,
+                            }}
+                        />
                         {follows && (
                             <frame
                                 key="CaretMeasure"
@@ -465,6 +509,8 @@ export function Input(props: InputProps) {
             SliceScale={backgroundImage.SliceScale}
             TileSize={backgroundImage.TileSize}
             Event={{
+                InputBegan: mousePress,
+                TouchTap: focusField,
                 MouseEnter: () => setHovered(true),
                 MouseLeave: () => setHovered(false),
             }}

@@ -20,6 +20,12 @@
 - Under `CleanUiProvider ignorePreferredTextSize`, the `TextBox` gets a `UITextSizeConstraint` named `PinTextSize` pinned to the resolved input typography size times `useUiScale()` (text and placeholder share it), unless `TextScaled` is set or that product is over `100`. See [Player text size](../index.md#player-text-size-preferredtextsize). A caller's `RichText` size markup is overridden while pinned.
 - `mirror?: boolean` (`MirrorElementProps`, mirrored by default): `mirror={false}` keeps this component's layout left-to-right under a `"rtl"` direction. See [Right-to-left](#right-to-left) and the shared rules in [Input](./index.md#right-to-left).
 
+## Pointer focus
+
+- Clicking or tapping anywhere in the drawn field, including padding and the icon, focuses the editable text box. The root's hover and focus styles cover this whole area. Disabled and non-editable fields ignore padding presses.
+- A touch that pans a parent `ScrollingFrame` can start on the text or the padding. Focus is taken only when Roblox recognises a tap. This applies while the player's preferred input is touch.
+- A mouse click on the text always gets native `TextBox` behaviour (caret at the click point, drag-selection from the first click), including on touch-capable devices.
+
 ## Controlled vs. uncontrolled
 
 - Without `controlled`, `value` seeds internal state (`React.useState(props.value)`) once; the rendered `Text` afterward comes from that internal state, updated as the user types.
@@ -103,6 +109,10 @@ Under `"rtl"` (and `mirror !== false`):
 `TextBox.TextDirection` follows the direction, not `mirror`: under `"rtl"` it is `RightToLeft` when the current text (or, while the text is empty, a string placeholder) contains a right-to-left letter, otherwise `Auto`. Under `"ltr"` it isn't set. The caret and selection are drawn by the engine and follow `TextDirection`/`TextXAlignment`; there is no custom caret.
 
 ## Implementation notes
+
+- `TextPress` sits over the unfocused text inside `TextClip` only while `UserInputService.PreferredInput` is `Touch` (`Visible = touchPreferred && !disabled && !focused`, the `textPress` flag). It lets the parent scroller handle pans and focuses through `TouchTap`, avoiding native text focus on touch-down. It leaves the hit path once editing begins so native caret and selection gestures work. Padding uses the root's own tap event, keeping it independent of `UIPadding` and `UIListLayout`.
+- **Gate `TextPress` on `PreferredInput`, not `TouchEnabled`.** `TouchEnabled` is true on touchscreen Windows laptops, so a mouse click on unfocused text hit the overlay and called `CaptureFocus()`, losing native caret placement at the click point and first-click drag-selection. `PreferredInput` follows the most recently used input, so mouse users get the native `TextBox`. `touchPreferred` is state refreshed from `GetPropertyChangedSignal("PreferredInput")`. A GUI object can't let one input type fall through while sinking another, so hiding the overlay is the only way to hand mouse clicks to the `TextBox`. Known edge: the first touch after mouse use lands before the re-render, so that one touch focuses natively. A mouse click that arrives while the overlay is still shown (no mouse movement since the last touch) focuses through `mousePress` without caret placement.
+- **`mousePress`'s clip check is skipped only while `textPress` is on.** The handler is shared by the root and `TextPress`. When the overlay is hidden, a click inside `TextClip` belongs to the native `TextBox` and the root must not also call `CaptureFocus()`. When it is shown, the overlay's own press must still focus. Gating this on `TouchEnabled` had the same touchscreen-laptop bug as the overlay.
 
 - Focus guard: while focused, `Text` renders `heldText` (the `Text` prop of the last committed render, captured in `Focused`), so React sees no change and never writes. Writing `props.value` every commit lost keystrokes: React could commit a render computed before the next keystroke, writing `"2"` back over `"24"`. Don't go back to `Text={props.controlled ? props.value : value}` unguarded.
 - The unfocused sync is an effect on `[focused, sourceText]` that writes through `ref` and then releases `heldText`. Writing through the ref is required: if the new value equals `heldText`, React would skip the write and leave the user's text in the box. `reportedTexts` (every text passed to `onChange` since the last `Focused`) is what tells a stale echo from a parent's own value; without it an async store still one keystroke behind at blur (typing then Enter) would overwrite the last keystroke or the clamp.

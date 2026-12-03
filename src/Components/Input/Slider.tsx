@@ -1,6 +1,7 @@
 import React from "@rbxts/react";
 import { ContainerProps, GroupContext } from "../Layout";
-import { CustomInputService } from "../../Helpers";
+import { SliderInputContext } from "./Slider.drag";
+import { isPointerPress } from "./Button.press";
 import { CleanThemeContext } from "../../Contexts";
 import { useDirection } from "../../Contexts/direction.context";
 import { SizeHelper } from "../../Helpers";
@@ -21,6 +22,8 @@ export interface SliderProps extends
 
     value?: SliderValue;
     step?: number;
+    tapToSeek?: boolean;
+    trackPressHeight?: number;
 
     onDragged?: (value: SliderValue) => void;
     onChanged?: (value: SliderValue) => void;
@@ -40,7 +43,9 @@ export const Slider = React.forwardRef<Frame, SliderProps>(
 
         const containerRef = React.useRef<Frame>();
 
-        const isDraggingRef = React.useRef(false);
+        const inputService = React.useContext(SliderInputContext);
+        const dragInput = React.useRef<InputObject>();
+        const canDrag = () => (containerRef.current?.Parent as Frame | undefined)?.Interactable === true;
 
         const activeHandleRef =
             React.useRef<SliderHandleIndex>();
@@ -105,7 +110,7 @@ export const Slider = React.forwardRef<Frame, SliderProps>(
         }, []);
 
         const getNumberFromInput = React.useCallback(
-            (input: InputObject): number | undefined => {
+            (input: InputObject, snap: boolean = true): number | undefined => {
                 const container = containerRef.current;
 
                 if (!container)
@@ -137,7 +142,7 @@ export const Slider = React.forwardRef<Frame, SliderProps>(
 
                 const step = currentProps.step;
 
-                if (step !== undefined && step > 0) {
+                if (snap && step !== undefined && step > 0) {
                     nextValue =
                         minValue +
                         math.round((nextValue - minValue) / step) * step;
@@ -195,15 +200,21 @@ export const Slider = React.forwardRef<Frame, SliderProps>(
         );
 
         const beginDragging = React.useCallback(
-            (handle: SliderHandleIndex, input: InputObject): void => {
-                if (
-                    input.UserInputType !== Enum.UserInputType.MouseButton1 &&
-                    input.UserInputType !== Enum.UserInputType.Touch
-                )
+            (handle: SliderHandleIndex | undefined, input: InputObject): void => {
+                if (dragInput.current !== undefined || !canDrag() || !isPointerPress(input))
                     return;
 
+                if (handle === undefined) {
+                    const pressed = getNumberFromInput(input, false);
+                    if (pressed === undefined)
+                        return;
+
+                    const bounds = currentValueRef.current;
+                    handle = typeIs(bounds, "Vector2") && math.abs(bounds.Y - pressed) < math.abs(bounds.X - pressed) ? 1 : 0;
+                }
+
                 activeHandleRef.current = handle;
-                isDraggingRef.current = true;
+                dragInput.current = input;
 
                 const nextValue = getValueFromInput(input);
 
@@ -215,20 +226,27 @@ export const Slider = React.forwardRef<Frame, SliderProps>(
                     propsRef.current.onDragged?.(nextValue);
                 }
             },
-            [getValueFromInput, updateValue],
+            [getNumberFromInput, getValueFromInput, updateValue],
         );
 
-        React.useEffect(() => {
-            const inputChangedListener =
-                CustomInputService.InputChanged.Connect(
-                    (input: InputObject) => {
-                        if (
-                            input.UserInputType !== Enum.UserInputType.MouseMovement &&
-                            input.UserInputType !== Enum.UserInputType.Touch
-                        )
-                            return;
+        const stopDragging = React.useCallback(() => {
+            dragInput.current = undefined;
+            activeHandleRef.current = undefined;
+            setDragging(false);
+            setHoveredHandle(undefined);
+        }, []);
 
-                        if (!isDraggingRef.current)
+        React.useEffect(() => {
+            const matchesDrag = (input: InputObject, mouseType: Enum.UserInputType) => {
+                const owner = dragInput.current;
+                return owner !== undefined && canDrag() &&
+                    (owner.UserInputType === Enum.UserInputType.Touch ? input === owner : input.UserInputType === mouseType);
+            };
+
+            const inputChangedListener =
+                inputService.InputChanged.Connect(
+                    (input: InputObject) => {
+                        if (!matchesDrag(input, Enum.UserInputType.MouseMovement))
                             return;
 
                         const nextValue = getValueFromInput(input);
@@ -243,25 +261,13 @@ export const Slider = React.forwardRef<Frame, SliderProps>(
                 );
 
             const inputEndedListener =
-                CustomInputService.InputEnded.Connect(
+                inputService.InputEnded.Connect(
                     (input: InputObject) => {
-                        if (
-                            input.UserInputType !== Enum.UserInputType.MouseButton1 &&
-                            input.UserInputType !== Enum.UserInputType.Touch
-                        )
+                        if (!matchesDrag(input, Enum.UserInputType.MouseButton1))
                             return;
 
-                        if (!isDraggingRef.current)
-                            return;
-
-                        isDraggingRef.current = false;
-
-                        const nextValue = getValueFromInput(input);
-
-                        activeHandleRef.current = undefined;
-
-                        setDragging(false);
-                        setHoveredHandle(undefined);
+                        const nextValue = input.UserInputState === Enum.UserInputState.Cancel ? undefined : getValueFromInput(input);
+                        stopDragging();
 
                         if (nextValue !== undefined) {
                             updateValue(nextValue);
@@ -272,13 +278,13 @@ export const Slider = React.forwardRef<Frame, SliderProps>(
                 );
 
             return () => {
-                isDraggingRef.current = false;
+                dragInput.current = undefined;
                 activeHandleRef.current = undefined;
 
                 inputChangedListener.Disconnect();
                 inputEndedListener.Disconnect();
             };
-        }, [getValueFromInput, updateValue]);
+        }, [getValueFromInput, inputService, stopDragging, updateValue]);
 
         const minValue = props["min-value"] ?? 0;
         const maxValue = props["max-value"];
@@ -366,7 +372,14 @@ export const Slider = React.forwardRef<Frame, SliderProps>(
 
                 Style={props.Style}
 
-                Change={props.Change}
+                Change={{
+                    ...props.Change,
+                    Interactable: (frame) => {
+                        if (!frame.Interactable)
+                            stopDragging();
+                        props.Change?.Interactable?.(frame);
+                    },
+                }}
                 Event={props.Event}
             >
                 {sizeConstraint !== undefined && (
@@ -396,6 +409,20 @@ export const Slider = React.forwardRef<Frame, SliderProps>(
                         CornerRadius={SizeHelper.toRadius(rootTheme, theme.bar.cornerRadius)}
                     />
                 </frame>
+
+                {props.tapToSeek && (
+                    <frame
+                        key="TrackPress"
+                        Size={new UDim2(new UDim(1, 0), SizeHelper.toUDim(props.trackPressHeight ?? theme.bar.height))}
+                        Position={UDim2.fromScale(0.5, 0.5)}
+                        AnchorPoint={new Vector2(0.5, 0.5)}
+                        BackgroundTransparency={1}
+                        BorderSizePixel={0}
+                        Event={{
+                            InputBegan: (_, input) => beginDragging(undefined, input),
+                        }}
+                    />
+                )}
 
                 <frame
                     key="HandleContainer"
@@ -440,6 +467,7 @@ export const Slider = React.forwardRef<Frame, SliderProps>(
                     {handles.map(({ index, position }) => (
                         <frame
                             key={`Handle-${index}`}
+                            Active={props.tapToSeek}
                             Position={dir.flipPosition(UDim2.fromScale(position, 0.5))}
                             AnchorPoint={new Vector2(0.5, 0.5)}
                             Size={UDim2.fromScale(0, 1)}

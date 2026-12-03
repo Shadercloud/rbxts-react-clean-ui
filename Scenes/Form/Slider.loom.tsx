@@ -12,7 +12,7 @@ export const preview = {
                 <Box>
                     <VStack>
                         <Slider max-value={100} value={40} width="100%" />
-                        <Slider max-value={100} value={new Vector2(20, 70)} range highlight="middle" width="100%" />
+                        <Slider max-value={100} value={new Vector2(20, 70)} range highlight="middle" width="100%" tapToSeek />
                     </VStack>
                 </Box>
             </Container>

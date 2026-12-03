@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.8.0
+
+### Additions
+
+- **Slider track seeking.** Set `tapToSeek` to press the track and drag the nearest handle. Set `trackPressHeight` to extend the hit area in design pixels while preserving the slider's layout height. The default hit area follows the drawn bar. Track seeking respects the layout direction and is off by default.
+
+### Fixes
+
+- **Slider drags belong to the pointer that started them.** A second finger can use another control without moving or committing the slider. Releasing the owning finger or mouse button commits once. Disabling or unmounting the slider cancels the drag.
+- **Input accepts taps across the whole field.** Tapping the padding focuses an editable field. A touch drag starting on the padding or text can scroll an enclosing scroller without focusing the field.
+
 ## 2.7.2
 
 ### Fixes

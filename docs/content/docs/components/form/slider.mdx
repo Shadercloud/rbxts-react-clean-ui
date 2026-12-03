@@ -42,7 +42,17 @@ export function Example() {
 ```
 </Demo>
 
-`onDragged` is called continuously while the handle is moving. `onChanged` is called once when the drag finishes.
+`onDragged` reports the value on press and while the handle moves, and `onChanged` fires once when the pointer that started the drag is released. Unmounting the slider or setting `Interactable={false}` cancels the drag without calling `onChanged`.
+
+## Pressing the track
+
+By default, a drag starts on a handle. Set `tapToSeek` to let a tap or primary mouse press anywhere on the track move the nearest handle to that position. The user can keep dragging from there. On a mirrored slider, pressing near the right edge selects a value near the minimum.
+
+```tsx
+<Slider max-value={100} value={50} tapToSeek trackPressHeight={44} />
+```
+
+This gives the track a 44-design-pixel-high press area centred on the bar. The bar keeps its drawn height and the slider keeps its layout size. Omit `trackPressHeight` to use the theme's bar height.
 
 ## Step values
 
@@ -186,9 +196,11 @@ Set `mirror={false}` to keep the slider left to right. See [Right-to-Left Layout
 | `step` | `number` | — | Increment used when snapping values. |
 | `controlled` | `boolean` | `false` | Reads the rendered value directly from `value`. |
 | `range` | `boolean` | `false` | Enables two-handle range selection using a `Vector2`. |
+| `tapToSeek` | `boolean` | `false` | Press the track to move the nearest handle and begin dragging it. |
+| `trackPressHeight` | `number` | `theme.components.slider.bar.height` | Height of the track's press area in design pixels when `tapToSeek` is enabled. |
 | `highlight` | `"start" \| "end" \| "middle"` | — | Selects the highlighted section of the track. |
-| `onDragged` | `(value: number \| Vector2) => void` | — | Called while a handle is dragged. |
-| `onChanged` | `(value: number \| Vector2) => void` | — | Called when dragging finishes. |
+| `onDragged` | `(value: number \| Vector2) => void` | — | Called on press and as the handle moves. |
+| `onChanged` | `(value: number \| Vector2) => void` | — | Called once on release. |
 | `group` | `boolean` | `false` | Inside a `Group`, uses the group's shared width as the default width (falls back to `100%` while it is `0`). |
 | `mirror` | `boolean` | `true` | Mirrors the slider under a right-to-left direction. `false` keeps it left to right. See [Right-to-left](#right-to-left). |
 

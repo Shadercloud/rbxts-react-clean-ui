@@ -2,7 +2,7 @@ import React from "@rbxts/react";
 import { Button, Container, Fieldset, Group, Input, Slider as SliderComponent, Text, VStack } from "@rbxts/react-clean-ui";
 import { ScreenshotFrame } from "../ScreenshotFrame";
 
-function Slider(props: { screenshot?: boolean } = {}) {
+function Slider(props: { screenshot?: boolean; tapToSeek?: boolean } = {}) {
     const startingValue = 10
     const [value, setValue] = React.useState<number>(startingValue);
     const [realtimeValue, setRealtimeValue] = React.useState<number>(startingValue);
@@ -21,7 +21,7 @@ function Slider(props: { screenshot?: boolean } = {}) {
                         <Text text={`Slider (value: ${string.format("%.2f", realtimeValue)}):`} />
                     </Fieldset.Label>
                     <Fieldset.Control>
-                        <SliderComponent highlight="start" min-value={5} max-value={20} value={value} onChanged={(val: number | Vector2) => {
+                        <SliderComponent tapToSeek={props.tapToSeek} trackPressHeight={44} highlight="start" min-value={5} max-value={20} value={value} onChanged={(val: number | Vector2) => {
                             if (typeIs(val, "number")) {
                                 setValue(val);
                                 setRealtimeValue(val);
@@ -77,6 +77,7 @@ function Slider(props: { screenshot?: boolean } = {}) {
                     </Fieldset.Label>
                     <Fieldset.Control>
                         <SliderComponent
+                            tapToSeek={props.tapToSeek}
                             highlight="middle"
                             range
                             min-value={0}
