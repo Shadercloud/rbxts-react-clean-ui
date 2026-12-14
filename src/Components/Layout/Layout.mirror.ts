@@ -295,11 +295,15 @@ function probeLineStarts(
         entry.item.LayoutOrder = entry.index - count;
     }
 
-    const rows = measureRows(items);
+    let rows: Array<MeasuredRow>;
 
-    items.forEach((entry, position) => {
-        entry.item.LayoutOrder = orders[position];
-    });
+    try {
+        rows = measureRows(items);
+    } finally {
+        items.forEach((entry, position) => {
+            entry.item.LayoutOrder = orders[position];
+        });
+    }
 
     const starts = rows.map((row) => row.first);
 
@@ -327,6 +331,8 @@ function hostSize(host: Instance): Vector2 {
     return host.IsA("GuiObject") ? host.AbsoluteSize : Vector2.zero;
 }
 
+const PROBE_PASSES = 2;
+
 function sameSize(a: Vector2 | undefined, b: Vector2 | undefined): boolean {
     return a === b || (a !== undefined && b !== undefined && a.X === b.X && a.Y === b.Y);
 }
@@ -347,6 +353,7 @@ export function useMirroredChildOrder(
     const measured = React.useRef<[Vector2, Vector2]>();
     const measure = React.useRef<() => void>();
     const check = React.useRef<() => void>();
+    const probing = React.useRef(false);
 
     check.current = () => {
         const layout = layoutRef.current;
@@ -361,13 +368,32 @@ export function useMirroredChildOrder(
         const layout = layoutRef.current;
         const host = layout?.Parent;
 
-        if (!measuring || layout === undefined || host === undefined) {
+        if (probing.current || !measuring || layout === undefined || host === undefined) {
             return;
         }
 
-        const nextStarts = probeLineStarts(layout, count, starts);
+        let nextStarts: ReadonlyArray<number> | undefined;
 
-        measured.current = [layout.AbsoluteContentSize, hostSize(host)];
+        probing.current = true;
+
+        try {
+            for (let pass = 0; pass < PROBE_PASSES; pass++) {
+                const contentBefore = layout.AbsoluteContentSize;
+                const hostBefore = hostSize(host);
+
+                nextStarts = probeLineStarts(layout, count, starts);
+
+                const recorded: [Vector2, Vector2] = [layout.AbsoluteContentSize, hostSize(host)];
+
+                measured.current = recorded;
+
+                if (sameSize(contentBefore, recorded[0]) && sameSize(hostBefore, recorded[1])) {
+                    break;
+                }
+            }
+        } finally {
+            probing.current = false;
+        }
 
         if (nextStarts !== undefined && !sameLines(nextStarts, lineStarts)) {
             setLineStarts(nextStarts);
@@ -405,6 +431,10 @@ export function useMirroredChildOrder(
         }
 
         const remeasure = () => {
+            if (probing.current) {
+                return;
+            }
+
             const last = measured.current;
 
             if (last !== undefined && sameSize(last[0], layout.AbsoluteContentSize) && sameSize(last[1], hostSize(host))) {

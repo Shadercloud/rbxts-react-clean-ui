@@ -272,22 +272,26 @@ local function probeLineStarts(layout, count, lineStarts)
 	for _, entry in items do
 		entry.item.LayoutOrder = entry.index - count
 	end
-	local rows = measureRows(items)
-	-- ▼ ReadonlyArray.forEach ▼
-	local _callback_1 = function(entry, position)
-		entry.item.LayoutOrder = orders[position + 1]
-	end
-	for _k, _v in items do
-		_callback_1(_v, _k - 1, items)
-	end
-	-- ▲ ReadonlyArray.forEach ▲
+	local rows
+	TS.try(function()
+		rows = measureRows(items)
+	end, nil, function()
+		-- ▼ ReadonlyArray.forEach ▼
+		local _callback_1 = function(entry, position)
+			entry.item.LayoutOrder = orders[position + 1]
+		end
+		for _k, _v in items do
+			_callback_1(_v, _k - 1, items)
+		end
+		-- ▲ ReadonlyArray.forEach ▲
+	end)
 	-- ▼ ReadonlyArray.map ▼
 	local _newValue_1 = table.create(#rows)
-	local _callback_2 = function(row)
+	local _callback_1 = function(row)
 		return row.first
 	end
 	for _k, _v in rows do
-		_newValue_1[_k] = _callback_2(_v, _k - 1, rows)
+		_newValue_1[_k] = _callback_1(_v, _k - 1, rows)
 	end
 	-- ▲ ReadonlyArray.map ▲
 	local starts = _newValue_1
@@ -311,6 +315,7 @@ end
 local function hostSize(host)
 	return if host:IsA("GuiObject") then host.AbsoluteSize else Vector2.zero
 end
+local PROBE_PASSES = 2
 local function sameSize(a, b)
 	return a == b or (a ~= nil and b ~= nil and a.X == b.X and a.Y == b.Y)
 end
@@ -326,6 +331,7 @@ local function useMirroredChildOrder(children, dir, wraps)
 	local measured = React.useRef()
 	local measure = React.useRef()
 	local check = React.useRef()
+	local probing = React.useRef(false)
 	check.current = function()
 		local layout = layoutRef.current
 		local nextOwned = reorders and layout ~= nil and ownsHost(layout, count)
@@ -340,11 +346,25 @@ local function useMirroredChildOrder(children, dir, wraps)
 			_host = _host.Parent
 		end
 		local host = _host
-		if not measuring or layout == nil or host == nil then
+		if probing.current or not measuring or layout == nil or host == nil then
 			return nil
 		end
-		local nextStarts = probeLineStarts(layout, count, starts)
-		measured.current = { layout.AbsoluteContentSize, hostSize(host) }
+		local nextStarts
+		probing.current = true
+		TS.try(function()
+			for pass = 0, PROBE_PASSES - 1 do
+				local contentBefore = layout.AbsoluteContentSize
+				local hostBefore = hostSize(host)
+				nextStarts = probeLineStarts(layout, count, starts)
+				local recorded = { layout.AbsoluteContentSize, hostSize(host) }
+				measured.current = recorded
+				if sameSize(contentBefore, recorded[1]) and sameSize(hostBefore, recorded[2]) then
+					break
+				end
+			end
+		end, nil, function()
+			probing.current = false
+		end)
 		if nextStarts ~= nil and not sameLines(nextStarts, lineStarts) then
 			setLineStarts(nextStarts)
 		end
@@ -393,6 +413,9 @@ local function useMirroredChildOrder(children, dir, wraps)
 			return nil
 		end
 		local remeasure = function()
+			if probing.current then
+				return nil
+			end
 			local last = measured.current
 			if last ~= nil and sameSize(last[1], layout.AbsoluteContentSize) and sameSize(last[2], hostSize(host)) then
 				return nil

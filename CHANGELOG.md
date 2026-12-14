@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.8.2
+
+### Fixes
+
+- **rtl: wrapping `HStack` and `Row` no longer flood the output with re-entrancy errors.** A mirrored, wrapping stack measures where its lines break by briefly putting its children back in their natural order. With children of uneven sizes, or a parent that sizes to its content, that measurement fired the stack's own size signals while it was still running, and each one started another measurement until Roblox stopped the chain with "Maximum event re-entrancy depth exceeded for Object.AbsoluteSizeChanged" (or `AbsoluteContentSizeChanged`). It happened on mount and on every resize, and the nested measurements could leave the children in the wrong order. The measurement now runs once at a time, and repeats at most once if the size really changed while it ran. Left-to-right and non-wrapping stacks are unchanged.
+
 ## 2.8.1
 
 ### Fixes
